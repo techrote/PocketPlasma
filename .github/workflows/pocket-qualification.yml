@@ -47,6 +47,8 @@ jobs:
           python -m unittest discover -s tests -v
           gcc -std=c11 -Wall -Wextra -Werror firmware/main/pocket_protocol.c tests/test_pocket_protocol.c -o /tmp/pocket-current
           /tmp/pocket-current
+          gcc -std=c11 -Wall -Wextra -Werror firmware/main/pocket_imu.c tests/test_pocket_imu.c -lm -o /tmp/pocket-imu
+          /tmp/pocket-imu
   browser:
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integration/interactive-device-convergence-002'
     runs-on: ubuntu-24.04

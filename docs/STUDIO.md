@@ -38,3 +38,6 @@ Run `node --test tests/*.test.mjs`, `python -m unittest discover -s tests -v`, a
 Hardware authority: https://docs.waveshare.com/ESP32-S3-Matrix ; original repository docs/HARDWARE.md. No upstream donor changes, hardware access, flashing or eFuse writes.
 
 Existing compatible ASCIIomium donor package: https://github.com/techrote/ASCIIomium/actions/runs/45124800724/artifacts/14795503048 (donor head 54ae4c52c3d9055c73e20621a265d71c79e8327b). This is a separate donor artifact, not a qualified PocketPlasma binary.
+
+## Adaptive orientation filter
+The firmware candidate now uses a time-scaled complementary filter with wrapped angular residual, reduced gravity trust under non-1g acceleration, neutral reinitialization after long sample gaps, and gyro-Z rate only. The independent C fixture compares the previous fixed 0.965 coefficient against the adaptive filter during a synthetic 2g false-tilt interval, checks tracking and bias response, and exercises the ±180° boundary. These are model tests, not physical axis or sensor accuracy evidence. Acceleration near 1g can still mislead either filter; this is not a full quaternion AHRS.

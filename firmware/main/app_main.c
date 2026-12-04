@@ -20,8 +20,10 @@
 #include "led_strip.h"
 #include "led_strip_rmt.h"
 #include "tinyusb.h"
+#include "tinyusb_default_config.h"
 #include "tinyusb_cdc_acm.h"
 #include "pocket_protocol.h"
+#include "pocket_imu.h"
 
 #define PP_SDA 11
 #define PP_SCL 12
@@ -30,7 +32,6 @@
 #define PP_LED_CAP 24u
 #define PP_LED_WATCHDOG_US 600000LL
 #define PP_IMU_PERIOD_US 33000LL
-#define PP_DEGREES 57.2957795f
 
 static const char *TAG="pocketplasma";
 static i2c_master_bus_handle_t bus;
@@ -39,10 +40,10 @@ static led_strip_handle_t leds;
 static pp_led_parser_t parser;
 static uint8_t led_pixels[PP_RGB_BYTES];
 static int64_t last_led_us=0;
-static bool led_on=false,orientation_valid=false;
+static bool led_on=false;
+static pp_imu_state_t orientation;
 static bool imu_fresh=false;
 static int64_t last_valid_imu_us=0;
-static float pitch_state=0,roll_state=0;
 static uint32_t last_sensor_ms=0,last_shake_ms=0;
 static uint16_t motion_seq=0;
 
@@ -93,20 +94,13 @@ static bool imu_sample(float *pitch,float *roll,float *zrate,bool *shake){
      qread(0x30,raw,sizeof(raw))!=ESP_OK)return false;
   const float ax=le16(raw+5)/8192.f,ay=le16(raw+7)/8192.f,az=le16(raw+9)/8192.f;
   const float gx=le16(raw+11)/64.f,gy=le16(raw+13)/64.f,gz=le16(raw+15)/64.f;
-  const float gravity=sqrtf(ax*ax+ay*ay+az*az);
-  if(!isfinite(gravity)||gravity<.1f||gravity>16.f)return false;
-  const float p=atan2f(-ax,sqrtf(ay*ay+az*az))*PP_DEGREES;
-  const float r=atan2f(ay,az)*PP_DEGREES;
   const uint32_t now=(uint32_t)(esp_timer_get_time()/1000);
-  float dt=last_sensor_ms?(now-last_sensor_ms)/1000.f:.033f;
-  last_sensor_ms=now;if(dt<=0.f||dt>.2f)dt=.033f;
-  if(!orientation_valid){pitch_state=p;roll_state=r;orientation_valid=true;}
-  else{
-    pitch_state=.965f*(pitch_state+gy*dt)+.035f*p;
-    roll_state=.965f*(roll_state+gx*dt)+.035f*r;
-  }
-  *pitch=fmaxf(-180.f,fminf(180.f,pitch_state));
-  *roll=fmaxf(-180.f,fminf(180.f,roll_state));
+  const float dt=last_sensor_ms?(now-last_sensor_ms)/1000.f:.033f;
+  last_sensor_ms=now;
+  float gravity=0.f;
+  if(!pp_imu_update(&orientation,ax,ay,az,gx,gy,gz,dt,&gravity))return false;
+  *pitch=orientation.pitch;
+  *roll=orientation.roll;
   *zrate=fmaxf(-4000.f,fminf(4000.f,gz)); // angular RATE, not heading
   *shake=gravity>1.8f&&(uint32_t)(now-last_shake_ms)>1200;
   if(*shake)last_shake_ms=now;
@@ -176,8 +170,9 @@ void app_main(void){
     const bool attached=tud_mounted()&&tud_cdc_n_connected(0);
     if(attached!=connected){
       connected=attached;hello_sent=false;pp_parser_init(&parser);last_led_us=0;
-      imu_fresh=false;orientation_valid=false;last_sensor_ms=0;
-      if(leds)(void)led_strip_clear(leds);led_on=false;
+      imu_fresh=false;pp_imu_reset(&orientation);last_sensor_ms=0;
+      if(leds){(void)led_strip_clear(leds);}
+      led_on=false;
     }
     if(connected&&!hello_sent)hello_sent=cdc_text("{\"v\":1,\"type\":\"hello\",\"device\":\"PocketPlasma-S3\",\"leds\":64}\n");
     if(connected&&hello_sent)cdc_input();

@@ -38,23 +38,32 @@ export function validateTelemetry(value){
   return value;
 }
 export class TelemetryDecoder{
-  constructor(){this.decoder=new TextDecoder();this.pending='';this.seq=null;this.invalid=0;this.stale=0;}
-  reset(){this.decoder=new TextDecoder();this.pending='';this.seq=null;}
+  constructor(){this.invalid=0;this.stale=0;this.reset();}
+  reset(){this.decoder=new TextDecoder('utf-8',{fatal:true});this.pending='';this.seq=null;this.discard=false;}
   push(bytes){
     if(!(bytes instanceof Uint8Array))throw new TypeError('Uint8Array required');
-    if(bytes.length>8192){this.pending='';this.invalid++;return [];}
-    this.pending+=this.decoder.decode(bytes,{stream:true});
-    const lines=this.pending.split('\n');this.pending=lines.pop();
-    if(this.pending.length>512){this.pending='';this.invalid++;}
+    if(bytes.length>8192){this.pending='';this.discard=true;this.invalid++;return [];}
+    let chunk;
+    try{chunk=this.decoder.decode(bytes,{stream:true});}
+    catch{this.decoder=new TextDecoder('utf-8',{fatal:true});this.pending='';this.discard=true;this.invalid++;return [];}
     const out=[];
-    for(const line of lines.slice(-64)){
-      if(!line||line.length>512){this.invalid++;continue;}
+    for(const ch of chunk){
+      if(ch!=='\n'){
+        if(!this.discard){
+          this.pending+=ch;
+          if(this.pending.length>512){this.pending='';this.discard=true;this.invalid++;}
+        }
+        continue;
+      }
+      if(this.discard){this.discard=false;this.pending='';continue;}
+      const line=this.pending;this.pending='';
+      if(!line){this.invalid++;continue;}
       let value;try{value=validateTelemetry(JSON.parse(line.trim()));}catch{}
       if(!value){this.invalid++;continue;}
       if(value.type==='hello'){this.seq=null;out.push(value);continue;}
       if(!newerSequence(value.seq,this.seq)){this.stale++;continue;}
       this.seq=value.seq;out.push(value);
     }
-    return out;
+    return out.slice(-64);
   }
 }

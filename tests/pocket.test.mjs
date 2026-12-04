@@ -33,3 +33,11 @@ test('LED brightness bounded with procedural fallback',()=>{
   assert.ok(Math.max(...dimRgb(Uint8Array.from({length:192},()=>255)))<=46);
   assert.throws(()=>dimRgb(rgb,1));
 });
+
+test('overlong telemetry discards the complete bad line and resumes at delimiter',()=>{
+  const d=new TelemetryDecoder(),e=new TextEncoder();
+  d.push(e.encode('x'.repeat(600)));
+  assert.deepEqual(d.push(e.encode(imu(4))),[]);
+  assert.deepEqual(d.push(e.encode(imu(5))).map(x=>x.seq),[5]);
+  assert.ok(d.invalid>=1);
+});
