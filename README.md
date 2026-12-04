@@ -61,3 +61,7 @@ Project charter recorded on **2026-11-23**. Implementation, test evidence and cu
 - [ASCIIomium live browser](https://github.com/techrote/ASCIIomium/blob/main/src/app/live_main.cpp)
 - [TiltMouse hardware pin contract](https://github.com/techrote/ESP32-QMI8658C-TiltMouse/blob/main/components/board/include/tiltmouse/board_pins.h)
 - [Waveshare official documentation](https://docs.waveshare.com/ESP32-S3-Matrix)
+
+## Interactive-device convergence 002
+
+See [Studio and commissioning](docs/STUDIO.md) for the twelve composition gallery, motion mapping, recording/replay, terminal sampling, hardware-free launch and evaluator route. This successor is Draft/HOLD; candidate code and authored fixtures are not physical acceptance.
