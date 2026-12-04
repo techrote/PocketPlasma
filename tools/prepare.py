@@ -13,8 +13,17 @@ PIN='dfad2ddbdaa62438194a771ad4086ed1c2cfbff0'
 
 def stage(dest):
     dest=Path(dest)
-    if dest.resolve() in (ROOT.resolve(),ROOT.parent.resolve(),UPSTREAM.resolve()):
+    if dest.exists() and not dest.is_dir():raise ValueError('staging destination must be a directory')
+    resolved=dest.resolve()
+    protected=(ROOT.resolve(),UPSTREAM.resolve(),(ROOT/'web').resolve(),(ROOT/'tools').resolve(),(ROOT/'firmware').resolve(),(ROOT/'tests').resolve(),(ROOT/'docs').resolve(),(ROOT/'.git').resolve())
+    if any(resolved==p or resolved in p.parents for p in protected) or any(p in resolved.parents for p in protected[1:]):
         raise ValueError('unsafe staging destination')
+    if dest.is_symlink():raise ValueError('staging destination must not be a symlink')
+    if dest.exists():
+        try:marker=json.loads((dest/'POCKETPLASMA_PROVENANCE.json').read_text(encoding='utf-8'))
+        except (OSError,ValueError):raise ValueError('refusing to replace an unmarked directory')
+        if marker.get('schema')!='pocketplasma-stage-v1' or marker.get('source')!='techrote/PlasmaTerm':
+            raise ValueError('refusing to replace an unmarked directory')
     for name in REQUIRED:
         if not (UPSTREAM/name).is_file():
             raise FileNotFoundError(UPSTREAM/name)

@@ -6,8 +6,10 @@ export class WebSerialTransport{
   async connect(){
     if(!WebSerialTransport.supported())throw new Error('WebSerial not available');
     const port=await navigator.serial.requestPort();
+    if(this.closed)throw new Error('connection superseded');
     try{
       await port.open({baudRate:115200,bufferSize:4096});
+      if(this.closed){await port.close();throw new Error('connection superseded');}
       this.port=port;this.reader=port.readable.getReader();this.writer=port.writable.getWriter();
       this.decoder.reset();this.closed=false;this.onStatus('USB CDC connected');void this.readLoop();
     }catch(err){try{await port.close();}catch{}throw err;}
@@ -20,6 +22,7 @@ export class WebSerialTransport{
     finally{if(!this.closed)void this.disconnect();}
   }
   sendLed(rgb,seq){if(this.closed||!this.writer)return;this.latest=encodeLedFrame(rgb,seq);if(!this.busy)void this.flush();}
+  clearPending(){this.latest=null;}
   async flush(){
     this.busy=true;
     try{while(!this.closed&&this.latest){const next=this.latest;this.latest=null;await this.writer.write(next);}}
@@ -46,5 +49,6 @@ export class LocalBridgeTransport{
       for(const item of this.decoder.push(bytes))this.onFrame(item);};
   }
   sendLed(rgb,seq){if(this.ws?.readyState===WebSocket.OPEN&&this.ws.bufferedAmount<=404)this.ws.send(encodeLedFrame(rgb,seq));}
-  async disconnect(){this.ws?.close();this.ws=null;}
+  clearPending(){} // WebSocket cannot revoke bytes already queued; firmware watchdog remains authoritative.
+  async disconnect(){const old=this.ws;this.ws=null;if(old){old.onmessage=null;old.onopen=null;old.onclose=null;old.onerror=null;old.close();}}
 }

@@ -14,3 +14,10 @@
 #pocket-controller #pp-status{flex:1;overflow-wrap:anywhere}
 #pocket-controller small{color:#a0bbc4}
 @media(max-width:520px){#pocket-controller{top:auto;bottom:8px}}
+
+#pocket-controller select{display:block;width:100%;font:inherit;color:#d3f8ec;background:#223945;border:1px solid #527889;padding:5px}
+#pocket-controller details{margin:8px 0;padding:6px;border:1px solid #466573}
+#pocket-controller summary{cursor:pointer;color:#74f8d1}
+#pocket-controller output{float:right;color:#d3f8ec}
+#pocket-controller #pp-neutral{float:none;display:block;margin-top:4px}
+#pocket-controller input[type=file][hidden]{display:none}
