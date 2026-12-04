@@ -1,7 +1,7 @@
 # Interactive-device convergence 002 — Draft/HOLD
 
 ## Launch and gallery
-Run `python tools/prepare.py` then `python tools/launch.py`, or launch the generated Windows evaluator with Launch.cmd (when a package is actually built). Ordinary browser is the first target. For an existing compatible ASCIIomium binary, use `python tools/launch.py --asciiomium path/to/asciiomium_live.exe`. This is the real donor terminal route, not a new terminal emulator. The package currently requires network access for pinned Pyodide and xterm CDN dependencies; offline packaging and the Windows CEF runtime remain separate gates.
+Run `python tools/prepare.py` then `python tools/launch.py`, or launch the generated Windows evaluator with Launch.cmd (when a package is actually built). Ordinary browser is the first target. For an existing compatible ASCIIomium binary, use `python tools/launch.py --asciiomium path/to/asciiomium_live.exe`. This is the real donor terminal route, not a new terminal emulator. The initial online package needs CDN access. The successor local-assets route downloads pinned Pyodide 0.28.2, xterm 6.0.0 and fit addon 0.11.0 at build time, records hashes and retains licences; staging rewrites only generated copies. Run `python tools/local_assets.py --output build/assets` and `python tools/prepare.py --assets build/assets`. The offline browser fixture blocks all non-loopback requests; only a successful run establishes offline operation. Windows CEF remains a separate gate.
 
 | Composition | Artistic mechanism |
 |---|---|
@@ -36,3 +36,5 @@ Run `node --test tests/*.test.mjs`, `python -m unittest discover -s tests -v`, a
 7. Run the real ASCIIomium evaluator at 10/15/20 FPS and compare 256/1024/true-colour. Record frame generation, terminal writes, coalescing, input, resize, CPU/RAM and exit restoration. Do not extrapolate from Chromium headless.
 
 Hardware authority: https://docs.waveshare.com/ESP32-S3-Matrix ; original repository docs/HARDWARE.md. No upstream donor changes, hardware access, flashing or eFuse writes.
+
+Existing compatible ASCIIomium donor package: https://github.com/techrote/ASCIIomium/actions/runs/45124800724/artifacts/14795503048 (donor head 54ae4c52c3d9055c73e20621a265d71c79e8327b). This is a separate donor artifact, not a qualified PocketPlasma binary.

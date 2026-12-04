@@ -49,7 +49,7 @@ jobs:
           /tmp/pocket-current
   browser:
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integration/interactive-device-convergence-002'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -61,11 +61,12 @@ jobs:
       - run: |
           python -m pip install playwright==1.52.0
           python -m playwright install --with-deps chromium
-          python tools/prepare.py
+          python tools/local_assets.py --output build/assets
+          python tools/prepare.py --assets build/assets
           python tools/launch.py --no-open > /tmp/pocket-launch.log 2>&1 &
           trap 'cat /tmp/pocket-launch.log' EXIT
           for i in $(seq 1 50); do if curl -fsS http://127.0.0.1:8000/web/ >/dev/null; then break; fi; sleep 0.2; done
-          python tests/browser_smoke.py
+          python tests/browser_smoke.py --offline
   windows-package:
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integration/interactive-device-convergence-002'
     runs-on: windows-latest
@@ -84,7 +85,9 @@ jobs:
           $zip = Join-Path $env:RUNNER_TEMP 'python-3.13.5-embed-amd64.zip'
           Invoke-WebRequest 'https://www.python.org/ftp/python/3.13.5/python-3.13.5-embed-amd64.zip' -OutFile $zip
           $head = git rev-parse HEAD
-          python -m tools.package_windows --python-zip $zip --output build/PocketPlasma-Windows-x64.zip --source $head
+          python tools/local_assets.py --output build/assets
+          if ($LASTEXITCODE -ne 0) { throw 'asset acquisition failed' }
+          python -m tools.package_windows --python-zip $zip --output build/PocketPlasma-Windows-x64.zip --source $head --assets build/assets
           if ($LASTEXITCODE -ne 0) { throw 'packaging failed' }
           Expand-Archive build/PocketPlasma-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/pocket extract"
           $root = Join-Path $env:RUNNER_TEMP 'pocket extract/PocketPlasma'
@@ -108,7 +111,7 @@ jobs:
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: PocketPlasma-Windows-x64-online-evaluator
+          name: PocketPlasma-Windows-x64-local-assets-evaluator
           path: build/PocketPlasma-Windows-x64.zip
           if-no-files-found: error
   firmware:

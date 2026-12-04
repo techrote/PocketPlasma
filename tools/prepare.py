@@ -11,7 +11,7 @@ REQUIRED=('LICENSE','plasma.py','plasma_config_gen.py','web/index.html',
           'web/plasma-browser.js','web/plasma-worker.js','web/plasma-lut-editor.mjs')
 PIN='dfad2ddbdaa62438194a771ad4086ed1c2cfbff0'
 
-def stage(dest):
+def stage(dest,assets=None):
     dest=Path(dest)
     if dest.exists() and not dest.is_dir():raise ValueError('staging destination must be a directory')
     resolved=dest.resolve()
@@ -56,16 +56,21 @@ def stage(dest):
     page=page.replace('</head>','<link rel="stylesheet" href="./pocket/controller.css">\n</head>')
     page=page.replace('</body>','<script type="module" src="./pocket/controller.mjs"></script>\n</body>')
     html.write_text(page,encoding='utf-8')
+    if assets is not None:
+        try:from tools.local_assets import install
+        except ModuleNotFoundError:from local_assets import install
+        install(dest,assets)
     metadata={'schema':'pocketplasma-stage-v1','source':'techrote/PlasmaTerm','sha':PIN,
-              'license':'AGPL-3.0','physical_tested':False}
+              'license':'AGPL-3.0','physical_tested':False,'local_assets':assets is not None}
     (dest/'POCKETPLASMA_PROVENANCE.json').write_text(json.dumps(metadata,indent=2)+'\n')
     return metadata
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,default=ROOT/'build'/'site')
+    parser.add_argument('--assets',type=Path,help='Verified locally acquired renderer assets')
     args=parser.parse_args()
-    stage(args.output)
+    stage(args.output,args.assets)
     print('Staged source-exact web renderer + PocketPlasma adapters in',args.output)
     print('Serve: python -m http.server 8000 --directory',args.output)
     print('Open http://localhost:8000/web/ in Chromium or launch ASCIIomium --url http://localhost:8000/web/')
