@@ -1,0 +1,139 @@
+name: PocketPlasma bounded qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'web/pocket/**'
+      - 'tools/**'
+      - 'firmware/**'
+      - 'tests/**'
+      - '.github/workflows/pocket-qualification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integration/interactive-device-convergence-002'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact baseline host campaign
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/pocket-baseline" 446a8d9cf2e0ded0e8c08de722254b12325ed829
+          cd "$RUNNER_TEMP/pocket-baseline"
+          git rev-parse HEAD
+          python tools/prepare.py
+          node --test tests/pocket.test.mjs
+          python -m unittest discover -s tests -v
+          gcc -std=c11 -Wall -Wextra -Werror firmware/main/pocket_protocol.c tests/test_pocket_protocol.c -o /tmp/pocket-base
+          /tmp/pocket-base
+      - name: Exact successor host campaign
+        if: always()
+        run: |
+          git rev-parse HEAD
+          git diff --exit-code 446a8d9cf2e0ded0e8c08de722254b12325ed829 HEAD -- vendor/plasmaterm
+          python tools/prepare.py
+          node --test tests/*.test.mjs
+          python -m unittest discover -s tests -v
+          gcc -std=c11 -Wall -Wextra -Werror firmware/main/pocket_protocol.c tests/test_pocket_protocol.c -o /tmp/pocket-current
+          /tmp/pocket-current
+  browser:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integration/interactive-device-convergence-002'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m pip install playwright==1.52.0
+          python -m playwright install --with-deps chromium
+          python tools/prepare.py
+          python tools/launch.py --no-open > /tmp/pocket-launch.log 2>&1 &
+          trap 'cat /tmp/pocket-launch.log' EXIT
+          for i in $(seq 1 50); do if curl -fsS http://127.0.0.1:8000/web/ >/dev/null; then break; fi; sleep 0.2; done
+          python tests/browser_smoke.py
+  windows-package:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integration/interactive-device-convergence-002'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build and extract portable evaluator
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'python-3.13.5-embed-amd64.zip'
+          Invoke-WebRequest 'https://www.python.org/ftp/python/3.13.5/python-3.13.5-embed-amd64.zip' -OutFile $zip
+          $head = git rev-parse HEAD
+          python -m tools.package_windows --python-zip $zip --output build/PocketPlasma-Windows-x64.zip --source $head
+          if ($LASTEXITCODE -ne 0) { throw 'packaging failed' }
+          Expand-Archive build/PocketPlasma-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/pocket extract"
+          $root = Join-Path $env:RUNNER_TEMP 'pocket extract/PocketPlasma'
+          $exe = Join-Path $root 'runtime/python.exe'
+          $script = Join-Path $root 'launch.py'
+          $site = Join-Path $root 'site'
+          $proc = Start-Process -FilePath $exe -ArgumentList @('"' + $script + '"','--site','"' + $site + '"','--no-open') -PassThru
+          try {
+            $success = $false
+            for ($i=0; $i -lt 40; $i++) {
+              try {
+                $response = Invoke-WebRequest 'http://127.0.0.1:8000/web/' -TimeoutSec 2
+                if ($response.StatusCode -eq 200 -and $response.Content.Contains('pocket/controller.mjs')) { $success = $true; break }
+              } catch {}
+              Start-Sleep -Milliseconds 250
+            }
+            if (-not $success) { throw 'portable startup failed' }
+            Write-Host 'Portable embedded-Python evaluator startup and staged HTML PASS (not CEF)'
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketPlasma-Windows-x64-online-evaluator
+          path: build/PocketPlasma-Windows-x64.zip
+          if-no-files-found: error
+  firmware:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integration/interactive-device-convergence-002'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container: espressif/idf:v6.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Compile candidate, never flash
+        shell: bash
+        run: |
+          . /opt/esp/idf/export.sh
+          cd firmware
+          idf.py --version
+          idf.py set-target esp32s3
+          idf.py build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketPlasma-ESP32S3-unflashed-build
+          path: |
+            firmware/build/*.bin
+            firmware/build/bootloader/bootloader.bin
+            firmware/build/partition_table/partition-table.bin
+            firmware/build/flasher_args.json
+          if-no-files-found: error
