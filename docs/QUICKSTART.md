@@ -8,6 +8,8 @@ Extract the **whole** evaluator ZIP to a writable directory. Run `Verify.cmd` to
 
 The complete evaluator also includes `Launch-ASCIIomium.cmd`. Run that in Windows Terminal for the terminal-host presentation. The original donor remains unchanged; its version, source, hashes and notices are recorded in `ASCIIOMIUM.json` and `asciiomium/`. Direct CEF WebSerial selection and physical terminal interaction still need owner acceptance.
 
+To open directly in the larger presentation view, use `Launch.cmd --stage`, or `Launch-ASCIIomium.cmd --stage` with the complete evaluator. **Exit stage** or Escape returns to the Studio controls. Launching without this option opens the normal Studio.
+
 The CI evaluator packages bundle Python, Pyodide, xterm, the serial bridge dependencies and their licences. Startup does not need a Python installation or CDN access. `BUILD.json` identifies the exact integration commit; `source/` contains the complete corresponding PocketPlasma source. See [delivery and verification](DELIVERY.md) for source authentication and packaging commands.
 
 If port 8000 is already occupied:
