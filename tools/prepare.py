@@ -2,8 +2,11 @@
 """Stage the pinned PlasmaTerm snapshot with non-destructive PocketPlasma overlays."""
 import argparse
 import json
+import os
+import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -116,5 +119,6 @@ if __name__=='__main__':
     args=parser.parse_args()
     stage(args.output,args.assets)
     print('Staged source-exact web renderer + PocketPlasma adapters in',args.output)
-    print('Serve: python -m http.server 8000 --directory',args.output)
-    print('Open http://localhost:8000/web/ in Chromium or launch ASCIIomium --url http://localhost:8000/web/')
+    command=[sys.executable,str(ROOT/'tools'/'launch.py'),'--site',str(args.output.resolve())]
+    print('Launch:',subprocess.list2cmdline(command) if os.name=='nt' else shlex.join(command))
+    print('Add --asciiomium PATH to select an existing terminal host.')
