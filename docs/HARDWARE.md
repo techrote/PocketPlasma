@@ -23,7 +23,7 @@ The IMU probes 7-bit 0x6A then 0x6B, WHO_AM_I 0x00 expected 0x05. Reference conf
 
 ## Demo firmware
 
-Directory `firmware/` is a separate ESP-IDF project. Target ESP-IDF 6.1 and `espressif/esp_tinyusb` 2.3.0 plus `led_strip` 3.x. It intentionally replaces mouse behavior while loaded: **USB CDC only**, no HID mouse output, no ESP-NOW, no Wi-Fi/BLE. Save original TiltMouse binaries before flashing if needed.
+Directory `firmware/` is a separate ESP-IDF project. Target ESP-IDF 6.1 and the explicitly pinned `espressif/esp_tinyusb` 2.3.0 plus `led_strip` 3.1.1. These direct dependency versions were observed in the successful [checkpoint build](https://github.com/techrote/PocketPlasma/actions/runs/47969621141). The unflashed artifact also retains the generated dependency lock and `sdkconfig`, with hashes in `SOURCE.json`, so the next qualified build's resolved components and settings can be inspected. It intentionally replaces mouse behavior while loaded: **USB CDC only**, no HID mouse output, no ESP-NOW, no Wi-Fi/BLE. Save original TiltMouse binaries before flashing if needed.
 
 ~~~powershell
 cd firmware

@@ -261,12 +261,19 @@ jobs:
               target.parent.mkdir(parents=True, exist_ok=True)
               shutil.copyfile(payload, target)
               hashes[name] = hashlib.sha256(target.read_bytes()).hexdigest()
+          # Retain the solver's exact component hashes and generated build
+          # settings; these are build inputs, not extra flash payloads.
+          for name in ('dependencies.lock', 'sdkconfig'):
+              target = output / name
+              shutil.copyfile(pathlib.Path(name), target)
+              hashes[name] = hashlib.sha256(target.read_bytes()).hexdigest()
           source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
           tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip()
           idf = subprocess.check_output(['idf.py', '--version'], text=True).strip()
           (output / 'SOURCE.json').write_text(json.dumps({
               'schema': 'pocketplasma-firmware-artifact-v1', 'source': source, 'source_tree': tree,
               'idf_version': idf, 'chip': flash['extra_esptool_args']['chip'],
+              'dependency_lock': 'dependencies.lock', 'build_configuration': 'sdkconfig',
               'flashed': False, 'sha256': hashes}, indent=2) + '\n')
           PY
       - uses: actions/upload-artifact@v4
