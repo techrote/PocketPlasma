@@ -1,4 +1,5 @@
 import {LED_BYTES} from './protocol.mjs';
+import {linearBlendByte} from './terminal-sampling.mjs';
 export function dimRgb(rgb,brightness=0.18){
   if(!(rgb instanceof Uint8Array)||rgb.length!==LED_BYTES||!Number.isFinite(brightness)||brightness<0||brightness>0.25)throw new RangeError('unsafe LED frame');
   return Uint8Array.from(rgb,v=>Math.round(v*brightness));
@@ -16,7 +17,8 @@ export function previewFallback(motion,t){
 }
 export function paintPreview(canvas,rgb){
   const ctx=canvas.getContext('2d');if(!ctx)return;
-  canvas.width=8;canvas.height=8;
+  if(canvas.width!==8)canvas.width=8;
+  if(canvas.height!==8)canvas.height=8;
   const image=ctx.createImageData(8,8);
   for(let i=0;i<64;i++){image.data[i*4]=rgb[i*3];image.data[i*4+1]=rgb[i*3+1];image.data[i*4+2]=rgb[i*3+2];image.data[i*4+3]=255;}
   ctx.putImageData(image,0,0);
@@ -38,7 +40,10 @@ export function matrixFrame(mode,motion,t,live,stale){
   return {rgb,source:mode};
 }
 export function smoothRgb(previous,next,alpha=.45){
+  if(!(next instanceof Uint8Array)||next.length!==LED_BYTES||!Number.isFinite(alpha)||alpha<0||alpha>1)throw new RangeError('LED smoothing');
   if(!previous)return next.slice();
-  // Approximate sRGB linear-light blend; dimRgb still applies the existing hard cap.
-  return Uint8Array.from(next,(v,i)=>Math.round(255*Math.sqrt((1-alpha)*(previous[i]/255)**2+alpha*(v/255)**2)));
+  if(!(previous instanceof Uint8Array)||previous.length!==LED_BYTES)throw new RangeError('LED smoothing');
+  // Blend in linear light using the sRGB transfer function. dimRgb remains the
+  // final host brightness gate; no thermal or physical acceptance is implied.
+  return Uint8Array.from(next,(v,i)=>linearBlendByte(previous[i],v,alpha));
 }

@@ -1,0 +1,112 @@
+# Renderer and matrix sampling — Studio 003
+
+All changes are PocketPlasma staging adapters. The pinned PlasmaTerm files under
+`vendor/plasmaterm` remain unchanged. The twelve compositions retain IDs 0–11;
+PlasmaTerm still owns saved configuration, LUT editing, keyboard parameters,
+Energy modulation, worker pacing and xterm presentation.
+
+## Visible behavior
+
+Studio Field scale now zooms Original plasma about the field centre as well as
+the other compositions. The original field at scale 1 retains the donor's sine
+and radial formula and compact ANSI color runs. Custom compositions respond to
+the existing X frequency, Y frequency and radius controls through bounded
+coordinate scales. Each exponent is limited to ±4; the saved parameter values
+are untouched. Motion offsets remain transient.
+
+Composition changes use a 450 ms scalar crossfade. An interrupted transition on
+a grid of at most 65,536 cells captures the current scalar mixture and starts
+the next fade from it, avoiding the old jump to whichever source had exceeded
+half its fade. That captured source remains still until the new fade completes.
+Above the cache limit, rapid interruption retains the previous dominant-mode
+approximation. Resize discards any snapshot with obsolete dimensions.
+
+Field evaluation dispatches once per frame, precomputes separable trigonometry,
+reuses one current geometry cache and compresses repeated ANSI color runs.
+Polar/source-distance caches and the single interrupted-fade snapshot are
+bounded to 65,536 cells each; changing pose or size replaces obsolete geometry.
+Continuously moving poses rebuild the necessary geometry, which is included in
+the moving-motion benchmark below.
+
+The first frame after a long browser suspension advances the field and Energy
+by at most 250 ms. Hue integrates its current rate, so changing twist does not
+multiply a new rate by the entire browser lifetime. A backwards frame time
+does not rewind the animation.
+
+## Input and worker boundaries
+
+Both JavaScript boundaries and the Python method validate finite motion,
+composition, intensity and scale. Motion magnitude is in [0,1]. The worker owns
+one 750 ms motion lease, renewed only after valid motion has been applied; if
+the UI stops refreshing, the worker neutralizes its offsets independently.
+Browser timer scheduling is not a hardware real-time guarantee.
+
+Explicit Next/Previous LUT and Randomize commands use the donor's command
+dispatcher once per request. They work while Studio owns keyboard focus, do
+not manufacture held keys, preserve real held keys, and retain LUT persistence,
+randomize history and undo behavior. Studio controls suppress global donor
+hotkeys while focused. Clicking back into the terminal restores its normal
+keyboard ownership.
+
+After worker startup the adapter commits the actual terminal dimensions. This
+fixes a reproduced first-load mismatch where xterm was 37×24 while Python still
+rendered 36×24, leaving the final capture column blank. The render cursor is
+hidden without disabling keyboard input.
+
+## Real terminal sampling
+
+The LED mirror reads xterm's public background-cell API. It handles RGB and
+indexed colors, honors hexadecimal theme palette overrides, and reuses xterm's
+cell object. Default/blank cells do not establish that a plasma has rendered.
+The 8×8 reduction averages stratified samples in linear light, with at most
+4×4 source taps per output pixel: 1,024 inspected cells regardless of terminal
+size. This reduces single-cell aliasing while keeping the sampling cost bounded.
+
+A completed 8×8 sample is reused during asynchronous terminal writes, rather
+than momentarily replacing it with procedural fallback. If no newer complete
+sample arrives for 750 ms, it expires. Full PNG capture can await a completed
+frame through `bridge.captureAsync(timeoutMs)`; one pending capture is shared
+and the timeout is bounded to 100–3,000 ms. The synchronous `capture()` remains
+available. Captures are limited to 320×240 sampled cells.
+
+LED smoothing now uses the sRGB transfer function. The host brightness limit
+and independent firmware cap are unchanged. None of this establishes physical
+matrix orientation, USB enumeration, safe thermals or CEF compatibility.
+
+`window.__pocketPlasmaBridge.diagnostics()` exposes renderer mode/transition,
+geometry capacity, completed-frame count, sampled-frame age, sampling errors,
+motion expirations and worker control errors for commissioning evidence.
+
+## Reproducing the checks
+
+Host regressions:
+
+```sh
+node --test tests/*.test.mjs
+python -m unittest discover -s tests -v
+```
+
+The optional `tests/browser_renderer.py --offline` uses the genuine staged
+Pyodide worker and xterm with Playwright/Chromium. Serve an asset-localized
+`build/site` first. It checks focused-button commands, keyboard isolation,
+complete-cell capture, cached LED reads during async writes, worker-owned motion
+expiry and LED sample expiry after stopping the renderer. This fixture is not
+part of lightweight CI and makes no CEF or physical-hardware claim.
+
+Compare the previous cumulative source with the current adapter:
+
+```sh
+python tests/benchmark_renderer.py --compare f2bf69ccfc2b1287c5b898bd4e1260b17955aa82 --frames 40 --output build/renderer-static.json
+python tests/benchmark_renderer.py --compare f2bf69ccfc2b1287c5b898bd4e1260b17955aa82 --moving --frames 40 --output build/renderer-moving.json
+```
+
+The benchmark alternates old/new execution order, uses identical palettes,
+times and motion, and records thread CPU time separately from elapsed time.
+The recorded native CPython run covers 12 modes at 80×30, 120×40 and 160×50,
+both at a fixed pose and with a different pose every frame. All 72 cases produce
+byte-identical ANSI for every measured/warmup frame at these matched controls.
+Median per-mode CPU speedup, grouped by grid size, was 2.46–2.53× at a fixed pose
+and 1.81–1.86× with moving poses; individual cases ranged from 1.258× to 3.553×.
+These are native render-function measurements on the execution host, not
+Pyodide, whole-application, CEF or hardware frame-rate predictions. The exact
+hook hashes and individual measurements accompany the evidence JSON files.

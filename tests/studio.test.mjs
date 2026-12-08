@@ -37,6 +37,6 @@ test('catalogue, preset validation and independent matrix modes',()=>{
   assert.equal(matrixFrame('live',motion,1,null,false).source,'procedural fallback');
   for(const mode of ['motion','palette','status'])assert.equal(matrixFrame(mode,motion,1,null,false).rgb.length,192);
   const smoothed=smoothRgb(new Uint8Array(192),live,.5);
-  assert.ok(smoothed[0]>=180&&smoothed[0]<=181);
+  assert.equal(smoothed[0],188);
   assert.ok(Math.max(...dimRgb(smoothed))<=46);
 });

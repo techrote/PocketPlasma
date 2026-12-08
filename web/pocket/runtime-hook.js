@@ -1,48 +1,155 @@
 /* Appended to the staged PlasmaTerm browser module. */
+import {validMotion, validComposition, MOTION_TTL_MS} from './pocket/render-contract.mjs';
+import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
+
 (() => {
-  function sampleRgb(cell){
-    // Upstream compile_palette emits ESC[48;2;r;g;bm followed by spaces.
-    // Read BACKGROUND, never the default foreground of a blank glyph.
-    const mode=cell?.getBgColorMode?.(),code=cell?.getBgColor?.();
-    if(mode===0x3000000&&Number.isInteger(code))return [(code>>>16)&255,(code>>>8)&255,code&255];
-    if(mode===0x2000000&&Number.isInteger(code)&&code>=16&&code<=231){
-      const n=code-16,cube=[0,95,135,175,215,255];
-      return [cube[Math.floor(n/36)],cube[Math.floor(n%36/6)],cube[n%6]];
-    }
-    if(mode===0x2000000&&code>=232&&code<=255)return Array(3).fill(8+10*(code-232));
-    return null;
+  // This viewport is an animated instrument, not a terminal prompt. Hiding the
+  // text cursor leaves keyboard input intact and removes a white cell overlay.
+  terminal.write('\x1b[?25l');
+  let ledCache = null, sampledFrame = -1, sampledAt = 0, samplingErrors = 0;
+  let capturePending = null, expiredMotionCount = 0, controlErrors = 0, lastControlError = null;
+
+  const inStudio = element => Boolean(element?.closest?.('#pocket-controller'));
+  const donorEditingControlActive = editingControlActive;
+  editingControlActive = target => donorEditingControlActive(target)
+    || inStudio(target) || inStudio(document.activeElement);
+  const donorSetKeyboardOwnership = setKeyboardOwnership;
+  setKeyboardOwnership = owned => donorSetKeyboardOwnership(Boolean(owned) && !inStudio(document.activeElement));
+  document.addEventListener('focusin', event => {
+    if (inStudio(event.target)) setKeyboardOwnership(false);
+  });
+  document.addEventListener('pointerdown', event => {
+    if (inStudio(event.target)) setKeyboardOwnership(false);
+  }, {capture: true});
+
+  function completeCapture(sample) {
+    if (!capturePending) return;
+    const pending = capturePending;
+    capturePending = null;
+    clearTimeout(pending.timer);
+    pending.resolve(sample);
   }
-  function sampleGrid(width,height){
-    if(!runtimeReady||!metrics.presentedFrames||terminalWriting)return null;
-    const buffer=terminal.buffer.active,out=new Uint8Array(width*height*3);let valid=0;
-    for(let y=0;y<height;y++){
-      const line=buffer.getLine(buffer.viewportY+Math.min(terminal.rows-1,Math.floor((y+.5)*terminal.rows/height)));
-      for(let x=0;x<width;x++){
-        const rgb=sampleRgb(line?.getCell(Math.min(terminal.cols-1,Math.floor((x+.5)*terminal.cols/width))));
-        if(rgb){out.set(rgb,(y*width+x)*3);valid++;}
+
+  function sample(width, height, filtered = false) {
+    if (!runtimeReady || !metrics.presentedFrames || terminalWriting || liveResizing) return null;
+    try {
+      return sampleTerminalGrid(terminal, width, height, {filtered});
+    } catch {
+      samplingErrors++;
+      return null;
+    }
+  }
+
+  function refreshLed(now = performance.now()) {
+    if (ledCache && (ledCache.columns !== terminal.cols || ledCache.rows !== terminal.rows)) {
+      ledCache = null;
+      sampledFrame = -1;
+    }
+    if (metrics.presentedFrames === sampledFrame || now - sampledAt < 90 && ledCache) return;
+    const result = sample(8, 8, true);
+    if (result) {
+      ledCache = {...result, columns: terminal.cols, rows: terminal.rows};
+      sampledFrame = metrics.presentedFrames;
+      sampledAt = now;
+    }
+  }
+
+  function capture() {
+    return sample(Math.min(320, terminal.cols), Math.min(240, terminal.rows));
+  }
+
+  function captureAsync(timeoutMs = 1500) {
+    const immediate = capture();
+    if (immediate || !runtimeReady) return Promise.resolve(immediate);
+    if (capturePending) return capturePending.promise;
+    const timeout = Number.isFinite(timeoutMs) ? Math.max(100, Math.min(3000, timeoutMs)) : 1500;
+    const pending = {};
+    pending.promise = new Promise(resolve => { pending.resolve = resolve; });
+    pending.timer = setTimeout(() => completeCapture(null), timeout);
+    capturePending = pending;
+    return pending.promise;
+  }
+
+  function fitWorkspace() {
+    fitTerminal('resizeCommit', visualMaximized && visualFixedDimensions ? visualFixedDimensions : null);
+  }
+
+  // A write may finish between Studio animation ticks. Cache only after parsing
+  // and the donor's complete-frame callback, never midway through an ANSI frame.
+  terminal.onWriteParsed?.(() => {
+    queueMicrotask(() => {
+      refreshLed();
+      if (capturePending) {
+        const result = capture();
+        if (result) completeCapture(result);
       }
+    });
+  });
+  terminal.onResize?.(() => {
+    ledCache = null;
+    sampledFrame = -1;
+  });
+  worker.addEventListener('message', ({data}) => {
+    if (data?.type === 'pocketMotionExpired') expiredMotionCount++;
+    if (data?.type === 'controlError' || data?.type === 'error') {
+      controlErrors++;
+      lastControlError = String(data.message ?? '').slice(0, 240);
     }
-    return valid>=width*height/2?out:null;
-  }
-  window.__pocketPlasmaBridge=Object.freeze({
-    get ready(){return runtimeReady;},
-    motion(data){
-      if(!runtimeReady||!data||!['x','y','twist','magnitude'].every(k=>typeof data[k]==='number'&&Number.isFinite(data[k])&&Math.abs(data[k])<=1))return false;
-      worker.postMessage({type:'pocketMotion',motion:data});return true;
-    },
-    composition(mode,intensity,scale){
-      if(!runtimeReady||!Number.isInteger(mode)||mode<0||mode>=12||!Number.isFinite(intensity)||intensity<0||intensity>2||!Number.isFinite(scale)||scale<.5||scale>2)return false;
-      worker.postMessage({type:'pocketComposition',mode,intensity,scale});return true;
-    },
-    command(action){
-      const key={randomize:'P',next:'I',previous:'K'}[action];
-      if(!key||!runtimeReady)return false;
-      worker.postMessage({type:'pocketCommand',key});return true;
-    },
-    sampleLed(){return sampleGrid(8,8);},
-    capture(){
-      const width=Math.min(320,terminal.cols),height=Math.min(240,terminal.rows);
-      const rgb=sampleGrid(width,height);return rgb?{width,height,rgb}:null;
+    if (data?.type === 'ready') {
+      // The donor's first-fit can race its async worker startup. Commit the
+      // actual terminal grid now; otherwise a final column can remain blank.
+      fitWorkspace();
     }
+  });
+  window.addEventListener('pagehide', () => completeCapture(null));
+
+  window.__pocketPlasmaBridge = Object.freeze({
+    get ready() { return runtimeReady; },
+    motion(data) {
+      if (!runtimeReady || !validMotion(data)) return false;
+      // Copy only the typed transient payload, not arbitrary caller properties.
+      const {x, y, twist, magnitude} = data;
+      worker.postMessage({type: 'pocketMotion', motion: {x, y, twist, magnitude}});
+      return true;
+    },
+    composition(mode, intensity, scale) {
+      if (!runtimeReady || !validComposition(mode, intensity, scale)) return false;
+      worker.postMessage({type: 'pocketComposition', mode, intensity, scale});
+      return true;
+    },
+    command(action) {
+      const key = action === 'randomize' ? 'P' : action === 'next' ? 'I' : action === 'previous' ? 'K' : null;
+      if (!key || !runtimeReady) return false;
+      worker.postMessage({type: 'pocketCommand', key});
+      return true;
+    },
+    sampleLed() {
+      const now = performance.now();
+      refreshLed(now);
+      return ledCache && now - sampledAt <= MOTION_TTL_MS ? ledCache.rgb.slice() : null;
+    },
+    capture,
+    captureAsync,
+    fitWorkspace,
+    diagnostics() {
+      const now = performance.now();
+      return {
+        ready: runtimeReady,
+        presentedFrames: metrics.presentedFrames,
+        terminalWriteMs: metrics.terminalWriteMs,
+        renderer: metrics.worker?.pocket ?? null,
+        expiredMotionCount,
+        controlErrors,
+        lastControlError,
+        ledSample: {
+          source: ledCache && now - sampledAt <= MOTION_TTL_MS ? 'live-xterm-background' : 'unavailable',
+          ageMs: ledCache ? Math.max(0, now - sampledAt) : null,
+          frame: sampledFrame,
+          inspectedCells: ledCache?.inspectedCells ?? 0,
+          filtered: true,
+          errors: samplingErrors,
+        },
+      };
+    },
   });
 })();
