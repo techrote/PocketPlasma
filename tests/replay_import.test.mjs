@@ -7,6 +7,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import {MotionMapper, DEFAULT_MAPPING} from '../web/pocket/motion.mjs';
 import {MotionRecording, ReplayTimeline, parseRecording, formatDuration, MAX_RECORDING_BYTES} from '../web/pocket/recording.mjs';
+import {DEFAULT_PRESET, MAX_PRESET_BYTES, parsePreset, presetFile, validatePreset} from '../web/pocket/studio.mjs';
 
 const sample = (roll = 0, touch = 0) => ({roll, pitch: 0, yawRate: 0, boot: false, shake: false, touch});
 const take = (frames = [{ms: 0, sample: sample()}, {ms: 500, sample: sample(20, 2)}, {ms: 20000, sample: sample()}]) => ({
@@ -33,7 +34,8 @@ function controllerHost() {
   }
   const context = vm.createContext({
     $: element, MotionMapper, ReplayTimeline, parseRecording, formatDuration, MAX_RECORDING_BYTES, Blob,
-    preset: {mapping: {...DEFAULT_MAPPING}}, mapper: new MotionMapper(), recording: new MotionRecording(),
+    preset: structuredClone(DEFAULT_PRESET), mapper: new MotionMapper(), recording: new MotionRecording(),
+    MAX_PRESET_BYTES, parsePreset, validatePreset, applied: '', persist() {},
     importGeneration: 0, generation: 0, mode: 'sim', replay: null, captured: null, replaySkipped: 0,
     recordingOpen: false, suspended: false, document: {hidden: false}, performance: {now: () => now},
     device: null, connectionState: 'idle', connectionReason: '', previousConnection: null,
@@ -51,17 +53,19 @@ function controllerHost() {
     block('function finishRecording(', 'function setComposition('),
     block('function showNeutral(', 'function onFrame('),
     block('function release()', 'function simulate()'),
+    block('function applyPreset(', "$('pp-saved').addEventListener"),
+    block("$('pp-preset-file').addEventListener", 'for (const pattern of COMMISSIONING_PATTERNS)'),
     block("$('pp-record').addEventListener", 'function suspendMotion('),
     block('function suspendMotion(', "window.addEventListener('blur'"),
   ].join('\n'), context);
   return {
     context, gestures, downloads, element, at: value => { now = value; }, click: id => element(id).click(),
     sample: value => context.onSample(value, now),
-    import(data) {
+    import(data, id = 'pp-file') {
       const text = JSON.stringify(data);
       let resolve, reject;
-      element('pp-file').files = [{size: Buffer.byteLength(text), text: () => new Promise((yes, no) => { resolve = yes; reject = no; })}];
-      const completion = element('pp-file').handlers.get('change')();
+      element(id).files = [{size: Buffer.byteLength(text), text: () => new Promise((yes, no) => { resolve = yes; reject = no; })}];
+      const completion = element(id).handlers.get('change')();
       return {completion, resolve: () => resolve(text), reject: () => reject(new Error('fixture delayed file failure'))};
     },
   };
@@ -131,4 +135,34 @@ test('an explicit source change still cancels a pending import', async () => {
   assert.equal(host.context.mode, 'sim');
   assert.equal(host.context.replay, null);
   assert.match(host.context.statusMessage, /import cancelled because the motion source changed/);
+});
+
+test('older preset completion and read errors preserve the newer recording and its status', async () => {
+  for (const outcome of ['resolve', 'reject']) {
+    const host = controllerHost();
+    const pending = host.import(presetFile('Older preset', {...DEFAULT_PRESET, composition: 8}), 'pp-preset-file');
+    host.at(120); host.click('pp-record'); host.at(150); host.sample(sample(33));
+    const status = host.context.statusMessage;
+    pending[outcome](); await pending.completion;
+    assert.equal(host.context.statusMessage, status, outcome);
+    assert.equal(host.context.recordingOpen, true);
+    assert.equal(host.context.preset.composition, 0);
+    host.click('pp-record'); host.click('pp-export');
+    const exported = parseRecording(await host.downloads.at(-1).blob.text());
+    assert.deepEqual(exported.frames.map(frame => frame.sample.roll), [33]);
+  }
+});
+
+test('an owned preset read still loads or reports its source cancellation and read error', async () => {
+  for (const outcome of ['load', 'source-change', 'read-error']) {
+    const host = controllerHost();
+    const pending = host.import(presetFile('Chosen preset', {...DEFAULT_PRESET, composition: 5}), 'pp-preset-file');
+    if (outcome === 'source-change') host.context.release();
+    if (outcome === 'read-error') pending.reject(); else pending.resolve();
+    await pending.completion;
+    assert.equal(host.context.preset.composition, outcome === 'load' ? 5 : 0);
+    assert.match(host.context.statusMessage, outcome === 'load' ? /Loaded “Chosen preset”/
+      : outcome === 'source-change' ? /Preset import cancelled because the motion source changed/
+      : /Preset: fixture delayed file failure/);
+  }
 });

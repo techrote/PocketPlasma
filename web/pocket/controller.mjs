@@ -660,11 +660,15 @@ $('pp-preset-file').addEventListener('change', async () => {
   try {
     const file = $('pp-preset-file').files[0]; if (!file) return;
     if (file.size > MAX_PRESET_BYTES) throw new Error('Preset file is too large');
-    const next = parsePreset(await file.text());
-    if (token !== importGeneration || source !== generation) { status('Preset import cancelled because the motion source changed.'); return; }
+    const text = await file.text();
+    if (token !== importGeneration) return;
+    if (source !== generation) { status('Preset import cancelled because the motion source changed.'); return; }
+    const next = parsePreset(text);
     applyPreset(next.preset); $('pp-preset-name').value = next.name;
     status(`Loaded “${next.name}” from file. Save new to add it to this browser’s library.`);
-  } catch (error) { status('Preset: ' + error.message); }
+  } catch (error) {
+    if (token === importGeneration && source === generation) status('Preset: ' + error.message);
+  }
   finally { $('pp-preset-file').value = ''; }
 });
 
