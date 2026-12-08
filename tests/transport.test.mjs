@@ -13,8 +13,8 @@ const telemetry = seq => new TextEncoder().encode(JSON.stringify({v:1,type:'imu'
   pitch:0,roll:0,yawRate:0,touch:0,boot:false,shake:false}) + '\n');
 const rgb = new Uint8Array(192).fill(255);
 
-function serialFixture({opening, write} = {}) {
-  const stats = {opened:0,closed:0,cancelled:0,aborted:0,writes:[]};
+function serialFixture({opening, signals, write} = {}) {
+  const stats = {opened:0,closed:0,cancelled:0,aborted:0,writes:[],signals:[]};
   let controller;
   const port = {
     readable: new ReadableStream({
@@ -26,6 +26,7 @@ function serialFixture({opening, write} = {}) {
       abort() { stats.aborted++; },
     }),
     async open() { stats.opened++; await opening; },
+    async setSignals(value) { stats.signals.push(value); await signals; },
     async close() {
       assert.equal(this.readable.locked, false, 'read lock released before port.close');
       assert.equal(this.writable.locked, false, 'write lock released before port.close');
@@ -71,6 +72,39 @@ test('USB opening that completes after cancellation is closed exactly once', asy
   await value.disconnect();
   assert.equal(fixture.stats.closed, 1);
   assert.equal(value.port, null);
+  assert.deepEqual(fixture.stats.signals, []);
+});
+
+test('USB explicitly asserts DTR before acquiring streams and fences late readiness', async () => {
+  const ready = deferred(), fixture = serialFixture({signals: ready.promise});
+  const {value} = transport(fixture);
+  const connecting = value.connect();
+  await tick();
+  assert.deepEqual(fixture.stats.signals, [{dataTerminalReady:true}]);
+  assert.equal(value.state, 'opening');
+  assert.equal(value.sendLed(rgb, 0), false);
+  assert.equal(fixture.port.readable.locked, false);
+  await value.disconnect();
+  ready.resolve();
+  await assert.rejects(connecting, /superseded/);
+  assert.equal(fixture.stats.closed, 1);
+  assert.equal(value.state, 'disconnected');
+});
+
+test('USB readiness failure or timeout closes the selected port without starting IO', async () => {
+  for (const fails of [true,false]) {
+    const ready = deferred(), fixture = serialFixture({signals: ready.promise});
+    const {value} = transport(fixture, () => {}, {writeTimeout:10});
+    const connecting = value.connect();
+    const rejected = assert.rejects(connecting, fails ? /signals denied/ : /signal timed out/);
+    if (fails) ready.reject(new Error('signals denied'));
+    await rejected;
+    assert.equal(value.state, 'disconnected');
+    assert.equal(fixture.stats.closed, 1);
+    assert.equal(fixture.port.readable.locked, false);
+    assert.equal(fixture.stats.writes.length, 0);
+    ready.resolve();
+  }
 });
 
 test('USB writes keep one in-flight packet and only the newest unsent packet', async () => {

@@ -97,6 +97,15 @@ export class WebSerialTransport extends Transport {
         await this.closePort();
         throw new Error('Connection superseded');
       }
+      // TinyUSB treats CDC as connected when the host asserts DTR. The Web
+      // Serial open() contract leaves modem-signal defaults to the OS; request
+      // this level explicitly without toggling reset/RTS or sending a command.
+      await deadline(port.setSignals({dataTerminalReady: true}),
+        this.writeTimeout, 'USB CDC readiness signal timed out');
+      if (this.closed) {
+        await this.closePort();
+        throw new Error('Connection superseded');
+      }
       if (!port.readable || !port.writable) throw new Error('USB CDC streams unavailable');
       this.reader = port.readable.getReader();
       this.writer = port.writable.getWriter();
