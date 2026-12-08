@@ -601,6 +601,7 @@ def stage_entry_case(page):
     page.keyboard.press('Enter')
     page.wait_for_function('document.activeElement.id === "pp-stage"')
     assert page.locator('#pp-stage-exit').is_hidden()
+    page.wait_for_function('!document.querySelector("#plasma-window").classList.contains("is-resizing")')
 
     # Escape in Stage must use the same restore path as the explicit button;
     # the donor's ordinary Escape action resets point size and window geometry.
@@ -618,6 +619,7 @@ def stage_entry_case(page):
     before_stage = page.evaluate(workspace_state)
     page.locator('#pp-stage').click()
     page.wait_for_function('document.body.classList.contains("pocket-stage-active")')
+    page.wait_for_function('!document.querySelector("#plasma-window").classList.contains("is-resizing")')
     page.keyboard.down('Escape')
     page.wait_for_function('!document.body.classList.contains("pocket-stage-active")')
     page.keyboard.down('Escape')  # A held-key repeat must not reset the restored workspace.
@@ -633,6 +635,7 @@ def stage_entry_case(page):
     # A focused LUT editor must not swallow Stage exit, or lose its selection
     # to its own Escape listener. Outside Stage that editor keeps its shortcut.
     page.locator('#pp-stage').click()
+    page.wait_for_function('!document.querySelector("#plasma-window").classList.contains("is-resizing")')
     page.locator('#pp-collapse').click()
     page.locator('#pp-palette').click()
     page.wait_for_function('document.activeElement.id === "dock-lut"')
