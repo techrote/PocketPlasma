@@ -1,7 +1,7 @@
 {
   "schema": "pocketplasma-sustained-evidence-archive-v1",
   "application_source": "1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811",
-  "scope": "Original failed-trial records and real ten-minute simulated take; no sustained pass is implied. Decompression reproduces the original bytes.",
+  "scope": "Original failed Chromium/Firefox trial records, journals, process logs and real ten-minute simulated takes; no sustained pass is implied. Decompression reproduces the original bytes.",
   "files": [
     {
       "file": "sustained-003-chromium151-replay-failure.json.gz",
@@ -42,6 +42,54 @@
       "uncompressed_sha256": "c9652311f43ff35e0afd8d1e67932a5081f29bda8ae620ee1e29e984a501b50d",
       "gzip_bytes": 2082,
       "gzip_sha256": "ca92ff0c2c9ac719a6293a01a1dbd636b28df47aa68f96437768d33463eb8083"
+    },
+    {
+      "file": "sustained-003-firefox-control-failure.json.gz",
+      "original_run_file": "sustained-firefox-control/result.json",
+      "uncompressed_bytes": 1335397,
+      "uncompressed_sha256": "f12b495640a2daad421223e232f8e7a00b97d37e39bcdf3f17447c88e7b5bd5e",
+      "gzip_bytes": 62586,
+      "gzip_sha256": "68e75217ba91c7d3f1d738381eddd98b8fc2bcc458a7bdca97063eda6346d8da"
+    },
+    {
+      "file": "sustained-003-firefox-control-observations.jsonl.gz",
+      "original_run_file": "sustained-firefox-control/observations.jsonl",
+      "uncompressed_bytes": 827921,
+      "uncompressed_sha256": "2e47727177b8190bfaadd77f717bac290d585f0a8948e92b24158a9803ed979f",
+      "gzip_bytes": 53799,
+      "gzip_sha256": "34a59efaa87ec952e40d8194c43254a19311c767f4f071045565e0558c37b853"
+    },
+    {
+      "file": "sustained-003-firefox-ten-minute-motion.json.gz",
+      "original_run_file": "sustained-firefox-control/simulated-motion-take.json",
+      "uncompressed_bytes": 1573385,
+      "uncompressed_sha256": "f3a9cbd934d9bbb534eddc4e11459da92106d255a060d7fe8e86fb3e32a86484",
+      "gzip_bytes": 391827,
+      "gzip_sha256": "59e9c16ef3ad2938fa05911b6a747ceedc5ae1eff7486af603de5cd8faeae385"
+    },
+    {
+      "file": "sustained-003-firefox-control-process.log.gz",
+      "original_run_file": "sustained-firefox-control/browser-process.log",
+      "uncompressed_bytes": 8039,
+      "uncompressed_sha256": "5df9ea42b71ec4dc2bb1fc5451f3ebecc1591d22436c0a7772e6bc06806fd686",
+      "gzip_bytes": 2075,
+      "gzip_sha256": "cd8bf707d289e80f5ca93e1c2408c109eee3d1107d8425bfc070f0fab72208f1"
+    },
+    {
+      "file": "sustained-003-firefox-control-console.log.gz",
+      "original_run_file": "sustained-firefox-control/console.log",
+      "uncompressed_bytes": 4124,
+      "uncompressed_sha256": "9766eb69831204de1a91ab9862c3deb77f2359a360e688e96e58916bf3aa1a00",
+      "gzip_bytes": 516,
+      "gzip_sha256": "84acf1f77152db4f856f548009712e1012382d6c8684000e64fd24e17b0fa71f"
+    },
+    {
+      "file": "sustained-003-firefox-control-context.json.gz",
+      "original_run_file": "sustained-firefox-control/execution-context.json",
+      "uncompressed_bytes": 432,
+      "uncompressed_sha256": "11cab5b49e69dc7085961afc107f82cbe94f4dc486affc04e6baad72f12cb0fd",
+      "gzip_bytes": 330,
+      "gzip_sha256": "bdcf0ce39bb605a7fa733cfb539ed346ac5037e11f6eb073f54552cb14afd9c5"
     }
   ]
 }

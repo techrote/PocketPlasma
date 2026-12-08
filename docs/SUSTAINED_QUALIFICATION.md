@@ -8,8 +8,9 @@ the short default host and CI checks.
 
 ## Current campaign
 
-The current Firefox engine control requests **2 hours 40 minutes** of measured
-operation and is in progress. The frozen application is published
+The Firefox engine control requested **2 hours 40 minutes** of measured
+operation and **failed after 2,769.29 seconds (46 min 9 s)**. No completed
+multi-hour pass has been established. The frozen application is published
 source `1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811`, tree
 `4877042b8c9094934ce4fdba9f279770de57f33f`, with verified local runtime assets.
 The control uses the installed **Firefox 137.0** with Playwright 1.52.0 after
@@ -29,10 +30,14 @@ Application source is frozen independently of ongoing development. The
 measurement harness also records its own SHA-256. A later measurement-only
 revision adds host-visible memory and shared filesystem observations; those
 values must not be interpreted as memory owned only by PocketPlasma. A browser
-startup overlapped one Chromium trial; the following Chromium retry and current
-Firefox control reserve the local PocketPlasma browser window exclusively.
+startup overlapped one Chromium trial; the following Chromium retry and the
+Firefox control reserved the local PocketPlasma browser window exclusively.
 Other activity on this shared host remains uncontrolled. Frame counts are
 observations, not a controlled performance comparison.
+
+Later frame-generation, Stage Escape, preset-recovery and recording-import
+changes are outside this frozen application. They require their own exact-source
+host/browser checks; this campaign does not retroactively qualify them.
 
 ## Rehearsals and interruptions
 
@@ -46,6 +51,7 @@ All attempts remain visible in the evidence record:
 | First three-hour attempt, same application source | Executor interruption after the last observation at 30.38 s | The command session and tool runtime state disappeared; no application failure or completed run was recorded |
 | Chromium 151 restart, same source | Failed after 743.96 s; completed the real ten-minute take and two exercise cycles before a page crash | A Chromium 136 startup began about four seconds before the failure; no preceding fatal/OOM stack diagnostic established the cause |
 | Exclusive Chromium 151 retry, identical staged bytes | Failed after 226.87 s during initial recording, before replay | CDP reported `killed`, code `9`; host-global OOM kills rose from 16 to 18 during the final 15.33 s observation interval |
+| Exclusive Firefox 137 control, identical staged bytes | Failed after 2,769.29 s, 35 exercise cycles, all twelve modes and a complete ten-minute take | Firefox logged its content process exiting on signal 9; host-global OOM kills rose from 24 to 30 in the final 14.49 s observation interval |
 
 The passing newer-engine rehearsal includes additional application fixes, so
 it does not isolate the engine as the cause of the older target crash. A later
@@ -66,11 +72,25 @@ Independent reviews retain the relevant samples and exact evidence identities:
 [replay-trial review](evidence/renderer-003-sustained-independent-review.json)
 and [exclusive-kill review](evidence/renderer-003-sustained-exclusive-review.json).
 The [archive index](evidence/sustained-003-archive-index.json) identifies original
-result files, the full ten-minute take and process logs preserved as gzip files.
+result files, full ten-minute takes, journals and process logs preserved as gzip files.
 
-The Firefox control began at **2026-12-08 03:33 UTC**. Its final outcome and
-measured elapsed time will replace this in-progress status after execution
-completes. Failed and interrupted attempts are never added to that elapsed time.
+The Firefox control began at **2026-12-08 03:33 UTC** and its content process
+was reported killed at **04:20:10 UTC**. Its 182 observations include 61,898
+completed terminal writes at the last sample, one worker, and no recorded
+application, control or sampling errors. All 35 cycle captures were complete;
+the run exercised nine take imports, twelve viewport changes, seven Stage
+entries and nine matrix expirations. Its exported take has 10,943 samples over
+599,984 ms and occupies 1,573,385 bytes.
+
+At the last sample, summed descendant RSS was 953,256 KiB, below the earlier
+1,393,892 KiB peak; the subsequently killed content process accounted for
+350,040 KiB. Shared available memory was variable. The content-process signal
+and host OOM activity are concrete observations, but the host counter does not
+identify its victims and the unsampled final interval cannot exclude a short
+allocation burst. There is no final neutral-recovery capture or sustained PASS.
+No external application requests were observed; Firefox's own update/settings
+services are outside that page-routing observation. Failed and interrupted
+attempts are never added together to claim a longer continuous run.
 
 ## Reproduce the optional fixture
 
