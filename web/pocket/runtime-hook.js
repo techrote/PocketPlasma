@@ -8,6 +8,7 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
   terminal.write('\x1b[?25l');
   let ledCache = null, sampledFrame = -1, sampledAt = 0, samplingErrors = 0, resizedAtFrame = -1;
   let capturePending = null, expiredMotionCount = 0, controlErrors = 0, lastControlError = null;
+  let fatalError = null;
 
   const inStudio = element => Boolean(element?.closest?.('#pocket-controller'));
   const donorEditingControlActive = editingControlActive;
@@ -28,6 +29,14 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
     capturePending = null;
     clearTimeout(pending.timer);
     pending.resolve(sample);
+  }
+
+  function failRenderer(message) {
+    fatalError = String(message || 'Renderer worker failed').slice(0, 240);
+    runtimeReady = false;
+    ledCache = null;
+    sampledFrame = -1;
+    completeCapture(null);
   }
 
   function sample(width, height, filtered = false) {
@@ -107,16 +116,20 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
   });
   worker.addEventListener('message', ({data}) => {
     if (data?.type === 'pocketMotionExpired') expiredMotionCount++;
-    if (data?.type === 'controlError' || data?.type === 'error') {
+    if (data?.type === 'controlError') {
       controlErrors++;
       lastControlError = String(data.message ?? '').slice(0, 240);
     }
+    if (data?.type === 'error') failRenderer(data.message);
     if (data?.type === 'ready') {
+      fatalError = null;
       // The donor's first-fit can race its async worker startup. Commit the
       // actual terminal grid now; otherwise a final column can remain blank.
       fitWorkspace();
     }
   });
+  worker.addEventListener('error', event => failRenderer(event.message || 'Renderer worker encountered an uncaught error'));
+  worker.addEventListener('messageerror', () => failRenderer('Renderer worker message could not be decoded'));
   window.addEventListener('pagehide', () => completeCapture(null));
 
   window.__pocketPlasmaBridge = Object.freeze({
@@ -151,6 +164,8 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
       const now = performance.now();
       return {
         ready: runtimeReady,
+        lifecycle: {state: fatalError ? 'failed' : runtimeReady ? 'ready' : 'starting', error: fatalError},
+        fatalError,
         presentedFrames: metrics.presentedFrames,
         terminalWriteMs: metrics.terminalWriteMs,
         renderer: metrics.worker?.pocket ?? null,

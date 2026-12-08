@@ -81,6 +81,13 @@ matrix orientation, USB enumeration, safe thermals or CEF compatibility.
 `window.__pocketPlasmaBridge.diagnostics()` exposes renderer mode/transition,
 geometry capacity, completed-frame count, sampled-frame age, sampling errors,
 motion expirations and worker control errors for commissioning evidence.
+Its retained `lifecycle` state distinguishes `starting`, `ready` and `failed`;
+`lifecycle.error` and `fatalError` carry at most 240 characters. A fatal worker
+message, uncaught worker error or undecodable worker message clears readiness,
+invalidates live samples and resolves a pending capture with null. An explicit
+fresh worker-ready event clears the failure. LUT/control errors remain nonfatal.
+Terminal-module failures before this adapter loads still use the donor's
+visible error status. No failure triggers an automatic reload.
 The worker's production-rate measurement starts when its frame loop starts,
 after Pyodide initialization. Cold-start loading time is not included in the
 first production-rate bucket. Presentation rate should still be calculated
