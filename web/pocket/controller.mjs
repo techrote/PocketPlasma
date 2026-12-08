@@ -28,7 +28,7 @@ root.innerHTML = `
       <div id="pp-renderer-failure" class="pp-renderer-failure" role="status" aria-live="polite" hidden>
         <strong>The renderer is unavailable</strong>
         <p id="pp-renderer-error"></p>
-        <p class="pp-help">Motion controls, recordings and presets still work. Export your work before reloading. Check the local launcher or missing renderer files, then reload this page to try again.</p>
+        <p class="pp-help">Motion controls, recordings and presets still work. Export your work and confirm the completed files before reloading. Check the local launcher or missing renderer files, then reload this page to try again.</p>
         <button id="pp-renderer-diagnostics">Open diagnostics</button>
       </div>
       <div class="pp-selector">
@@ -112,6 +112,7 @@ root.innerHTML = `
       <summary><span>My presets</span><span id="pp-preset-count" class="pp-summary-note">0 saved</span></summary>
       <div class="pp-detail-body">
         <p class="pp-help">Save composition, field controls, mapping and companion mode. PlasmaTerm palettes stay in its palette editor.</p>
+        <p class="pp-help">File imports use an ordinary browser. Native ASCIIomium exports need --downloads DIR; check its completion notice and file path before reloading.</p>
         <p id="pp-library-note" class="pp-storage-note" hidden></p>
         <label for="pp-preset-name">Preset name<input id="pp-preset-name" type="text" maxlength="64" autocomplete="off" placeholder="Name this setup"></label>
         <div class="pp-row"><button id="pp-save-new">Save new</button><button id="pp-replace-preset" disabled>Replace selected</button></div>
@@ -178,7 +179,7 @@ root.innerHTML = `
         <p class="pp-help">Frame and device rates use actual observations. The downloaded JSON contains this browser’s measurements and setup; it does not establish physical board acceptance.</p>
       </div>
     </details>
-    <p id="pp-storage-note" class="pp-storage-note" hidden>Local saving is unavailable. Export presets and motion files to keep them.</p>
+    <p id="pp-storage-note" class="pp-storage-note" hidden>Local saving is unavailable. Export presets and motion, then confirm the completed files before leaving this page.</p>
   </div>
   <footer class="pp-statusbar"><span id="pp-status" role="status" aria-live="polite" aria-atomic="true">Simulator ready. Renderer starting…</span></footer>
 `;
@@ -250,7 +251,7 @@ function updateStorageNote() {
   note.textContent = library.persisted ? '' : reason
     + ' Changes here are kept only in this tab. Export the current setup and any motion take first (stop recording before Export motion).'
     + ' Then select each local preset, choose Load, and Export preset.'
-    + ' Use Export deleted preset for a retained deletion. Export before reloading to read the stored library.';
+    + ' Use Export deleted preset for a retained deletion. Confirm each completed file before reloading to read the stored library.';
 }
 function move(motion) {
   lastMotion = suspended ? idleMotion() : {...motion};
@@ -412,7 +413,7 @@ function updateMode() {
   if (replay) syncReplayControls();
   if (!recordingOpen) {
     $('pp-record-summary').textContent = captured ? `${formatDuration(captured.frames.at(-1).ms)} saved take` : 'Motion only';
-    $('pp-take-info').textContent = captured ? `${captured.frames.length} samples · ${formatDuration(captured.frames.at(-1).ms)}. Export this take before leaving the page.` : 'Up to ten minutes or 18,000 samples per take.';
+    $('pp-take-info').textContent = captured ? `${captured.frames.length} samples · ${formatDuration(captured.frames.at(-1).ms)}. Export this take and confirm the completed file before leaving the page.` : 'Up to ten minutes or 18,000 samples per take.';
   }
 }
 
@@ -577,7 +578,7 @@ $('pp-shot').addEventListener('click', async () => {
     const blob = await new Promise(resolve => canvas.toBlob(resolve));
     if (!blob) throw new Error('PNG encoding failed');
     download(fileName(COMPOSITIONS[preset.composition].name) + '.png', blob);
-    status(`Captured ${frame.width} × ${frame.height} terminal cell colours as a ${canvas.width} × ${canvas.height} PNG.`);
+    status(`PNG export requested: ${canvas.width} × ${canvas.height} pixels (${frame.width} × ${frame.height} terminal cells). Confirm the completed file before reloading.`);
   } catch (error) { status('Capture: ' + error.message); }
   finally { captureBusy = false; setActionBusy($('pp-shot'), false); }
 });
@@ -601,7 +602,7 @@ function syncLibrary(selected = $('pp-saved').value) {
   $('pp-undo-delete').disabled = !deletedPreset || full;
   if (deletedPreset) {
     $('pp-deleted-info').textContent = full
-      ? `The library is full (${MAX_PRESETS} presets). Export “${deletedPreset.name}” before deleting another preset; Undo needs a free slot.`
+      ? `The library is full (${MAX_PRESETS} presets). Export “${deletedPreset.name}” and confirm the file before deleting another preset; Undo needs a free slot.`
       : `Deleted “${deletedPreset.name}” is available for Undo or export until the next deletion.`;
     $('pp-export-deleted').setAttribute('aria-label', `Export deleted preset: ${deletedPreset.name}`);
     if (full && focused === $('pp-undo-delete')) $('pp-export-deleted').focus();
@@ -651,7 +652,7 @@ $('pp-undo-delete').addEventListener('click', () => {
   try {
     library.restore(deletedPreset); const entry = deletedPreset; deletedPreset = null; syncLibrary(entry.id);
     if (refocus) $('pp-saved').focus();
-    status(library.persisted ? `Restored “${entry.name}”.` : `Restored “${entry.name}” for this session only. Load and export it before reloading.`);
+    status(library.persisted ? `Restored “${entry.name}”.` : `Restored “${entry.name}” for this session only. Load, export and confirm the file before reloading.`);
   } catch (error) { status(error.message); }
 });
 function exportPresetFile(name, value) {
@@ -662,13 +663,13 @@ $('pp-export-deleted').addEventListener('click', () => {
   if (!deletedPreset) return;
   try {
     exportPresetFile(deletedPreset.name, deletedPreset.preset);
-    status(`Exported deleted preset “${deletedPreset.name}”. Import the file when you want to use it again.`);
+    status('Deleted preset export requested. Confirm the completed file before reloading. Reimport it in an ordinary browser.');
   } catch (error) { status(error.message); }
 });
 $('pp-export-preset').addEventListener('click', () => {
   try {
     exportPresetFile($('pp-preset-name').value || COMPOSITIONS[preset.composition].name, preset);
-    status('Preset exported. Palettes remain managed by the PlasmaTerm palette editor.');
+    status('Preset export requested. Confirm the completed file before reloading. Palettes remain in the PlasmaTerm palette editor.');
   } catch (error) { status(error.message); }
 });
 $('pp-import-preset').addEventListener('click', () => $('pp-preset-file').click());
@@ -759,7 +760,7 @@ $('pp-record').addEventListener('click', () => {
   updateMode(); status('Recording motion. Changing source or mapping ends this take.');
 });
 $('pp-export').addEventListener('click', () => {
-  if (captured) { download('pocket-motion.json', new Blob([JSON.stringify(captured)], {type: 'application/json'})); status('Motion recording exported.'); }
+  if (captured) { download('pocket-motion.json', new Blob([JSON.stringify(captured)], {type: 'application/json'})); status('Motion export requested. Confirm the completed file before reloading.'); }
 });
 function startReplay(data) {
   const timeline = new ReplayTimeline(data, {rate: Number($('pp-rate').value), loop: $('pp-loop').checked});
@@ -983,7 +984,7 @@ $('pp-export-diagnostics').addEventListener('click', async () => {
       hardwareAcceptance: 'Not established by this host snapshot',
     };
     download('pocket-diagnostics-' + capturedAt.replace(/[:.]/g, '-') + '.json', new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'}));
-    status('Diagnostics exported with this browser’s measurements and current setup.');
+    status('Report export requested with this browser’s measurements and setup. Confirm the completed file before reloading.');
   } catch (error) { status('Diagnostics: ' + error.message); }
   finally { diagnosticExportBusy = false; setActionBusy($('pp-export-diagnostics'), false); }
 });
