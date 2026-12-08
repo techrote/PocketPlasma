@@ -70,6 +70,19 @@ def storage_observation(output):
             'scope': 'Filesystem containing evidence; shared activity can change usage independently of this run.'}
 
 
+def host_memory_observation():
+    """Linux host-visible pressure, not a per-process or per-container limit."""
+    values = {}
+    try:
+        for line in Path('/proc/meminfo').read_text().splitlines():
+            name, rest = line.split(':', 1)
+            if name in ('MemTotal', 'MemAvailable', 'SwapTotal', 'SwapFree', 'Shmem'):
+                values[name + '_kib'] = int(rest.split()[0])
+    except (OSError, ValueError):
+        return None
+    return {'values': values, 'scope': 'Host-visible /proc/meminfo; shared activity is included and cgroup limits may differ.'}
+
+
 def capture(page):
     return page.evaluate("""async () => {
         const frame = await window.__pocketPlasmaBridge.captureAsync();
@@ -174,6 +187,7 @@ def run(args):
         'viewport_changes':0, 'stage_entries':0, 'matrix_expirations':0, 'captures':[], 'gallery_modes':set(),
         'observations':[], 'started_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),
         'storage_at_start':storage_observation(output),
+        'host_memory_at_start':host_memory_observation(),
     }
     def save():
         document={**result,'gallery_modes':sorted(result['gallery_modes'])}
@@ -247,6 +261,7 @@ def run(args):
                     if elapsed >= next_sample:
                         item=observe(page,started,cdp)
                         item['storage']=storage_observation(output)
+                        item['host_memory']=host_memory_observation()
                         counts=item['metrics']
                         if last_presented != counts['presentedFrames']:
                             last_progress=elapsed;last_presented=counts['presentedFrames']
@@ -281,6 +296,7 @@ def run(args):
             result['status']='PASS'
             result['ended_utc']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())
             result['storage_at_end']=storage_observation(output)
+            result['host_memory_at_end']=host_memory_observation()
             if result['observations']:
                 memory=[row['memory']['descendant_rss_sum_kib'] for row in result['observations']]
                 result['memory_summary']={'first_rss_sum_kib':memory[0],'last_rss_sum_kib':memory[-1],
@@ -292,6 +308,7 @@ def run(args):
         result['failure']=str(error)
         result['elapsed_seconds']=time.monotonic()-started if started else None
         result['storage_at_end']=storage_observation(output)
+        result['host_memory_at_end']=host_memory_observation()
         save()
         raise
     print(json.dumps({key:result.get(key) for key in ('status','source','browser_version','elapsed_seconds','cycles','take','memory_summary')},indent=2))
