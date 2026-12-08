@@ -143,9 +143,19 @@ def exercise_cycle(page, index, take, duration, result):
     if index % 4 == 0:
         # Replace the whole replay object with the same real exported take. This
         # exercises releasing large mapped traces, not just an idle animation.
+        # Pause the prior timeline so a rejected import cannot satisfy the new
+        # timeline's playing-state assertion merely by retaining the old one.
+        if page.evaluate('Boolean(window.__pocketDiagnostics().replay?.playing)'):
+            page.locator('#pp-play').click()
+        assert not page.evaluate('window.__pocketDiagnostics().replay.playing')
         page.locator('#pp-file').set_input_files({
             'name':f'soak-take-{index}.json','mimeType':'application/json','buffer':take})
-        page.wait_for_function("window.__pocketDiagnostics().mode === 'replay'", timeout=10000)
+        page.wait_for_function("document.getElementById('pp-file').value === ''", timeout=10000)
+        imported = page.evaluate("""() => ({mode:window.__pocketDiagnostics().mode,
+            replay:window.__pocketDiagnostics().replay,
+            status:document.getElementById('pp-status').textContent})""")
+        assert (imported['mode'] == 'replay' and imported['replay'] and imported['replay']['playing']
+                and imported['status'].startswith('Motion replay running.')), imported
         result['large_take_imports'] += 1
     else:
         page.locator('#pp-play-take').click()
