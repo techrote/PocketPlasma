@@ -121,3 +121,4 @@ python tests/browser_smoke.py --site build/site --offline --output build/browser
 On POSIX, `tests/bridge_loopback.py` uses actual WebSockets, pyserial and pseudo-terminal streams; `tests/browser_bridge.py` extends that path through a real browser and the native packet parser. These fixtures never substitute a physical USB port, and their success does not qualify a board.
 
 See [acceptance evidence](ACCEPTANCE.md) for the separation between host, browser, Windows CEF and physical tests.
+The blank [operator acceptance record](OPERATOR_ACCEPTANCE.md) provides a place to record the remaining manual observations and their exact source and environment.
