@@ -64,3 +64,11 @@ Host brightness defaults to 0.18 and is capped at 0.25. Firmware independently s
 One hardware transport is active at a time. Simulated and replayed motion remain explicitly identified. The bridge is an opt-in loopback service with one client and a configured exact Origin whitelist; it is not a general serial command endpoint or protection against malicious local software.
 
 Node/Python tests cover matching validation, CRC, queues, cancellation and wrapping. Native C sanitiser fixtures cover corruption recovery and partial transmit writes. Real browser → WebSocket → Python → pseudo-terminal → native C tests exercise both directions without hardware. USB permissions, actual CDC enumeration, axes, LED order and thermals remain physical acceptance gates.
+
+An optional deterministic comparison exercises both actual host decoders with 59 generated cases for BOM, UTF-8, CRLF, exact line/chunk limits and typed numeric fields. It also checks the browser's documented delivery policy against the Python decoder's validated records. This uses only Python and Node.js and stays outside normal test discovery:
+
+```powershell
+python tests/protocol_parity.py --output build/protocol-parity.json
+```
+
+The compact JSON report records the runtime versions, decoder/corpus file hashes and each case's outcome. No browser, serial port or network service is started.
