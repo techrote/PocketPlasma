@@ -10,7 +10,15 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
   let ledCache = null, sampledFrame = -1, sampledAt = 0, samplingErrors = 0, invalidatedAtFrame = -1;
   let capturePending = null, expiredMotionCount = 0, controlErrors = 0, lastControlError = null;
   let fatalError = null;
-  let pageActive = true, visibilitySent = null, scheduling = null;
+  let pageActive = true, visibilitySent = null, visibilityGeneration = 0, scheduling = null;
+  let geometryGeneration = 0;
+  const donorWorkerPostMessage = worker.postMessage.bind(worker);
+  worker.postMessage = function (data, ...options) {
+    if (data?.type === 'resize' || data?.type === 'resizeCommit') {
+      data = {...data, pocketGeometryGeneration: geometryGeneration};
+    }
+    return donorWorkerPostMessage(data, ...options);
+  };
 
   const inStudio = element => Boolean(element?.closest?.('#pocket-controller'));
   const donorEditingControlActive = editingControlActive;
@@ -49,22 +57,27 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
     invalidatedAtFrame = metrics.presentedFrames + (terminalWriting ? 1 : 0);
   }
 
+  function discardQueuedFrame() {
+    if (latestFrame === null) return;
+    latestFrame = null;
+    metrics.droppedFrames++;
+    terminalElement.dataset.droppedFrames = String(metrics.droppedFrames);
+    worker.postMessage({type: 'framePresented'});
+  }
+
   function syncRendererVisibility(force = false) {
     const visible = pageActive && document.visibilityState === 'visible' && fatalError === null;
     if (!force && visible === visibilitySent) return;
     if (visible !== visibilitySent) {
+      visibilityGeneration++;
       invalidateSampling();
       completeCapture(null);
     }
     visibilitySent = visible;
     // Pause before acknowledging a discarded queued frame, so the worker cannot
     // flush an obsolete pending frame in response to that acknowledgement.
-    worker.postMessage({type: 'pocketVisibility', visible});
-    if (!visible && latestFrame !== null) {
-      latestFrame = null;
-      metrics.droppedFrames++;
-      worker.postMessage({type: 'framePresented'});
-    }
+    worker.postMessage({type: 'pocketVisibility', visible, generation: visibilityGeneration});
+    if (!visible) discardQueuedFrame();
   }
 
   function sample(width, height, filtered = false) {
@@ -137,7 +150,11 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
       }
     });
   });
-  terminal.onResize?.(invalidateSampling);
+  terminal.onResize?.(() => {
+    geometryGeneration++;
+    invalidateSampling();
+    discardQueuedFrame();
+  });
   const donorReceiveFrame = receiveFrame;
   receiveFrame = frame => {
     if (visibilitySent === false) {
@@ -151,6 +168,15 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
     donorReceiveFrame(frame);
   };
   worker.addEventListener('message', ({data}) => {
+    if (data?.type === 'frame' && visibilitySent !== false && !liveResizing) {
+      // The donor listener enqueues this frame for requestAnimationFrame. This
+      // listener runs in the same message dispatch, before that write can start.
+      // A posted frame may predate a resize or an entire hide/show cycle.
+      const state = data.pocketFrameState;
+      if (state?.columns !== terminal.cols || state?.lines !== terminal.rows
+          || state?.geometryGeneration !== geometryGeneration
+          || state?.visibilityGeneration !== visibilityGeneration) discardQueuedFrame();
+    }
     if (data?.type === 'pocketMotionExpired') expiredMotionCount++;
     if (data?.type === 'controlError') {
       controlErrors++;

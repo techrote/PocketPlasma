@@ -1,0 +1,116 @@
+{
+  "schema": "pocket-presentation-lifecycle-host-evidence-v1",
+  "base_commit": "e247629008b88cda05e1e4d8aa78764435ac2baf",
+  "node": "v24.22.3",
+  "source_sha256": {
+    "web/pocket/runtime-hook.js": "d3343f26bd173eeabdee87b6c36b00f941bb0f5ab5f7b0de7bacf4c296bcb439",
+    "web/pocket/worker-hook.js": "408accc4c491d6a27c2b987db0ae9d352052fc75e4e52a807c113863334b9e9e",
+    "web/pocket/render-contract.mjs": "5b2b5c6b31f58c254fa52135f290b62a681920198d39841a6e5211c51d75b3a2",
+    "web/pocket/terminal-sampling.mjs": "aa2fc3375922669867a3bc9223f67d7f8eca0b049d6fc91abe348387d37f019a",
+    "vendor/plasmaterm/web/plasma-browser.js": "e162e15b4f17115b1ef937269b07fb48022b7233d99c5095fad028e8d74af4cf",
+    "vendor/plasmaterm/web/plasma-worker.js": "e2ce8140269056c266268283dea43ab69cd89ccbae3b5bc36e5f1bafe071c08c",
+    "tests/presentation_lifecycle.test.mjs": "d79c219423983e775ff80f7f9ed5c20a077c8be85c4535e41bb99bb4dae4f0d2",
+    "tests/worker_scheduler.test.mjs": "31c17b531463928036f2ab37719e3845a57aaf858d68a71e969c315a2f416cef",
+    "tests/runtime_visibility.test.mjs": "02a9f11e51a8a3237d1019b8375d45bab310c71bfa406bf6be98c7552501bcdc",
+    "tests/renderer.test.mjs": "f18a336030fcaee749fe867301917a1b97e795dd4c787c60619da2ce602eb69b"
+  },
+  "baseline_adapter_sha256": {
+    "web/pocket/runtime-hook.js": "0d294c914a2becb6be368849bfc31fac804be92343fd7d91d3bb1fd64a521a0e",
+    "web/pocket/worker-hook.js": "67af3ab45f0466d0bf0e3d24fc52d364b81435340d77d5f4a5214aa4e05eb05a"
+  },
+  "donor_byte_unchanged": true,
+  "focused_command": "node --test --test-reporter=tap tests/presentation_lifecycle.test.mjs",
+  "baseline": {
+    "exit_code": 1,
+    "tests": 5,
+    "pass": 2,
+    "fail": 3,
+    "cases": [
+      {
+        "name": "queued and late old-geometry frames are acknowledged without satisfying resized capture",
+        "passed": false
+      },
+      {
+        "name": "an old write already parsing at resize cannot satisfy capture after it completes",
+        "passed": true
+      },
+      {
+        "name": "returning to the previous dimensions does not make an earlier posted frame current again",
+        "passed": false
+      },
+      {
+        "name": "a posted frame from before a complete hide/show cycle cannot become a fresh capture",
+        "passed": false
+      },
+      {
+        "name": "a real donor write callback cannot revive capture or readiness after fatal shutdown",
+        "passed": true
+      }
+    ]
+  },
+  "candidate": {
+    "exit_code": 0,
+    "tests": 5,
+    "pass": 5,
+    "fail": 0,
+    "cases": [
+      {
+        "name": "queued and late old-geometry frames are acknowledged without satisfying resized capture",
+        "passed": true
+      },
+      {
+        "name": "an old write already parsing at resize cannot satisfy capture after it completes",
+        "passed": true
+      },
+      {
+        "name": "returning to the previous dimensions does not make an earlier posted frame current again",
+        "passed": true
+      },
+      {
+        "name": "a posted frame from before a complete hide/show cycle cannot become a fresh capture",
+        "passed": true
+      },
+      {
+        "name": "a real donor write callback cannot revive capture or readiness after fatal shutdown",
+        "passed": true
+      }
+    ]
+  },
+  "full_node_suite": {
+    "command": "node --test tests/*.test.mjs",
+    "tests": 89,
+    "pass": 89,
+    "fail": 0
+  },
+  "invariants": [
+    "Queued and late obsolete geometry frames are acknowledged before any new terminal write; an already-writing old frame may complete but cannot satisfy fresh capture.",
+    "A separate geometry generation rejects resize A-to-B-to-A; a visibility generation rejects a frame posted before a complete hide/show cycle.",
+    "Obsolete pending worker output is cleared before a new stamp is adopted, preserving bounded queue progress without resuming a paused or stopped worker.",
+    "The first frame is stamped with start geometry when an intervening resize was ignored during asynchronous Python startup.",
+    "Fatal lifecycle remains failed after a queued terminal callback and later visibility changes."
+  ],
+  "scope": [
+    "The presentation fixture executes unmodified schedulePresentation and receiveFrame functions extracted from the pinned donor plus the real staging hook.",
+    "Worker event delivery, animation callbacks and terminal cell parsing are deterministic host fixtures; the separate worker tests execute the actual donor scheduler with a simulated clock and Python boundary.",
+    "No local browser, GPU, native CEF or physical hardware was exercised for this follow-up; the earlier genuine-browser visibility observation has a different exact source identity.",
+    "The test source is identical in baseline and candidate runs; baseline adapter files are materialized from the exact base commit into a temporary directory."
+  ],
+  "staging_checks": {
+    "command": "python -m unittest discover -s tests -p test_prepare.py -v",
+    "tests": 3,
+    "pass": 3,
+    "fail": 0
+  },
+  "independent_source_review": {
+    "reviewer": "qualification_delivery specialist",
+    "result": "No ordering or backpressure blocker found in source review.",
+    "checked": [
+      "Donor fit synchronously resizes xterm before posting worker geometry, so the new terminal generation reaches the outgoing stamp.",
+      "An acknowledgement preceding resize can flush old pending output, but that output retains its old stamp and is discarded before browser presentation.",
+      "Geometry application, pending clearing and stamp adoption occur in one worker message dispatch; the synchronous Python step and frame offer cannot interleave.",
+      "Cold startup yields before initial dimensions are stamped; the ready event then forces the actual geometry commit.",
+      "The worker regression covers immutable posted metadata, pending-frame clearing and independent visibility pause."
+    ],
+    "limitation": "Source and deterministic-host review; real browser integration is left to the existing qualification gate."
+  }
+}

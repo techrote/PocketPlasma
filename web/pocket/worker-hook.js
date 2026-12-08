@@ -13,6 +13,7 @@ frameLoop = function () {
 
 let pocketProducedFramesTotal = 0, pocketMetricsWindowMs = 0;
 let pocketRenderVisible = true, pocketResizePaused = false;
+let pocketFrameState = {columns: 0, lines: 0, geometryGeneration: 0, visibilityGeneration: 0};
 
 function pocketApplyPauseState() {
   // The donor's resize handler runs first. Reapply both independent reasons so
@@ -36,7 +37,9 @@ postMetrics = function (now) {
 };
 const pocketDonorPostMessage = self.postMessage.bind(self);
 self.postMessage = function (message, ...options) {
-  if (message?.type === 'metrics' && message.metrics) {
+  if (message?.type === 'frame') {
+    message = {...message, pocketFrameState: {...pocketFrameState}};
+  } else if (message?.type === 'metrics' && message.metrics) {
     message = {...message, metrics: {...message.metrics,
       metricsWindowMs: pocketMetricsWindowMs,
       metricsWindowFrames: producedFrames,
@@ -58,8 +61,21 @@ const pocketMotionLease = new MotionLease(() => {
 
 self.addEventListener('message', ({data}) => {
   if (!data) return;
+  if ((data.type === 'start' && !running) || (runtime && ['resize', 'resizeCommit'].includes(data.type))) {
+    // The donor has applied this geometry before this listener runs (startup
+    // itself awaits Python). Never label an older pending frame with a new size.
+    pendingFrame = null;
+    pocketFrameState = {...pocketFrameState, columns: data.columns, lines: data.lines,
+      geometryGeneration: Number.isSafeInteger(data.pocketGeometryGeneration) && data.pocketGeometryGeneration >= 0
+        ? data.pocketGeometryGeneration : pocketFrameState.geometryGeneration};
+  }
   if (data.type === 'pocketVisibility') {
-    if (typeof data.visible !== 'boolean') return;
+    if (typeof data.visible !== 'boolean' || data.generation !== undefined
+        && (!Number.isSafeInteger(data.generation) || data.generation < 0)) return;
+    if (data.generation !== undefined && data.generation !== pocketFrameState.visibilityGeneration) {
+      pendingFrame = null;
+      pocketFrameState = {...pocketFrameState, visibilityGeneration: data.generation};
+    }
     const previouslyVisible = pocketRenderVisible;
     pocketRenderVisible = data.visible;
     pocketApplyPauseState();

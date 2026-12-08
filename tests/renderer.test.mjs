@@ -57,6 +57,7 @@ test('worker expiry, command and composition wiring enforce the typed boundary',
     offerFrame: frame => frame,
     postMetrics: () => context.self.postMessage({type: 'metrics', metrics: {producedFps: 4}}),
     metricsWindowStarted: -20000, producedFrames: 5, computeTotal: 999,
+    running: false, renderPaused: false, pendingFrame: null,
     performance: {now: timer.now},
   };
   vm.runInNewContext(source, context);
@@ -88,6 +89,14 @@ test('worker expiry, command and composition wiring enforce the typed boundary',
   assert.equal(metrics.metricsWindowFrames, 4);
   assert.equal(metrics.producedFramesTotal, 4);
   assert.equal(metrics.producedFps, 4);
+  // Resize messages received during async Python startup are ignored by the
+  // donor. They must not stamp the first start-sized frame as a different grid.
+  context.runtime = null;
+  send({type: 'start', columns: 32, lines: 24});
+  send({type: 'resizeCommit', columns: 64, lines: 40, pocketGeometryGeneration: 1});
+  context.self.postMessage({type: 'frame', frame: 'startup fixture'});
+  assert.deepEqual(structuredClone(messages.at(-1).pocketFrameState),
+    {columns: 32, lines: 24, geometryGeneration: 0, visibilityGeneration: 0});
 });
 
 test('transient controls reject non-finite, negative magnitude and out-of-range fields', () => {

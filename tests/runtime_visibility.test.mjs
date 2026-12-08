@@ -78,7 +78,7 @@ test('hiding discards queued and late frames with pause-before-ack ordering', as
   const before = host.messages.length;
   host.visibility(false);
   assert.deepEqual(host.messages.slice(before), [
-    { type: 'pocketVisibility', visible: false }, { type: 'framePresented' },
+    { type: 'pocketVisibility', visible: false, generation: 2 }, { type: 'framePresented' },
   ]);
   assert.equal(host.context.latestFrame, null);
   assert.equal(host.bridge.sampleLed(), null);
@@ -122,7 +122,7 @@ test('page lifecycle pauses independently and cannot clear a fatal renderer erro
   host.visibility(true);
   assert.equal(host.messages.at(-1).visible, false);
   host.window.emit('pageshow');
-  assert.deepEqual(host.messages.at(-1), { type: 'pocketVisibility', visible: true });
+  assert.deepEqual(host.messages.at(-1), { type: 'pocketVisibility', visible: true, generation: 3 });
   host.worker.emit('message', { data: { type: 'controlError', message: 'rejected input' } });
   assert.equal(host.bridge.ready, true);
   host.worker.emit('message', { data: { type: 'error', message: 'x'.repeat(500) } });
@@ -143,7 +143,7 @@ test('page lifecycle pauses independently and cannot clear a fatal renderer erro
   host.context.runtimeReady = true;
   host.worker.emit('message', { data: { type: 'ready' } });
   assert.equal(host.bridge.diagnostics().lifecycle.state, 'ready');
-  assert.deepEqual(host.messages.at(-1), { type: 'pocketVisibility', visible: true });
+  assert.deepEqual(host.messages.at(-1), { type: 'pocketVisibility', visible: true, generation: 5 });
   assert.equal(host.bridge.capture(), null);
   await host.finishFrame();
   assert.equal(host.bridge.capture().validPixels, 64);

@@ -71,10 +71,25 @@ available. Captures are limited to 320×240 sampled cells.
 
 Resize and visibility changes invalidate sampling until a fresh terminal write
 completes; a write already in progress at invalidation cannot establish freshness.
-Every
-inspected cell must have an explicit valid background, including every tap of a
+Every inspected cell must have an explicit valid background, including every tap of a
 filtered matrix sample. This prevents a partially reflowed buffer from being
 accepted as a complete capture while the worker commits new geometry.
+
+Completed-write counts and valid cells alone cannot identify the current frame.
+An older worker message may arrive after resize, or after a complete hide/show
+cycle. Each posted frame therefore carries its grid dimensions and separate
+geometry and visibility generations. The browser checks these in the same
+message dispatch, before the donor's animation callback can start the write.
+It acknowledges and discards obsolete frames; changing back to a previous grid
+size cannot make an earlier frame current again. Resize also discards an old
+frame already queued for presentation. An in-progress terminal parse is allowed
+to finish and acknowledge, but cannot satisfy capture after invalidation.
+
+The worker clears its one pending frame before adopting a new generation, so
+obsolete content cannot acquire a fresh stamp when a later acknowledgement
+flushes the queue. Geometry requests ignored during Python startup cannot
+relabel the first startup-sized frame. These stamps are private adapter metadata;
+the donor's ANSI frame format, scheduler and public bridge API are unchanged.
 
 LED smoothing now uses the sRGB transfer function. The host brightness limit
 and independent firmware cap are unchanged. None of this establishes physical
@@ -137,6 +152,15 @@ cycles, hidden startup, motion expiry during pause and a stopped-loop boundary.
 `tests/runtime_visibility.test.mjs` exercises the real browser adapter with a
 simulated event/terminal host: pause-before-ack ordering, pending capture
 cancellation, stale write completion, page lifecycle and retained fatal state.
+`tests/presentation_lifecycle.test.mjs` additionally executes the pinned donor's
+actual presentation functions with deterministic message delivery, animation
+callbacks and terminal parsing. It covers old frames queued or already writing
+at resize, a delayed frame after resize back to the original dimensions, a
+posted frame spanning hide/show, and a fatal error during a write. Each recovery
+case requires a new frame before capture and live sampling succeed. The unchanged
+baseline fails the three queued/posted-frame regressions; the updated adapters
+pass all five cases. Exact source/test hashes and host results are retained in
+[`renderer-003-presentation-lifecycle.json`](evidence/renderer-003-presentation-lifecycle.json).
 These are scheduling invariants, not browser timing or GPU measurements.
 
 The integrated adapter was also checked in genuine offline Pyodide/xterm using

@@ -226,3 +226,41 @@ test('transient motion expires independently while the renderer is paused', asyn
     assert.match(worker.frames().at(-1).frame, /:40x30$/);
   } finally { await worker.stop(); }
 });
+
+test('frame stamps never relabel obsolete pending output after geometry or visibility changes', async () => {
+  const worker = scheduler();
+  worker.send({type: 'resize', columns: 32, lines: 24});
+  worker.send({type: 'pocketVisibility', visible: true, generation: 1});
+  worker.start();
+  try {
+    await worker.clock.advance(40);
+    const first = worker.frames()[0];
+    assert.deepEqual(first.pocketFrameState, {columns: 32, lines: 24, geometryGeneration: 0, visibilityGeneration: 1});
+    assert.notEqual(worker.state().pendingFrame, null);
+    // The donor's plain resize does not clear its pending frame; the adapter
+    // must do so before a later ACK could label that old frame with new geometry.
+    worker.send({type: 'resize', columns: 40, lines: 30, pocketGeometryGeneration: 1});
+    assert.equal(worker.state().pendingFrame, null);
+    worker.send({type: 'framePresented'});
+    assert.equal(worker.frames().length, 1);
+    await worker.clock.advance(20);
+    assert.match(worker.frames().at(-1).frame, /:40x30$/);
+    assert.deepEqual(worker.frames().at(-1).pocketFrameState,
+      {columns: 40, lines: 30, geometryGeneration: 1, visibilityGeneration: 1});
+    await worker.clock.advance(40);
+    assert.notEqual(worker.state().pendingFrame, null);
+    worker.send({type: 'pocketVisibility', visible: false, generation: 2});
+    const pausedAt = worker.steps();
+    worker.send({type: 'framePresented'});
+    const posted = worker.frames().length;
+    await worker.clock.advance(100);
+    assert.equal(worker.frames().length, posted);
+    assert.equal(worker.steps(), pausedAt);
+    worker.send({type: 'pocketVisibility', visible: true, generation: 3});
+    await worker.clock.advance(20);
+    assert.equal(worker.frames().length, posted + 1);
+    assert.deepEqual(worker.frames().at(-1).pocketFrameState,
+      {columns: 40, lines: 30, geometryGeneration: 1, visibilityGeneration: 3});
+    assert.deepEqual(first.pocketFrameState, {columns: 32, lines: 24, geometryGeneration: 0, visibilityGeneration: 1});
+  } finally { await worker.stop(); }
+});
