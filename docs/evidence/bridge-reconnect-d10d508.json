@@ -1,0 +1,155 @@
+{
+  "schema": "pocket-bridge-final-independent-review-v1",
+  "reviewed_utc": "2026-12-08T05:59:07.629851+00:00",
+  "scope": "Independent read-only source, result/journal, resource and shutdown reconciliation of one completed persistent POSIX PTY/WebSocket campaign; no new campaign, browser or hardware execution.",
+  "source": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+  "source_tree": "d2bd80247ebb9a6b41953b72c9bbd7a7bc90a634",
+  "source_files_matching_git_blobs": 178,
+  "verified_file_sha256": {
+    "tools/serial_bridge.py": "7692b08f429d939e117f7c1853e8e9efef89022a757b4087bef7f110c2f14370",
+    "tests/bridge_loopback.py": "d23a5002141c61564fec2ee8b7d3778a8fee5e89d458831c8a7afbe785fd39ef",
+    "tests/bridge_reconnect_soak.py": "c16d345496e221979dac54a79c69fb94e93844ca1eb58067b2a4e7a81b6a5c2a"
+  },
+  "status": "PASS",
+  "completed": true,
+  "started_utc": "2026-12-08T05:43:43.967956+00:00",
+  "finished_utc": "2026-12-08T05:58:44.245602+00:00",
+  "requested_seconds": 900,
+  "elapsed_seconds": 900.2331758660002,
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "platform": "linux",
+  "dependencies": {
+    "pyserial": "3.5",
+    "websockets": "15.0.1"
+  },
+  "cycles": 898,
+  "cycles_by_mode": {
+    "normal": 129,
+    "abrupt_tcp": 129,
+    "invalid_packet": 128,
+    "busy_client": 128,
+    "missing_device": 128,
+    "pty_hangup": 128,
+    "cancel_blocked_write": 128
+  },
+  "blocked_write_observations": 128,
+  "completed_data_checks": {
+    "typed_hello_and_matching_imu_handshakes": 770,
+    "byte_exact_led_forwarding_assertions": 770,
+    "derivation": "All 898 journaled cycles except the 128 missing_device cases reach the frozen harness's Hello/IMU assertions and exact equality between the sent LED packet and bytes read from the owned PTY before their completion is recorded.",
+    "scope": "Actual WebSocket/pyserial/PTY execution. The journal records completed assertion paths, not each raw packet payload."
+  },
+  "journal": {
+    "records": 899,
+    "completed_cycle_records": 898,
+    "cleanup_records": 1,
+    "all_counts_match_result": true,
+    "first_cycle_elapsed_seconds": 0.10352771600082633,
+    "last_cycle_elapsed_seconds": 899.3250613269993,
+    "cleanup_elapsed_seconds": 900.2331800520005
+  },
+  "resources": {
+    "baseline": {
+      "descriptors": 11,
+      "tasks": 2,
+      "threads": 2,
+      "rss_bytes": 23183360
+    },
+    "resources_min": {
+      "descriptors": 11,
+      "tasks": 2,
+      "threads": 2,
+      "rss_bytes": 23183360
+    },
+    "resources_max": {
+      "descriptors": 11,
+      "tasks": 2,
+      "threads": 14,
+      "rss_bytes": 27377664
+    },
+    "resources_last": {
+      "descriptors": 11,
+      "tasks": 2,
+      "threads": 14,
+      "rss_bytes": 26427392
+    },
+    "resources_after_service_cleanup": {
+      "descriptors": 8,
+      "tasks": 1,
+      "threads": 14,
+      "rss_bytes": 26427392
+    },
+    "executor_capacity": 13,
+    "executor_peak_workers": 13,
+    "threads_after_executor_shutdown": [
+      {
+        "name": "MainThread",
+        "ident": 140185561700160
+      }
+    ]
+  },
+  "resource_scope": "Linux /proc/self observations of the combined Python campaign and production-bridge process, sampled after session cleanup; cached executor workers are distinguished from active I/O.",
+  "event_loop_errors": [],
+  "console_and_context": {
+    "progress_records": 30,
+    "console_final_json_equals_result": true,
+    "execution_context_matches_source_tree_harness_and_duration": true,
+    "diagnostic_scope": "The retained 8192-character production log tail contains expected missing-device and PTY-hangup diagnostics from deliberately exercised failure modes; it is not a complete production log. The complete available console and original result are archived separately."
+  },
+  "persistent_service_stopped": true,
+  "verified_invariants": [
+    "All tracked frozen-source bytes match the declared Git tree, and the bridge, loopback fixture and campaign hashes also match the recorded values.",
+    "Every completed cycle has a sequential journal record in the required mode order; all per-mode and blocked-write totals reconcile.",
+    "Every post-session descriptor/task count matches baseline; observed executor workers are idle, within unchanged capacity, with no additional non-pool thread.",
+    "The result resource extrema reconcile with the baseline and all journal cycle observations.",
+    "The service stops, the session tasks are gone, and no executor worker remains after asyncio.run shutdown."
+  ],
+  "limits": [
+    "This campaign uses one TCP abort in each cancel_blocked_write round; it does not itself repeat Task.cancel or globally cancel all Tasks. Those cases are separately established by bridge-003-owned-cancellation.json.",
+    "The blocked-write precondition observes actual pyserial.Serial.write against an owned PTY with output paused; it is not a physical serial, Windows COM, USB or board test.",
+    "Resource observations occur after each session cleanup; sampled RSS and cached executor counts do not establish leak freedom or a process-memory ceiling.",
+    "This is one completed 900-second bridge campaign, independent of the failed browser-duration trials. No durations or outcomes are combined."
+  ],
+  "archive_encoding": {
+    "format": "gzip",
+    "level": 9,
+    "mtime": 0,
+    "filename_header": "",
+    "os_header": 255,
+    "validation": "Every archive independently regenerated identically and decompressed byte-for-byte to the original input."
+  },
+  "archives": [
+    {
+      "file": "bridge-003-final-d10d508-result.json.gz",
+      "original_run_file": "bridge-final/result.json",
+      "uncompressed_bytes": 12398,
+      "uncompressed_sha256": "c02b7c210558ebb2d65dffdfd94331ba0b9ac1c1acc48d8151eb9a8c9cddf289",
+      "gzip_bytes": 1589,
+      "gzip_sha256": "5a34091c8dc74b8317c3085c6c104cc8a02b19a7b33466933d4d5025afd10589"
+    },
+    {
+      "file": "bridge-003-final-d10d508-journal.jsonl.gz",
+      "original_run_file": "bridge-final/result.jsonl",
+      "uncompressed_bytes": 239590,
+      "uncompressed_sha256": "5ac196d9f6f35a3d3d58dc5c16435ea8d1d88fc354aa1534014f38e592fa8f3a",
+      "gzip_bytes": 23385,
+      "gzip_sha256": "384d38a78925ee5c54ea91659a74675114c5274fc72c1759da36ffff8352384a"
+    },
+    {
+      "file": "bridge-003-final-d10d508-context.json.gz",
+      "original_run_file": "bridge-final/execution-context.json",
+      "uncompressed_bytes": 629,
+      "uncompressed_sha256": "747d7b88de6fff716b0a952264c5e8f1673e93b66e2359863c9e524e1d4449e8",
+      "gzip_bytes": 426,
+      "gzip_sha256": "c0aaa91cebabfde809b1ab93dce04ecfe477794c507d981f612feb498bf92858"
+    },
+    {
+      "file": "bridge-003-final-d10d508-console.log.gz",
+      "original_run_file": "bridge-final/console.log",
+      "uncompressed_bytes": 17466,
+      "uncompressed_sha256": "870c119a119321a532a5766079ae339ef7b096845510d826ab94cebc2d929a19",
+      "gzip_bytes": 2317,
+      "gzip_sha256": "857f17e15b8fca59fd8ee1173cf1c788683d06138b7521bf4facc8ae381302a4"
+    }
+  ]
+}
