@@ -186,7 +186,7 @@ def package(embedded, output, source, assets=None, asciiomium=None, bridge_wheel
         (root / 'START-HERE.txt').write_text(
             'PocketPlasma - Windows x64 evaluator\n\n'
             'Extract the complete ZIP, then double-click 000PLAY.bat or Launch.cmd.\n'
-            'Keep the server window open. Close it with Ctrl+C when finished.\n'
+            'Keep the ordinary-browser server window open. Ctrl+C in that window stops it.\n'
             + dependencies + '\nThe browser simulator needs no board.\n\n'
             'If port 8000 is in use: Launch.cmd --port 8001\n'
             'For a matching serial bridge, start it separately with --web-port 8001.\n' +
@@ -195,7 +195,11 @@ def package(embedded, output, source, assets=None, asciiomium=None, bridge_wheel
             ('Optional included terminal host: Launch-ASCIIomium.cmd\n'
              'For a plasma presentation: Launch-ASCIIomium.cmd --stage\n' if donor else
              'Optional external ASCIIomium: Launch.cmd --asciiomium "C:\\path\\asciiomium_live.exe"\n') +
+            'In ASCIIomium, Ctrl+Alt+Q closes the host and its server; Ctrl+C goes to the page.\n'
+            'For native exports, add --downloads "C:\\path\\PocketPlasma-exports" when launching.\n'
+            'Without that option the host denies downloads. Check the chosen folder for saved files.\n' +
             'Presentation view also works with Launch.cmd --stage. Use Exit stage or Escape to return.\n' +
+            'See docs/QUICKSTART.md for launch, export and recovery guidance.\n'
             'Verify.cmd checks every file. BUILD.json identifies the exact source commit.\n'
             'Complete corresponding source and licences are in source/.\n\n'
             'Draft/HOLD: this package is not proof of physical hardware, CEF permissions,\n'

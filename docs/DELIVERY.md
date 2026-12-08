@@ -124,14 +124,14 @@ error and keep the window open if launch fails. Use `Verify.cmd` to check the
 complete extracted inventory. For an independent command-line check:
 
 ```powershell
-runtime\python.exe verify_package.py . --expected-source FULL_COMMIT_SHA
+.\runtime\python.exe verify_package.py . --expected-source FULL_COMMIT_SHA
 ```
 
-`Launch.cmd --port 8001` changes the local web port. To use an existing compatible
+`.\Launch.cmd --port 8001` changes the local web port. To use an existing compatible
 ASCIIomium executable explicitly:
 
 ```powershell
-Launch.cmd --asciiomium "C:\path\asciiomium_live.exe"
+.\Launch.cmd --asciiomium "C:\path\asciiomium_live.exe"
 ```
 
 The external host remains an explicit launch choice. CEF WebSerial support,
@@ -142,10 +142,10 @@ Packages built with the bridge wheels provide `Bridge.cmd`. Run it separately
 only when the native fallback is wanted, naming the actual USB CDC port:
 
 ```powershell
-Bridge.cmd --port COM5
+.\Bridge.cmd --port COM5
 ```
 
-For `Launch.cmd --port 8001`, use `Bridge.cmd --port COM5 --web-port 8001` so the
+For `.\Launch.cmd --port 8001`, use `.\Bridge.cmd --port COM5 --web-port 8001` so the
 bridge permits that exact loopback origin. Then select **Local bridge** in the
 app. The bridge never chooses or opens a serial port automatically. Closing its
 window or pressing Ctrl+C stops it. Embedded-runtime imports and CLI startup
