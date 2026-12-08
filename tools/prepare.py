@@ -3,6 +3,7 @@
 import argparse
 import json
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -11,6 +12,23 @@ UPSTREAM=ROOT/'vendor'/'plasmaterm'
 REQUIRED=('LICENSE','plasma.py','plasma_config_gen.py','web/index.html',
           'web/plasma-browser.js','web/plasma-worker.js','web/plasma-lut-editor.mjs')
 PIN='dfad2ddbdaa62438194a771ad4086ed1c2cfbff0'
+
+def integration_provenance():
+    """Record this checkout honestly; an archive is identified by its packager.
+
+    A parent checkout must not be mistaken for the copied application's source.
+    Dirty stages retain the base commit and an explicit dirty flag; only the
+    immutable git-archive packaging path promises a source-exact deliverable.
+    """
+    def git(*args):
+        return subprocess.check_output(['git','-C',str(ROOT),*args],
+            text=True,stderr=subprocess.DEVNULL,timeout=3).strip()
+    try:
+        if Path(git('rev-parse','--show-toplevel')).resolve()!=ROOT.resolve():return {}
+        return {'integration_sha':git('rev-parse','HEAD'),
+                'integration_tree':git('rev-parse','HEAD^{tree}'),
+                'integration_dirty':bool(git('status','--porcelain','--untracked-files=normal'))}
+    except (OSError,subprocess.SubprocessError):return {}
 
 def _check_destination(dest):
     dest=Path(dest)
@@ -87,6 +105,7 @@ def _build(dest,assets):
         install(dest,assets)
     metadata={'schema':'pocketplasma-stage-v1','source':'techrote/PlasmaTerm','sha':PIN,
               'license':'AGPL-3.0','physical_tested':False,'local_assets':assets is not None}
+    metadata.update(integration_provenance())
     (dest/'POCKETPLASMA_PROVENANCE.json').write_text(json.dumps(metadata,indent=2)+'\n')
     return metadata
 
