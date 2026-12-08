@@ -45,7 +45,9 @@ export function validateTelemetry(value){
 export class TelemetryDecoder{
   constructor(){this.invalid=0;this.stale=0;this.accepted=0;this.reset();}
   reset(){
-    this.decoder=new TextDecoder('utf-8',{fatal:true});
+    // Preserve a leading BOM so JSON validation rejects the record, matching
+    // the bridge's BOM-free UTF-8 contract instead of silently stripping it.
+    this.decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
     this.buffer=new Uint8Array(MAX_TELEMETRY_BYTES);
     this.length=0;this.seq=null;this.discard=false;
   }

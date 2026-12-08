@@ -59,6 +59,48 @@ test('malformed UTF-8 and discarded records do not swallow subsequent valid line
   }
 });
 
+test('BOM-prefixed telemetry is rejected across byte splits and cannot reset sequence history',()=>{
+  const enc=new TextEncoder(),hello='{"v":1,"type":"hello","device":"PocketPlasma-S3","leds":64}\n';
+  for(const split of [0,1,2,3]){
+    const d=new TelemetryDecoder();
+    assert.equal(d.push(enc.encode(imu(500))).length,1);
+    const wire=enc.encode('\ufeff'+hello+imu(1)+'\ufeff'+imu(501)+imu(502));
+    const received=[...d.push(wire.slice(0,split)),...d.push(wire.slice(split))];
+    assert.deepEqual(received.map(frame=>frame.seq),[502]);
+    assert.equal(d.invalid,2);assert.equal(d.stale,1);
+    assert.deepEqual(d.push(enc.encode(hello+imu(0))).map(frame=>frame.type),['hello','imu']);
+    // U+FEFF inside a JSON string is data, not a record prefix.
+    assert.equal(d.push(enc.encode(imu(1,{note:'a\ufeffb'}))).length,1);
+  }
+});
+
+test('the 512-byte telemetry limit includes CR in CRLF but excludes LF',()=>{
+  const enc=new TextEncoder(),body=enc.encode(imu(1,{note:'é☀'}).trimEnd());
+  for(const size of [512,513])for(const crlf of [false,true]){
+    const d=new TelemetryDecoder(),wire=new Uint8Array(size+1).fill(32);
+    wire.set(body);if(crlf)wire[size-1]=13;wire[size]=10;
+    assert.deepEqual(d.push(wire).map(frame=>frame.seq),size===512?[1]:[]);
+    assert.equal(d.invalid,size===512?0:1);
+    assert.deepEqual(d.push(enc.encode(imu(2))).map(frame=>frame.seq),[2]);
+  }
+});
+
+test('8192-byte reads retain following valid lines and oversized chunks resynchronise at LF',()=>{
+  const enc=new TextEncoder(),tail=enc.encode(imu(7));
+  for(const size of [8192,8193]){
+    const d=new TelemetryDecoder(),wire=new Uint8Array(size).fill(120);
+    wire[size-tail.length-1]=10;wire.set(tail,size-tail.length);
+    assert.deepEqual(d.push(wire).map(frame=>frame.seq),size===8192?[7]:[]);
+    assert.equal(d.invalid,1);
+    assert.deepEqual(d.push(enc.encode(imu(8))).map(frame=>frame.seq),[8]);
+  }
+  const d=new TelemetryDecoder();
+  d.push(enc.encode('{'));d.push(new Uint8Array(8193).fill(120));
+  assert.deepEqual(d.push(enc.encode(imu(8))),[]);
+  assert.deepEqual(d.push(enc.encode(imu(9))).map(frame=>frame.seq),[9]);
+  assert.equal(d.invalid,1);
+});
+
 test('telemetry rejects oversized byte-lines, resumes at delimiters, and resets sequence only on valid Hello',()=>{
   const d=new TelemetryDecoder(),enc=new TextEncoder();
   assert.equal(d.push(enc.encode(imu(500))).length,1);

@@ -23,7 +23,7 @@ UTF-8, **at most 512 bytes before the newline terminator**, one object per line:
 
 A sequence is newer exactly when `0 < ((next - previous) mod 65536) < 32768`. A valid Hello resets the sequence history, permitting reboot recovery. A Hello must identify `PocketPlasma-S3` and 64 LEDs. Receivers canonicalise valid records and discard unknown properties, malformed/missing/non-finite values, stale sequences and unknown versions/types.
 
-Framing is byte-based: an oversized or malformed UTF-8 line is discarded through its terminator, then parsing resumes on the next complete line. Input chunks larger than 8,192 bytes are bounded/rejected by the host decoder. A malformed line must not discard the following valid line in the same read. The Python bridge enforces the same schema and line limits.
+Framing is byte-based: an oversized or malformed UTF-8 line is discarded through its terminator, then parsing resumes on the next complete line. PocketPlasma requires BOM-free UTF-8 records: both host decoders reject a leading UTF-8 BOM, including on Hello. LF and CRLF endings are accepted; the optional CR counts toward the 512-byte limit before LF. Input chunks larger than 8,192 bytes are bounded/rejected by the host decoder. A malformed line must not discard the following valid line in the same read. The Python bridge enforces the same schema and line limits.
 
 Firmware retains one active JSON record and one newest unsent record in fixed 256-byte slots. Partial CDC writes advance within the active record; they never splice the start of a newer sample into an unfinished line. Hello takes priority. The bridge separately preserves one pending Hello and the newest IMU sample while a slow WebSocket drains.
 

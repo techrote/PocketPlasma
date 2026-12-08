@@ -72,6 +72,44 @@ class TelemetryTests(unittest.TestCase):
         self.assertLessEqual(len(decoder.pending),512)
         self.assertEqual(decoder.feed(b'{"v":NaN}\n'),[])
 
+    def test_bom_prefix_is_rejected_without_resetting_sequence_history(self):
+        hello=line(dict(v=1,type='hello',device='PocketPlasma-S3',leds=64))
+        bom=b'\xef\xbb\xbf'
+        for split in (0,1,2,3):
+            decoder=TelemetryDecoder()
+            self.assertEqual(len(decoder.feed(line(imu(500)))),1)
+            wire=bom+hello+line(imu(1))+bom+line(imu(501))+line(imu(502))
+            received=decoder.feed(wire[:split])+decoder.feed(wire[split:])
+            self.assertEqual([frame['seq'] for frame in received],[502])
+            self.assertEqual((decoder.invalid,decoder.stale),(2,1))
+            self.assertEqual([frame['type'] for frame in decoder.feed(hello+line(imu(0)))],['hello','imu'])
+            self.assertEqual(len(decoder.feed(line(imu(1,note='a\ufeffb')))),1)
+
+    def test_512_byte_limit_includes_cr_but_excludes_lf(self):
+        body=json.dumps(imu(note='é☀'),ensure_ascii=False,separators=(',',':')).encode('utf-8')
+        for size in (512,513):
+            for crlf in (False,True):
+                decoder=TelemetryDecoder()
+                wire=body+b' '*(size-len(body)-int(crlf))+(b'\r' if crlf else b'')+b'\n'
+                self.assertEqual(len(wire),size+1)
+                self.assertEqual([frame['seq'] for frame in decoder.feed(wire)],[1] if size==512 else [])
+                self.assertEqual(decoder.invalid,0 if size==512 else 1)
+                self.assertEqual([frame['seq'] for frame in decoder.feed(line(imu(2)))],[2])
+
+    def test_chunk_boundaries_preserve_delimiter_recovery(self):
+        tail=line(imu(7))
+        for size in (8192,8193):
+            decoder=TelemetryDecoder()
+            wire=b'x'*(size-len(tail)-1)+b'\n'+tail
+            self.assertEqual([frame['seq'] for frame in decoder.feed(wire)],[7] if size==8192 else [])
+            self.assertEqual(decoder.invalid,1)
+            self.assertEqual([frame['seq'] for frame in decoder.feed(line(imu(8)))],[8])
+        decoder=TelemetryDecoder()
+        decoder.feed(b'{');decoder.feed(b'x'*8193)
+        self.assertEqual(decoder.feed(line(imu(8))),[])
+        self.assertEqual([frame['seq'] for frame in decoder.feed(line(imu(9)))],[9])
+        self.assertEqual(decoder.invalid,1)
+
     def test_loopback_origin_port_contract(self):
         self.assertEqual(web_origins(8000),('http://localhost:8000','http://127.0.0.1:8000'))
         self.assertEqual(web_origins(8123),('http://localhost:8123','http://127.0.0.1:8123'))
