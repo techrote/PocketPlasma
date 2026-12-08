@@ -64,6 +64,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(result['source'], self.source)
         self.assertFalse(result['local_assets'])
         self.assertIn(hashlib.sha256(self.first.read_bytes()).hexdigest(), self.first.with_suffix('.zip.sha256').read_text())
+        self.assertTrue(verify(self.first, self.source, self.repository)['source_verified'])
 
     def test_bundle_contains_complete_committed_source_and_launcher(self):
         with zipfile.ZipFile(self.first) as archive:
@@ -132,6 +133,22 @@ class PackageTests(unittest.TestCase):
                     self.assertEqual(hashlib.sha1(b'blob ' + str(len(content)).encode() + b'\0' + content).hexdigest(), object_id)
             finally:
                 subprocess.run(['git', '-C', str(self.repository), 'config', '--unset', 'core.autocrlf'], check=True)
+
+    def test_source_repo_gate_detects_newlines_after_outer_manifest_is_regenerated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with zipfile.ZipFile(self.first) as archive:
+                archive.extractall(tmp)
+            root = Path(tmp) / 'PocketPlasma'
+            target = root / 'source' / 'line-endings.txt'
+            target.write_bytes(target.read_bytes().replace(b'\n', b'\r\n'))
+            manifest = json.loads((root / 'MANIFEST.json').read_text())
+            manifest['files']['source/line-endings.txt'] = {
+                'bytes': target.stat().st_size, 'sha256': hashlib.sha256(target.read_bytes()).hexdigest(),
+            }
+            (root / 'MANIFEST.json').write_text(json.dumps(manifest))
+            verify(root, self.source)  # Self-consistency alone cannot detect this.
+            with self.assertRaisesRegex(ValueError, 'literal Git blob: line-endings.txt'):
+                verify(root, self.source, self.repository)
 
     def test_production_rejects_a_fake_python_runtime(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -148,7 +148,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'portable bridge dependency acquisition failed' }
           python -m tools.package_windows --python-zip $zip --output build/PocketPlasma-Windows-x64.zip --source $head --assets build/assets --bridge-wheels build/bridge-wheels
           if ($LASTEXITCODE -ne 0) { throw 'packaging failed' }
-          python tools/verify_package.py build/PocketPlasma-Windows-x64.zip --expected-source $head
+          python tools/verify_package.py build/PocketPlasma-Windows-x64.zip --expected-source $head --source-repo .
           if ($LASTEXITCODE -ne 0) { throw 'archive verification failed' }
           Expand-Archive build/PocketPlasma-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/pocket extract"
           $root = Join-Path $env:RUNNER_TEMP 'pocket extract/PocketPlasma'
@@ -205,7 +205,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'complete evaluator packaging failed' }
           Expand-Archive build/PocketPlasma-ASCIIomium-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/pocket native extract"
           $root = Join-Path $env:RUNNER_TEMP 'pocket native extract/PocketPlasma'
-          python tools/verify_package.py $root --expected-source $head
+          python tools/verify_package.py $root --expected-source $head --source-repo .
           if ($LASTEXITCODE -ne 0) { throw 'complete evaluator verification failed' }
           python tests/asciiomium_smoke.py --package $root --output build/asciiomium-evidence
           if ($LASTEXITCODE -ne 0) { throw 'packaged PocketPlasma CEF/VT smoke failed' }

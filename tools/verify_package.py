@@ -4,10 +4,12 @@ The manifest detects corruption and unintended changes. Authenticate the outer
 ZIP's SHA256 and source commit against the published build before trusting it.
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import re
 import stat
+import subprocess
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -88,7 +90,7 @@ def _validate(read, measure, names, expected_source=None):
             'portable_bridge': bridge is not None}
 
 
-def verify(path, expected_source=None):
+def _verify_contents(path, expected_source=None):
     path = Path(path)
     if path.is_dir():
         files = {}
@@ -146,14 +148,74 @@ def verify(path, expected_source=None):
         return _validate(read, measure, files, expected_source)
 
 
+def _verify_source(path, repository, source):
+    """Independently compare corresponding source with literal local Git objects.
+
+    This optional build/review gate needs Git. The normal extracted-package
+    verifier remains standalone, and checks only its own recorded inventory.
+    """
+    repository = Path(repository)
+    tree = subprocess.check_output(['git', '-C', str(repository), 'rev-parse', '--verify', source + '^{tree}']).decode().strip()
+    expected = {}
+    for entry in subprocess.check_output(['git', '-C', str(repository), 'ls-tree', '-rz', source]).split(b'\0'):
+        if not entry:
+            continue
+        description, raw_name = entry.split(b'\t', 1)
+        mode, kind, object_id = description.split(b' ')
+        name = raw_name.decode('utf-8')
+        if kind != b'blob' or mode not in (b'100644', b'100755') or not valid_name(name):
+            raise ValueError('unsupported corresponding-source Git entry: ' + name)
+        expected[name] = object_id.decode('ascii')
+    path = Path(path)
+    with contextlib.ExitStack() as resources:
+        if path.is_dir():
+            build = json.loads((path / 'BUILD.json').read_bytes())
+            root = path / 'source'
+            actual = {item.relative_to(root).as_posix(): item for item in root.rglob('*') if item.is_file()}
+            def open_source(name):
+                return actual[name].open('rb')
+            def source_size(name):
+                return actual[name].stat().st_size
+        else:
+            archive = resources.enter_context(zipfile.ZipFile(path))
+            build = json.loads(archive.read('PocketPlasma/BUILD.json'))
+            actual = {item.filename.removeprefix('PocketPlasma/source/'): item for item in archive.infolist()
+                      if not item.is_dir() and item.filename.startswith('PocketPlasma/source/')}
+            def open_source(name):
+                return archive.open(actual[name])
+            def source_size(name):
+                return actual[name].file_size
+        if build.get('source_tree') != tree:
+            raise ValueError('packaged source tree differs from the Git commit')
+        if set(actual) != set(expected):
+            raise ValueError('packaged corresponding-source inventory differs from the Git commit')
+        for name, object_id in expected.items():
+            checksum = hashlib.sha1(b'blob ' + str(source_size(name)).encode('ascii') + b'\0')
+            with open_source(name) as stream:
+                for block in iter(lambda: stream.read(1024 * 1024), b''):
+                    checksum.update(block)
+            if checksum.hexdigest() != object_id:
+                raise ValueError('packaged source differs from its literal Git blob: ' + name)
+    return tree
+
+
+def verify(path, expected_source=None, source_repo=None):
+    result = _verify_contents(path, expected_source)
+    if source_repo is not None:
+        result['source_tree'] = _verify_source(path, source_repo, result['source'])
+        result['source_verified'] = True
+    return result
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('package', nargs='?', type=Path, default=Path(__file__).resolve().parent)
     cli.add_argument('--expected-source')
+    cli.add_argument('--source-repo', type=Path, help='Also compare all source bytes with this Git repository (requires Git)')
     args = cli.parse_args()
     try:
-        result = verify(args.package, args.expected_source)
-    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
+        result = verify(args.package, args.expected_source, args.source_repo)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:
         cli.exit(1, f'Package verification FAILED: {exc}\n')
     print(json.dumps({'verified': True, **result}, sort_keys=True))
 
