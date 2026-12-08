@@ -9,6 +9,7 @@ import hashlib
 import http.server
 import io
 import json
+import os
 import platform
 import statistics
 import subprocess
@@ -36,7 +37,7 @@ ADAPTER = r"""
     for(const panel of [controlsWindow,energyPanel,lutWindow]) panel.hidden=true;
     const studio=document.getElementById('pocket-controller');
     if(studio)studio.style.visibility='hidden';
-    for(const [key,value] of Object.entries({left:'0px',top:'0px',width:'1500px',height:'1000px',transform:'none'}))
+    for(const [key,value] of Object.entries({left:'0px',top:'0px',width:(innerWidth-32)+'px',height:(innerHeight-32)+'px',transform:'none'}))
       plasmaWindow.style.setProperty(key,value,'important');
     setCharacterSize(12,false,false);setTerminalLetterSpacing(0);
   }
@@ -136,6 +137,30 @@ def summarize(result):
     return result
 
 
+def performance_snapshot(session):
+    values = {item['name']: item['value'] for item in session.send('Performance.getMetrics')['metrics']}
+    return {name: values[name] for name in ('JSHeapUsedSize', 'JSHeapTotalSize', 'Nodes', 'Documents',
+            'TaskDuration', 'ScriptDuration', 'LayoutDuration', 'RecalcStyleDuration') if name in values}
+
+
+def resource_snapshot(session):
+    result = {'processes': []}
+    try:
+        for process in session.send('SystemInfo.getProcessInfo')['processInfo']:
+            item = {'type': process['type'], 'cpu_seconds': process['cpuTime']}
+            try:
+                statm = Path(f'/proc/{process["id"]}/statm').read_text().split()
+                item['rss_kib'] = int(statm[1]) * os.sysconf('SC_PAGE_SIZE') // 1024
+            except (OSError, ValueError, IndexError):
+                pass
+            result['processes'].append(item)
+        available = next(line for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemAvailable:'))
+        result['host_available_kib'] = int(available.split()[1])
+    except Exception as error:
+        result['unavailable'] = str(error)
+    return result
+
+
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -157,9 +182,11 @@ def run(args):
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(headless=True)
-                pages, contexts, errors, blocked = [], [], [], []
+                browser_session = browser.new_browser_cdp_session()
+                pages, sessions, contexts, errors, blocked, crashes = [], [], [], [], [], []
+                phase = {'phase': 'startup'}
                 for label in ('before', 'after'):
-                    context = browser.new_context(viewport={'width': 2200, 'height': 1200}, service_workers='block')
+                    context = browser.new_context(viewport={'width': 1280, 'height': 900}, service_workers='block')
                     context.add_init_script("localStorage.setItem('plasmaterm.web-v0.2b.config', " + json.dumps(config) + ');')
                     def route(request):
                         if request.request.url.startswith((origin, 'data:', 'blob:')):
@@ -170,37 +197,52 @@ def run(args):
                     context.route('**/*', route)
                     page = context.new_page()
                     page.on('pageerror', lambda error: errors.append(str(error)))
+                    def crashed(_page=None, label=label):
+                        crashes.append({'target': label, 'phase': dict(phase)})
+                        args.output.parent.mkdir(parents=True, exist_ok=True)
+                        args.output.write_text(json.dumps({'schema': 'pocket-browser-renderer-comparison-v1',
+                            'status': 'crashed', 'before': before, 'after': after, 'crashes': crashes,
+                            'results': results}, indent=2) + '\n', encoding='utf-8')
+                    page.on('crash', crashed)
                     page.goto(origin + label + '/web/', wait_until='domcontentloaded', timeout=90000)
                     page.wait_for_function('window.__pocketBenchmark?.state().ready && window.__plasmaMetrics.presentedFrames > 3', timeout=120000)
                     page.evaluate('window.__pocketBenchmark.pause()')
                     page.wait_for_function('window.__pocketBenchmark.state().paused', timeout=10000)
-                    pages.append(page); contexts.append(context)
+                    session = context.new_cdp_session(page)
+                    session.send('Performance.enable')
+                    pages.append(page); sessions.append(session); contexts.append(context)
                 for grid_index, (columns, lines) in enumerate(args.grids):
                     for mode in args.modes:
                         readings = [None, None]
                         for version in (0, 1) if (grid_index + mode) % 2 == 0 else (1, 0):
                             page = pages[version]
+                            phase = {'columns': columns, 'rows': lines, 'mode': mode, 'version': version}
                             page.bring_to_front()
                             page.evaluate('([mode,columns,lines]) => window.__pocketBenchmark.configure(mode,columns,lines)', [mode, columns, lines])
                             page.wait_for_function('([columns,lines]) => {const state=window.__pocketBenchmark.state();return state.dimensions?.columns===columns&&state.dimensions?.lines===lines;}',
                                                    arg=[columns, lines], timeout=15000)
                             page.wait_for_timeout(args.warmup_ms)
+                            before_performance = performance_snapshot(sessions[version])
                             page.evaluate('window.__pocketBenchmark.begin()')
                             page.wait_for_timeout(args.sample_ms)
                             readings[version] = summarize(page.evaluate('window.__pocketBenchmark.end()'))
+                            after_performance = performance_snapshot(sessions[version])
+                            readings[version]['main_thread_before'] = before_performance
+                            readings[version]['main_thread_after'] = after_performance
                             page.evaluate('window.__pocketBenchmark.pause()')
                             page.wait_for_function('window.__pocketBenchmark.state().paused', timeout=10000)
                         result = {'columns': columns, 'rows': lines, 'mode': mode,
                                   'before': readings[0], 'after': readings[1],
                                   'compute_speedup': readings[0]['compute_ms_median'] / readings[1]['compute_ms_median']}
+                        result['resources'] = resource_snapshot(browser_session)
                         results.append(result)
                         args.output.parent.mkdir(parents=True, exist_ok=True)
                         args.output.write_text(json.dumps({'schema': 'pocket-browser-renderer-comparison-v1',
-                            'status': 'running', 'before': before, 'after': after, 'results': results}, indent=2) + '\n', encoding='utf-8')
+                            'status': 'running', 'before': before, 'after': after, 'crashes': crashes, 'results': results}, indent=2) + '\n', encoding='utf-8')
                         print(f'{columns}x{lines} mode {mode:02}: compute {readings[0]["compute_ms_median"]:.3f} -> {readings[1]["compute_ms_median"]:.3f} ms; '
                               f'presented {readings[0]["presented_fps"]:.1f} -> {readings[1]["presented_fps"]:.1f} fps', flush=True)
-                if errors or blocked:
-                    raise RuntimeError({'page_errors': errors, 'external_requests': blocked})
+                if errors or blocked or crashes:
+                    raise RuntimeError({'page_errors': errors, 'external_requests': blocked, 'crashes': crashes})
                 version = browser.version
                 browser.close()
         finally:
@@ -211,9 +253,10 @@ def run(args):
             'measurement_adapter_sha256': hashlib.sha256(ADAPTER.encode()).hexdigest(),
             'configuration_sha256': hashlib.sha256(config.encode()).hexdigest(),
             'warmup_ms': args.warmup_ms, 'sample_ms': args.sample_ms,
-            'font_px': 12, 'target_fps': 60, 'motion': 'neutral',
+            'font_px': 12, 'viewport': {'width': 1280, 'height': 900}, 'target_fps': 60, 'motion': 'neutral',
             'scope': 'Real local-asset Pyodide/ANSI/xterm, matched fixed grids/font/config, hidden panels and frozen controller inputs; '
-                     'inactive worker paused; alternating order. Linux headless observation, not CEF/Windows/hardware qualification.',
+                     'inactive worker paused; alternating order. Presented counts are donor terminal.write completions, '
+                     'not compositor paints. Linux headless observation, not CEF/Windows/hardware qualification.',
             'results': results}
 
 

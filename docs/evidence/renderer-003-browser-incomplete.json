@@ -1,0 +1,634 @@
+{
+  "schema": "pocket-browser-renderer-comparison-v1",
+  "status": "interrupted",
+  "before": {
+    "commit": "f2bf69ccfc2b1287c5b898bd4e1260b17955aa82",
+    "tree": "a4207654427444b4e951c4a4aacedba53fc89b32",
+    "python_hook_sha256": "1217806122e230e5621eb7dfbbb67952052b13d03587b9acafbf78f4a77a6f6e",
+    "worker_hook_sha256": "c15e4fe57e55c219d0413dbaf39f50c4b25a543e926d053e972797e61633bc60"
+  },
+  "after": {
+    "commit": "ef1c408a8343ee933269e9e25ebe82820fd54db4",
+    "tree": "a008c1bc909bb126e853f7a10a3292242cee60b9",
+    "python_hook_sha256": "4deb6cf7468121fe250138b52633485b3d5e6b8bd58b4bf9a64788982050f494",
+    "worker_hook_sha256": "45a907d202b82e8f26497393b445359f6db3160122cd5ca7daa570e7fc94468a"
+  },
+  "results": [
+    {
+      "columns": 80,
+      "rows": 30,
+      "mode": 0,
+      "before": {
+        "started": 10125.299999999814,
+        "presented": 31,
+        "received": 31,
+        "dropped": 0,
+        "metrics": [
+          {
+            "at": 11159.700000000186,
+            "producedFps": 60.17559435729387,
+            "averageComputeMs": 4.152459016405657,
+            "coalescedFrames": 122,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 1,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0
+          }
+        ],
+        "elapsedMs": 1540.0999999996275,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "presented_fps": 20.12856308032433,
+        "produced_fps_median": 60.17559435729387,
+        "compute_ms_median": 4.152459016405657,
+        "terminal_write_ms_median": 3.5,
+        "terminal_write_ms_p95": 35.09999999962747,
+        "terminal_write_samples": 31
+      },
+      "after": {
+        "started": 10174.400000000373,
+        "presented": 29,
+        "received": 28,
+        "dropped": 0,
+        "metrics": [
+          {
+            "at": 11061.5,
+            "producedFps": 54.13385826771653,
+            "averageComputeMs": 4.209090909141708,
+            "coalescedFrames": 144,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 2,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 0,
+              "target": 0,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1016,
+            "metricsWindowFrames": 55,
+            "producedFramesTotal": 200
+          }
+        ],
+        "elapsedMs": 1539,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "presented_fps": 18.84340480831709,
+        "produced_fps_median": 54.13385826771653,
+        "compute_ms_median": 4.209090909141708,
+        "terminal_write_ms_median": 2,
+        "terminal_write_ms_p95": 51.299999999813735,
+        "terminal_write_samples": 29
+      },
+      "compute_speedup": 0.9865453386589839
+    },
+    {
+      "columns": 80,
+      "rows": 30,
+      "mode": 1,
+      "before": {
+        "started": 21521.5,
+        "presented": 23,
+        "received": 24,
+        "dropped": 0,
+        "metrics": [
+          {
+            "at": 21522.099999999627,
+            "producedFps": 55.70476474685206,
+            "averageComputeMs": 6.851785714239148,
+            "coalescedFrames": 227,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 2,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0
+          },
+          {
+            "at": 22472.39999999944,
+            "producedFps": 56.7898774534118,
+            "averageComputeMs": 7.77719298250189,
+            "coalescedFrames": 268,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 2,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0
+          }
+        ],
+        "elapsedMs": 1571.2999999998137,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "presented_fps": 14.637561255013509,
+        "produced_fps_median": 56.24732110013193,
+        "compute_ms_median": 7.314489348370519,
+        "terminal_write_ms_median": 9.899999999441206,
+        "terminal_write_ms_p95": 59.200000000186265,
+        "terminal_write_samples": 23
+      },
+      "after": {
+        "started": 13897.799999999814,
+        "presented": 25,
+        "received": 25,
+        "dropped": 0,
+        "metrics": [
+          {
+            "at": 14133.299999999814,
+            "producedFps": 54.29417571569595,
+            "averageComputeMs": 2.6800000001422384,
+            "coalescedFrames": 257,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 3,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 1,
+              "target": 1,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1013,
+            "metricsWindowFrames": 55,
+            "producedFramesTotal": 358
+          },
+          {
+            "at": 15108.5,
+            "producedFps": 54.61767626613704,
+            "averageComputeMs": 3.9436363637278027,
+            "coalescedFrames": 298,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 3,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 1,
+              "target": 1,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1007,
+            "metricsWindowFrames": 55,
+            "producedFramesTotal": 413
+          }
+        ],
+        "elapsedMs": 1508.6000000005588,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "presented_fps": 16.57165583984538,
+        "produced_fps_median": 54.4559259909165,
+        "compute_ms_median": 3.3118181819350205,
+        "terminal_write_ms_median": 1.5,
+        "terminal_write_ms_p95": 44.700000000186265,
+        "terminal_write_samples": 25
+      },
+      "compute_speedup": 2.20860232855441
+    },
+    {
+      "columns": 80,
+      "rows": 30,
+      "mode": 2,
+      "before": {
+        "started": 25248.599999999627,
+        "presented": 28,
+        "received": 28,
+        "dropped": 0,
+        "metrics": [
+          {
+            "at": 25499.89999999944,
+            "producedFps": 58.97051474262869,
+            "averageComputeMs": 7.805084745857423,
+            "coalescedFrames": 387,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 3,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0
+          },
+          {
+            "at": 26519.700000000186,
+            "producedFps": 57.142857142857146,
+            "averageComputeMs": 8.327586207008952,
+            "coalescedFrames": 427,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 3,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0
+          }
+        ],
+        "elapsedMs": 1518,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "presented_fps": 18.44532279314888,
+        "produced_fps_median": 58.05668594274292,
+        "compute_ms_median": 8.066335476433188,
+        "terminal_write_ms_median": 3.3999999999068677,
+        "terminal_write_ms_p95": 41.09999999962747,
+        "terminal_write_samples": 28
+      },
+      "after": {
+        "started": 25065.200000000186,
+        "presented": 26,
+        "received": 26,
+        "dropped": 0,
+        "metrics": [
+          {
+            "at": 26072.5,
+            "producedFps": 59.165762745313124,
+            "averageComputeMs": 3.6716666666946063,
+            "coalescedFrames": 430,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 4,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 2,
+              "target": 2,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1014.0999999996275,
+            "metricsWindowFrames": 60,
+            "producedFramesTotal": 601
+          }
+        ],
+        "elapsedMs": 1530,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "presented_fps": 16.99346405228758,
+        "produced_fps_median": 59.165762745313124,
+        "compute_ms_median": 3.6716666666946063,
+        "terminal_write_ms_median": 2.1999999997206032,
+        "terminal_write_ms_p95": 43.200000000186265,
+        "terminal_write_samples": 26
+      },
+      "compute_speedup": 2.196913883714519
+    },
+    {
+      "columns": 80,
+      "rows": 30,
+      "mode": 3,
+      "before": {
+        "started": 36390.09999999963,
+        "presented": 15,
+        "received": 16,
+        "dropped": 0,
+        "metrics": [
+          {
+            "at": 36437.700000000186,
+            "producedFps": 57.39732805541811,
+            "averageComputeMs": 7.610344827640802,
+            "coalescedFrames": 516,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 4,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0
+          },
+          {
+            "at": 37509.200000000186,
+            "producedFps": 51.9505979219666,
+            "averageComputeMs": 9.658490566062337,
+            "coalescedFrames": 558,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 4,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0
+          }
+        ],
+        "elapsedMs": 1527,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "presented_fps": 9.82318271119843,
+        "produced_fps_median": 54.67396298869235,
+        "compute_ms_median": 8.63441769685157,
+        "terminal_write_ms_median": 6.1000000005587935,
+        "terminal_write_ms_p95": 64.5,
+        "terminal_write_samples": 15
+      },
+      "after": {
+        "started": 28776.200000000186,
+        "presented": 24,
+        "received": 25,
+        "dropped": 0,
+        "metrics": [
+          {
+            "at": 29107.900000000373,
+            "producedFps": 57.751667828295304,
+            "averageComputeMs": 3.9948275862422227,
+            "coalescedFrames": 537,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 5,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 3,
+              "target": 3,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1004.3000000007451,
+            "metricsWindowFrames": 58,
+            "producedFramesTotal": 766
+          },
+          {
+            "at": 30085.10000000056,
+            "producedFps": 57.255676209279365,
+            "averageComputeMs": 5.175862068968729,
+            "coalescedFrames": 578,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 5,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 3,
+              "target": 3,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1013,
+            "metricsWindowFrames": 58,
+            "producedFramesTotal": 824
+          }
+        ],
+        "elapsedMs": 1530.5999999996275,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "presented_fps": 15.680125441007345,
+        "produced_fps_median": 57.503672018787334,
+        "compute_ms_median": 4.585344827605476,
+        "terminal_write_ms_median": 2.0499999998137355,
+        "terminal_write_ms_p95": 53,
+        "terminal_write_samples": 24
+      },
+      "compute_speedup": 1.8830465366245028
+    }
+  ],
+  "failure": {
+    "observed": "Chromium renderer target crashed",
+    "operation": "Page.bring_to_front",
+    "cause": "not established; other browser work was concurrent"
+  },
+  "viewport": {
+    "width": 2200,
+    "height": 1200
+  },
+  "measurement_harness_commit": "b8f1ee838d7727c0f1f651ebd213a151e03f46de"
+}
