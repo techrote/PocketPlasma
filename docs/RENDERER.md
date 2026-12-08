@@ -44,9 +44,10 @@ Browser timer scheduling is not a hardware real-time guarantee.
 Explicit Next/Previous LUT and Randomize commands use the donor's command
 dispatcher once per request. They work while Studio owns keyboard focus, do
 not manufacture held keys, preserve real held keys, and retain LUT persistence,
-randomize history and undo behavior. Studio controls suppress global donor
-hotkeys while focused. Clicking back into the terminal restores its normal
-keyboard ownership.
+randomize history and undo behavior. Studio controls suppress the donor's held-key
+parameter controls while focused. Clicking back into the terminal restores its
+normal keyboard ownership. Escape exits Stage through its explicit restore path;
+outside Stage, the donor's workspace-reset and palette-editor shortcuts remain.
 
 After worker startup the adapter commits the actual terminal dimensions. This
 fixes a reproduced first-load mismatch where xterm was 37×24 while Python still
@@ -107,9 +108,10 @@ Terminal-module failures before this adapter loads still use the donor's
 visible error status. No failure triggers an automatic reload.
 The worker's production-rate measurement starts when its frame loop starts,
 after Pyodide initialization. Cold-start loading time is not included in the
-first production-rate bucket. Presentation rate should still be calculated
-from completed-frame deltas over elapsed time; worker production and visible
-presentation are separate clocks.
+first production-rate bucket. The rate of completed terminal writes should be
+calculated from completed-frame deltas over elapsed time. It is separate from
+worker production, compositor paints and physical terminal output; the donor's
+`presentedFrames` counter measures write completion.
 Each worker metrics message also includes `metricsWindowMs` (the actual
 production interval), `metricsWindowFrames` (frames in that interval), and
 `producedFramesTotal` (cumulative successful frame generation). These counters
