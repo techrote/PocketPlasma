@@ -1,10 +1,13 @@
 """Actual staged-Python renderer and donor-command regressions, without WASM mocks."""
 import copy
 import json
+import math
+import re
 import sys
 import tempfile
 import types
 import unittest
+import weakref
 from pathlib import Path
 
 from benchmark_renderer import ROOT, load_renderer
@@ -157,6 +160,59 @@ class RendererTests(unittest.TestCase):
             with self.assertRaises(ValueError): runtime.pocket_set_composition(*args)
         with self.assertRaises(ValueError): runtime.pocket_command('Q')
         with self.assertRaises(ValueError): runtime.step(float('nan'))
+
+    def test_control_corners_remain_finite_with_bounded_spatial_transforms(self):
+        self.plasma.set_browser_terminal_size(16, 12)
+        poses = ((-1, -1, -1, 0), (-1, 1, 1, 1), (1, -1, 1, 1), (1, 1, -1, 1))
+        controls = ({}, {'fx': 1000., 'fy': -1000., 'rad': 1000., 'hue_shift': 360000.},
+                    {'fx': -1000., 'fy': 1000., 'rad': -1000., 'hue_shift': -360000.})
+        for mode in range(12):
+            for scale in (.5, 2.):
+                for intensity in (0., 2.):
+                    for parameters in controls:
+                        neutral = None
+                        for pose in poses:
+                            state = self.state(mode, scale)
+                            state.pocket_target = (mode, intensity, scale)
+                            state.pocket_motion = pose
+                            frame = self.render(state, t=1e6, now=.25, **parameters)
+                            plain = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', frame)
+                            self.assertEqual([len(line) for line in plain.split('\r\n')], [16] * 12)
+                            for value in (state.pocket_phase, state.pocket_scale, state.pocket_blend,
+                                          *state.pocket_grid.xs, *state.pocket_grid.ys):
+                                self.assertTrue(math.isfinite(value), (mode, parameters, pose))
+                            self.assertGreaterEqual(state.pocket_phase, 0)
+                            self.assertLess(state.pocket_phase, 1)
+                            self.assertLessEqual(max(map(abs, state.pocket_grid.xs + state.pocket_grid.ys)), 513)
+                            if intensity == 0:
+                                if neutral is None: neutral = frame
+                                self.assertEqual(frame, neutral, (mode, scale, parameters))
+
+    def test_energy_extremes_and_rapid_changes_release_obsolete_geometry(self):
+        runtime = self.plasma.BrowserRuntime(16, 12, False)
+        before = Path(self.plasma.CONFIG_FILE).read_bytes()
+        config = dict(runtime.cfg)
+        references = []
+        waves = ('sine', 'smooth-triangle', 'loop-noise', 'wander-noise')
+        for index in range(120):
+            sign = 1 if index % 2 else -1
+            runtime.configure_energy(True, 100, sign * 6, -1, 1, sign * 100, 31, waves[index % 4])
+            runtime.pocket_set_motion(math.sin(index * .3), math.cos(index * .3), sign, index % 2)
+            runtime.pocket_set_composition(index % 12, 2, .5 if index % 2 else 2)
+            # Include actual long gaps while repeatedly interrupting transitions.
+            runtime.step(index * .02 + (index // 17) * 600)
+            references.append(weakref.ref(runtime.pocket_grid))
+            self.assertTrue(all(reference() is None for reference in references[:-1]))
+            self.assertTrue(all(math.isfinite(value) for value in (
+                runtime.t, runtime.energy_position, runtime.energy_output,
+                runtime.pocket_phase, runtime.pocket_scale, runtime.pocket_blend)))
+            self.assertLessEqual(abs(runtime.energy_output), 200)
+            self.assertGreaterEqual(runtime.pocket_scale, .5)
+            self.assertLessEqual(runtime.pocket_scale, 2)
+            if runtime.pocket_frozen is not None:
+                self.assertEqual(len(runtime.pocket_frozen[1]), 16 * 12)
+        self.assertEqual(config, runtime.cfg)
+        self.assertEqual(before, Path(self.plasma.CONFIG_FILE).read_bytes())
 
 
 if __name__ == '__main__':

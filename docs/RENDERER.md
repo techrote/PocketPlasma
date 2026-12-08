@@ -99,6 +99,39 @@ production interval), `metricsWindowFrames` (frames in that interval), and
 arrive at the donor's ordinary metrics cadence; UI repaint timing is not their
 measurement interval.
 
+## Scheduling and bounded work
+
+The retained donor scheduler has one outstanding posted frame and one newest
+pending frame. When presentation stops acknowledging frames, newer generation
+replaces that pending frame instead of accumulating an application frame queue.
+Resize pause discards the pending frame and stops field computation. A late
+presentation acknowledgement does not clear that pause; a resize commit does.
+The worker-owned motion lease still expires while field generation is paused.
+
+`tests/worker_scheduler.test.mjs` executes the actual donor scheduler and staging
+hook in a deterministic worker realm. Only its clock and Python boundary are
+simulated. It exercises five seconds of missing presentation acknowledgements,
+50 pause/commit cycles with late acknowledgements, and motion expiry during
+pause. These are scheduling invariants, not browser timing or GPU measurements.
+
+At this checkpoint, page visibility alone does not explicitly pause the worker.
+Studio neutralizes motion and pauses replay; main-thread animation callbacks may
+stop and browser-specific throttling may reduce worker activity, but the worker
+can continue generating and coalescing frames. Any future visibility pause must
+compose with the resize pause so returning to a visible tab cannot resume an
+unfinished geometry change.
+
+Frame work remains proportional to the requested terminal grid. The geometry
+cache limit controls retained cache allocations; it does not cap field size or
+promise a frame-time bound for an arbitrarily large viewport. Julia's per-cell
+iteration count is bounded, and spatial control transforms are clamped before
+exponentiation. Host renderer tests cover 576 corner combinations of all twelve
+compositions, zero/maximum intensity, minimum/maximum scale, extreme finite
+spatial inputs and hue rates. A further 120 rapid motion/composition/Energy
+changes check finite state, release of obsolete geometry, one-grid transition
+snapshots, and byte-unchanged saved configuration. These stated input ranges are
+regression coverage, not a physical-device or whole-browser performance claim.
+
 ## Matrix orientation and explicit test patterns
 
 `mapMatrixFrame(rgb, layout)` converts the logical 8×8 image into the configured
