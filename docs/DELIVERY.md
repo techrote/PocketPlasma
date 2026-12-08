@@ -142,7 +142,11 @@ The standard `000PLAY.bat` / `Launch.cmd` still opens the ordinary browser.
 comparisons, pass `--colors 256`, `--colors 1024` or `--colors true`, and `--fps 10`,
 `--fps 15` or `--fps 20`. `--cef-fps` controls the separate CEF source cap. The
 host uses a PocketPlasma profile under `%LOCALAPPDATA%`, away from the package and
-other ASCIIomium profiles. Closing the native host also stops the local server;
+other ASCIIomium profiles. To explicitly enable PNG, motion or preset exports,
+pass `--downloads "C:\path\PocketPlasma-exports"`; without this opt-in the donor
+retains its default download-denial policy. It stores each accepted export in a
+separate download directory using its existing generic filename policy.
+Closing the native host also stops the local server;
 HTTP request logging is quiet unless `--verbose` is requested, so server logs do
 not overwrite the terminal picture.
 

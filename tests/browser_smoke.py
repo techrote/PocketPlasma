@@ -2,6 +2,7 @@
 import argparse
 import contextlib
 import json
+import struct
 import sys
 import threading
 from pathlib import Path
@@ -34,6 +35,86 @@ CAPTURE = """() => {
     for (const value of frame.rgb) { hash = Math.imul(hash ^ value, 16777619); if (value) lit++; }
     return {width: frame.width, height: frame.height, hash: hash >>> 0, lit};
 }"""
+
+
+def open_section(page, identifier):
+    if not page.locator('#' + identifier).evaluate('(element) => element.open'):
+        page.locator('#' + identifier + ' > summary').click()
+
+
+def exercise_studio(page):
+    """Exercise useful complete user flows with genuine generated/downloaded data."""
+    open_section(page, 'pp-presets')
+    page.locator('#pp-intensity').fill('1.35')
+    page.locator('#pp-scale').fill('1.4')
+    page.locator('#pp-preset-name').fill('Qualification preset')
+    page.locator('#pp-save-new').click()
+    assert page.evaluate('window.__pocketDiagnostics().presetCount') == 1
+    selected = page.locator('#pp-saved').input_value()
+    with page.expect_download() as exported:
+        page.locator('#pp-export-preset').click()
+    preset_bytes = Path(exported.value.path()).read_bytes()
+    preset = json.loads(preset_bytes)
+    assert preset['schema'] == 'pocket-studio-preset-v1' and preset['name'] == 'Qualification preset'
+    page.locator('#pp-intensity').fill('0.2')
+    page.locator('#pp-load-preset').click()
+    assert page.locator('#pp-intensity').input_value() == '1.35'
+    page.locator('#pp-delete-preset').click()
+    assert page.evaluate('window.__pocketDiagnostics().presetCount') == 0
+    page.locator('#pp-undo-delete').click()
+    assert page.evaluate('window.__pocketDiagnostics().presetCount') == 1
+    page.locator('#pp-scale').fill('0.5')
+    page.locator('#pp-preset-file').set_input_files({'name': 'roundtrip-preset.json', 'mimeType': 'application/json', 'buffer': preset_bytes})
+    page.wait_for_function("document.getElementById('pp-scale').value === '1.4'")
+
+    page.locator('#pp-sim').click()
+    page.locator('#pp-demo').select_option('orbit')
+    open_section(page, 'pp-recording')
+    page.locator('#pp-record').click()
+    page.wait_for_function('window.__pocketDiagnostics().recording.duration > 1800 && window.__pocketDiagnostics().recording.samples > 25', timeout=10000)
+    page.locator('#pp-record').click()
+    with page.expect_download() as exported:
+        page.locator('#pp-export').click()
+    recording_bytes = Path(exported.value.path()).read_bytes()
+    recording = json.loads(recording_bytes)
+    assert recording['schema'] == 'pocket-motion-v1' and len(recording['frames']) > 25
+    assert all(a['ms'] <= b['ms'] for a, b in zip(recording['frames'], recording['frames'][1:]))
+    page.locator('#pp-play-take').click()
+    page.wait_for_function("window.__pocketDiagnostics().mode === 'replay' && window.__pocketDiagnostics().replay.playing")
+    page.locator('#pp-play').click()
+    page.wait_for_function('!window.__pocketDiagnostics().replay.playing')
+    # This exact DOM-event/RAF ordering previously inverted the replay clock.
+    page.locator('#pp-seek').fill('1000')
+    page.locator('#pp-rate').select_option('2')
+    page.locator('#pp-loop').check()
+    page.locator('#pp-play').click()
+    page.wait_for_function('window.__pocketDiagnostics().replay.playing && window.__pocketDiagnostics().replay.rate === 2 && window.__pocketDiagnostics().replay.position < 800', timeout=10000)
+    assert page.evaluate('window.__pocketDiagnostics().replay.loop') is True
+    page.locator('#pp-stop').click()
+    page.wait_for_function('!window.__pocketDiagnostics().replay.playing && window.__pocketDiagnostics().replay.position === 0')
+    assert page.evaluate('Object.values(window.__pocketDiagnostics().motion).every(v => v === 0)')
+    page.locator('#pp-loop').uncheck()
+    page.locator('#pp-sim').click()
+    page.locator('#pp-file').set_input_files({'name': 'roundtrip-motion.json', 'mimeType': 'application/json', 'buffer': recording_bytes})
+    page.wait_for_function("window.__pocketDiagnostics().mode === 'replay'")
+    page.wait_for_function('!window.__pocketDiagnostics().replay.playing', timeout=10000)
+    assert page.evaluate('Object.values(window.__pocketDiagnostics().motion).every(v => v === 0)')
+    page.locator('#pp-sim').click()
+
+    with page.expect_download() as capture:
+        page.locator('#pp-shot').click()
+    png = Path(capture.value.path()).read_bytes()
+    assert png.startswith(b'\x89PNG\r\n\x1a\n')
+    width, height = struct.unpack('>II', png[16:24])
+    assert width >= 4 and height >= 4
+    page.locator('#pp-stage').click()
+    page.wait_for_function("document.getElementById('pp-stage-exit').hidden === false")
+    page.locator('#pp-stage-exit').click()
+    page.wait_for_function("document.getElementById('pp-stage-exit').hidden === true")
+    return {'preset_id': selected, 'preset_name': preset['name'], 'recorded_samples': len(recording['frames']),
+            'recorded_ms': recording['frames'][-1]['ms'], 'png_width': width, 'png_height': height,
+            'preset_file_roundtrip': True, 'recording_file_roundtrip': True, 'replay_loop_seek_rate': True,
+            'stage_recovery': True}
 
 
 def run(url, offline=False, browser_name='chromium', screenshot=None):
@@ -84,6 +165,7 @@ def run(url, offline=False, browser_name='chromium', screenshot=None):
             page.wait_for_function("window.__pocketDiagnostics().ledSource === 'palette'")
             page.locator('#pp-led-mode').select_option('live')
             page.wait_for_function("window.__pocketDiagnostics().ledSource === 'live-xterm-background'", timeout=20000)
+            studio = exercise_studio(page)
             if screenshot:
                 screenshot = Path(screenshot)
                 screenshot.parent.mkdir(parents=True, exist_ok=True)
@@ -91,12 +173,19 @@ def run(url, offline=False, browser_name='chromium', screenshot=None):
             page.reload(wait_until='domcontentloaded')
             page.wait_for_function("window.__pocketDiagnostics?.().plasmaReady && window.__plasmaMetrics?.presentedFrames >= 3", timeout=120000)
             assert page.evaluate('window.__pocketDiagnostics().composition') == int(options[-1])
+            assert page.evaluate('window.__pocketDiagnostics().presetCount') == 1
+            open_section(page, 'pp-presets')
+            page.locator('#pp-saved').select_option(studio['preset_id'])
+            page.locator('#pp-load-preset').click()
+            assert page.locator('#pp-intensity').input_value() == '1.35'
+            assert page.locator('#pp-scale').input_value() == '1.4'
             assert not errors, errors
             assert not external, external
             return {
                 'browser': browser_name + ' headless', 'browser_version': browser.version,
                 'offline': offline, 'external_requests': external, 'page_errors': errors,
                 'composition_frames': samples,
+                'studio': studio,
                 'diagnostics': page.evaluate('window.__pocketDiagnostics()'),
                 'metrics': page.evaluate('window.__plasmaMetrics'),
             }

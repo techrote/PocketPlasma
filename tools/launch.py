@@ -86,6 +86,7 @@ def main():
     cli.add_argument('--site', type=Path, default=Path(__file__).resolve().parents[1] / 'build' / 'site')
     cli.add_argument('--port', type=int, default=8000, help='Loopback HTTP port (default: 8000)')
     cli.add_argument('--asciiomium', type=Path)
+    cli.add_argument('--downloads', type=Path, help='Explicitly allow native-host exports into this directory')
     cli.add_argument('--no-open', action='store_true')
     cli.add_argument('--verbose', action='store_true', help='Log individual HTTP requests')
     cli.add_argument('--fps', type=int, default=15, help='ASCIIomium terminal FPS cap')
@@ -113,12 +114,15 @@ def main():
         child = None
         if exe:
             profile = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'PocketPlasma' / 'ASCIIomiumProfile'
+            command = [
+                str(exe), '--url', url, '--width', '1280', '--height', '800',
+                '--fps', str(args.fps), '--cef-fps', str(args.cef_fps), '--colors', args.colors,
+                '--profile', str(profile),
+            ]
+            if args.downloads:
+                command += ['--downloads', str(args.downloads.resolve())]
             try:
-                child = subprocess.Popen([
-                    str(exe), '--url', url, '--width', '1280', '--height', '800',
-                    '--fps', str(args.fps), '--cef-fps', str(args.cef_fps), '--colors', args.colors,
-                    '--profile', str(profile),
-                ])
+                child = subprocess.Popen(command)
             except OSError as exc:
                 cli.exit(1, f'Could not launch ASCIIomium: {exc}\n')
             def wait_for_host():
