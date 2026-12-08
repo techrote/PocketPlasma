@@ -88,7 +88,8 @@
           "unavailable CDC port reports an actionable close and releases ownership"
         ],
         "result": "PASS"
-      }
+      },
+      "source_identity_note": "The retained fixture result reports the pre-commit Git HEAD in its source field. Execution used the modified candidate tools/serial_bridge.py identified by source_sha256 above; this is not a pass for the unchanged baseline commit."
     }
   },
   "independent_review": {

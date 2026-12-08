@@ -86,6 +86,15 @@
       "equivalence": "identical complete Git tree"
     },
     {
+      "recorded_commit": "38522b27e25327b416a1df4cff2ca9ee700b0776",
+      "tree": "7ec8dd0ea5ecea936596e28adb5cfc139b1473b2",
+      "references": [
+        "docs/evidence/bridge-003-owned-cancellation.json"
+      ],
+      "published_commit_with_identical_tree": "38522b27e25327b416a1df4cff2ca9ee700b0776",
+      "equivalence": "identical complete Git tree"
+    },
+    {
       "recorded_commit": "446a8d9cf2e0ded0e8c08de722254b12325ed829",
       "tree": "f70d82f9f42d97999fc68afa9e41241782641fa7",
       "references": [
