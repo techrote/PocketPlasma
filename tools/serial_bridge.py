@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Opt-in loopback bridge for runtimes whose WebSerial chooser is unavailable.
 
-Install: pip install "pyserial>=3.5,<4" "websockets>=14,<17"
+Install: pip install pyserial==3.5 websockets==15.0.1
 Run: python tools/serial_bridge.py --port COM5 [--web-port 8000]
 Only typed PocketPlasma telemetry and LED packets are relayed. No port is chosen
 or opened automatically; this is not a generic serial command service.
