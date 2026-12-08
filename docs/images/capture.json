@@ -1,0 +1,66 @@
+{
+  "purpose": "Illustrative app screenshots; no physical hardware or performance claim",
+  "source": {
+    "schema": "pocketplasma-stage-v1",
+    "source": "techrote/PlasmaTerm",
+    "sha": "dfad2ddbdaa62438194a771ad4086ed1c2cfbff0",
+    "license": "AGPL-3.0",
+    "physical_tested": false,
+    "local_assets": true,
+    "integration_sha": "65f38c38243a7ea29041f11b91be78a1cd7d1cfc",
+    "integration_tree": "26a18299ad2dd8e1cb74a7e1293ea89abed67d83",
+    "integration_dirty": false
+  },
+  "browser": "151.0.7922.34",
+  "renderer": "regular DOM xterm; genuine Pyodide Python/ANSI output",
+  "external_requests": [],
+  "page_errors": [],
+  "captures": [
+    {
+      "file": "studio-desktop.png",
+      "sha256": "3f0935d73b9c0dfaee7be81fb8cf3cfda5fad886578c9ea15925186f8203c907",
+      "bytes": 167801,
+      "captured_utc": "2026-12-08T03:25:53.365997+00:00",
+      "observed": {
+        "viewport": {
+          "width": 1440,
+          "height": 960,
+          "pixelRatio": 1
+        },
+        "columns": null,
+        "lines": null,
+        "composition": 3,
+        "stage": false,
+        "pointSize": "24",
+        "scale": "1.15",
+        "source": "sim",
+        "roll": "18",
+        "pitch": "-12",
+        "twistRate": "75"
+      }
+    },
+    {
+      "file": "studio-stage.png",
+      "sha256": "57aaf0b4f512593bff6cede09ef6f7a8e7c9d3f7c1388919b0197b1266a5729e",
+      "bytes": 54694,
+      "captured_utc": "2026-12-08T03:25:54.052056+00:00",
+      "observed": {
+        "viewport": {
+          "width": 1440,
+          "height": 960,
+          "pixelRatio": 1
+        },
+        "columns": null,
+        "lines": null,
+        "composition": 3,
+        "stage": true,
+        "pointSize": "25",
+        "scale": "1.15",
+        "source": "sim",
+        "roll": "18",
+        "pitch": "-12",
+        "twistRate": "75"
+      }
+    }
+  ]
+}

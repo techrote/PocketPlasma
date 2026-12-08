@@ -6,9 +6,15 @@ PocketPlasma combines the genuine pinned [PlasmaTerm](https://github.com/techrot
 
 **Status: Experimental / Draft / HOLD.** Development continues cumulatively from [PR #6](https://github.com/techrote/PocketPlasma/pull/6) in [PR #7](https://github.com/techrote/PocketPlasma/pull/7). Physical board and owner interactive acceptance remain explicit gates. No automatic merge or flashing.
 
+![PocketPlasma Studio showing the live Vortex garden composition beside simulated motion controls](docs/images/studio-desktop.png)
+
+An actual local-browser Studio session with simulated motion. [Stage view and capture details](docs/SCREENSHOTS.md) show the presentation layout and identify the source used for these illustrative images.
+
 ## Try it
 
 For an extracted Windows evaluator, run **`000PLAY.bat`**. The complete terminal-host evaluator also provides **`Launch-ASCIIomium.cmd`**. Packages include their runtime assets, source, licence notices and a file verifier.
+
+Get candidate packages from a successful [bounded qualification run](https://github.com/techrote/PocketPlasma/actions/workflows/pocket-qualification.yml), under **Artifacts**. Choose `PocketPlasma-Windows-x64-local-assets-evaluator` for the browser evaluator or `PocketPlasma-ASCIIomium-Windows-x64-complete-evaluator` for the package with the terminal host. Check that run's source commit and evidence; a later branch head may have different qualification results.
 
 From source:
 
