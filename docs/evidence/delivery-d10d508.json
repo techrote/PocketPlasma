@@ -1,0 +1,684 @@
+{
+  "schema": "pocketplasma-delivery-audit-v1",
+  "source": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+  "source_tree": "d2bd80247ebb9a6b41953b72c9bbd7a7bc90a634",
+  "workflow_run": "https://github.com/techrote/PocketPlasma/actions/runs/47996447416",
+  "workflow_conclusion": "PASS",
+  "workflow_jobs": {
+    "host": {
+      "id": 147240835444,
+      "result": "PASS"
+    },
+    "windows-package": {
+      "id": 147241008020,
+      "result": "PASS"
+    },
+    "browser": {
+      "id": 147241008046,
+      "result": "PASS"
+    },
+    "firmware": {
+      "id": 147241010580,
+      "result": "SKIPPED"
+    }
+  },
+  "audit_scope": "Independent artifact download, complete package/source/pin verification and inspection of actual CI evidence. No local browser, Windows runtime or physical device was launched by this audit.",
+  "host": {
+    "node_tests_passed": 107,
+    "python_tests_passed": 71,
+    "native_c_sanitizer_checks": [
+      "protocol",
+      "imu",
+      "telemetry_tx"
+    ],
+    "real_loopback_bridge": "PASS",
+    "vendor_snapshot_unchanged": true,
+    "new_bridge_ownership_regressions_in_actual_ci": [
+      "repeated cancellation joins one executor operation and preserves the first cancellation",
+      "global Task cancellation does not detach executor I/O",
+      "session read/write cleanup completes before port closure",
+      "context propagation and uncancelled result/error are preserved without retries",
+      "normal same-Task session does not inherit an already-handled caller cancellation"
+    ],
+    "bridge_source_sha256": "7692b08f429d939e117f7c1853e8e9efef89022a757b4087bef7f110c2f14370"
+  },
+  "artifacts": [
+    {
+      "id": 16140175204,
+      "name": "PocketPlasma-browser-evidence",
+      "bytes": 565830,
+      "outer_github_artifact_sha256": "0dd490f75720f9035d16dc142ff34ff2f255c74f5a4db606860068daec08fb0f",
+      "artifact_url": "https://github.com/techrote/PocketPlasma/actions/runs/47996447416/artifacts/16140175204",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16139775750,
+      "name": "PocketPlasma-bridge-evidence",
+      "bytes": 547,
+      "outer_github_artifact_sha256": "1b8428bfeb06ae6e30064a26a2ca34f1a015341ea9f386d3b2b917230dc5a8f0",
+      "artifact_url": "https://github.com/techrote/PocketPlasma/actions/runs/47996447416/artifacts/16139775750",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16139750882,
+      "name": "PocketPlasma-Windows-entry-evidence",
+      "bytes": 723,
+      "outer_github_artifact_sha256": "c28020f172634e0f7333ea8a4e4ef165f2fdaac78217b0c5ca85149ea36e266f",
+      "artifact_url": "https://github.com/techrote/PocketPlasma/actions/runs/47996447416/artifacts/16139750882",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16139361769,
+      "name": "PocketPlasma-ASCIIomium-native-evidence",
+      "bytes": 233499,
+      "outer_github_artifact_sha256": "1ac327d0564da684a6851c51644c6f3cbe7186b1c66d23f164a08018bfa32213",
+      "artifact_url": "https://github.com/techrote/PocketPlasma/actions/runs/47996447416/artifacts/16139361769",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16139153573,
+      "name": "PocketPlasma-Windows-x64-local-assets-evaluator",
+      "bytes": 22823089,
+      "outer_github_artifact_sha256": "0416de764bd5085d6dce370b3cf4541e25557b1072b09d6c9f1acd3d0df843a2",
+      "artifact_url": "https://github.com/techrote/PocketPlasma/actions/runs/47996447416/artifacts/16139153573",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16138959520,
+      "name": "PocketPlasma-ASCIIomium-Windows-x64-complete-evaluator",
+      "bytes": 210966374,
+      "outer_github_artifact_sha256": "79fa922147a32c682a8e77a1f245cbab7459cb0aad43ea0c254f1896163f232a",
+      "artifact_url": "https://github.com/techrote/PocketPlasma/actions/runs/47996447416/artifacts/16138959520",
+      "download_digest_independently_verified": true
+    }
+  ],
+  "base_package": {
+    "source": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+    "source_tree": "d2bd80247ebb9a6b41953b72c9bbd7a7bc90a634",
+    "files": 336,
+    "source_files": 178,
+    "source_verified": true,
+    "inner_sha256": "a4ec6c9072ce591b9a0e36be252785557609eae0eb8e652bd48c92d5e955f957",
+    "inner_bytes": 22880342,
+    "independently_downloaded": true,
+    "full_extraction_performed": false,
+    "serial_bridge_source_sha256": "7692b08f429d939e117f7c1853e8e9efef89022a757b4087bef7f110c2f14370",
+    "outer_members": [
+      "PocketPlasma-Windows-x64.zip",
+      "PocketPlasma-Windows-x64.zip.sha256"
+    ],
+    "inner_archive": "PocketPlasma-Windows-x64.zip",
+    "inner_sidecar_sha256_verified": true,
+    "official_python_files_matching_original_archive": 36,
+    "locked_renderer_assets_verified": 11,
+    "directly_copied_studio_files_equal_source": 13
+  },
+  "complete_package": {
+    "source": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+    "source_tree": "d2bd80247ebb9a6b41953b72c9bbd7a7bc90a634",
+    "files": 594,
+    "source_files": 178,
+    "source_verified": true,
+    "inner_sha256": "f0caa2fc343a408112f3e2f2863eeaf49952aa65b482573e2a2f457baf9aab6a",
+    "inner_bytes": 211230837,
+    "independently_downloaded": true,
+    "full_extraction_performed": false,
+    "serial_bridge_source_sha256": "7692b08f429d939e117f7c1853e8e9efef89022a757b4087bef7f110c2f14370",
+    "outer_members": [
+      "PocketPlasma-ASCIIomium-Windows-x64.zip",
+      "PocketPlasma-ASCIIomium-Windows-x64.zip.sha256"
+    ],
+    "inner_archive": "PocketPlasma-ASCIIomium-Windows-x64.zip",
+    "inner_sidecar_sha256_verified": true,
+    "official_python_files_matching_original_archive": 36,
+    "locked_renderer_assets_verified": 11,
+    "directly_copied_studio_files_equal_source": 13
+  },
+  "archive_layers": "Each GitHub artifact is an outer ZIP containing the evaluator ZIP and that evaluator ZIP's .sha256 sidecar. The outer GitHub digest and inner evaluator digest are different checksums. Extract the GitHub download to obtain the evaluator ZIP, then extract the whole evaluator ZIP to obtain PocketPlasma/ and its launchers.",
+  "donor_identity": {
+    "files_including_locked_manifest": 256,
+    "payload_files_in_locked_manifest": 255,
+    "bytes_including_locked_manifest": 435309480,
+    "all_payload_hashes_verified": true,
+    "pin": {
+      "schema": "pocketplasma-asciiomium-v1",
+      "repository": "techrote/ASCIIomium",
+      "source_revision": "935d90461b8c9a2f2edc04391d54a0656690f593",
+      "source_tree": "82d9cbfd80d4bb4e20f87d35f43bf13437abcd02",
+      "artifact_id": 15914267632,
+      "workflow_run_id": 47475268418,
+      "artifact_sha256": "551b494505c40946a4b9c80771298b941f7f5391389b31abd1e02d5c0d526df1",
+      "artifact_bytes": 183699416,
+      "package_name": "ASCIIomium-0.1.0-windows-x64-dev-935d90461b8c.zip",
+      "package_sha256": "cf70f3a91e8f2c7fbdade6c0eb584f8fa0aee08c748e29901e36696c406f97d6",
+      "package_bytes": 183614762,
+      "manifest_sha256": "acbd04317e0cda2696b1d72054a793edb07dbf0fc240135d175bd00db4dcff6a",
+      "provenance_sha256": "7d6a25a918d34d1e6930d87911cfecec1f9102fd182d0f9b924524ffb9dea8df",
+      "verifier_sha256": "1c0bb713d28cf76c35d45932ed2800810416516d4c8f131e24b2918b39fabd36",
+      "signed": false,
+      "sandbox_enabled": false,
+      "qualification": "Unmodified donor with successful Windows extraction evidence; PocketPlasma integration and physical terminal/device acceptance are separate."
+    },
+    "packaged_provenance_source": {
+      "dirty": false,
+      "repository": "https://github.com/techrote/ASCIIomium",
+      "revision": "935d90461b8c9a2f2edc04391d54a0656690f593",
+      "tree": "82d9cbfd80d4bb4e20f87d35f43bf13437abcd02"
+    },
+    "packaged_provenance_workflow": {
+      "run_attempt": "1",
+      "run_id": "47475268418"
+    },
+    "cef_version": "151.3.17+gf059e67+chromium-151.0.7922.138",
+    "chromium_version": "151.0.7922.138",
+    "signed": false,
+    "sandbox_enabled": false,
+    "scope": "The 255 declared donor payloads plus the independently pinned SHA256SUMS.json reproduce the exact 256-file donor inventory. This is byte custody of the unchanged pinned build, not an independent donor rebuild or a new signing/security qualification."
+  },
+  "embedded_python": {
+    "version": "3.14.10",
+    "official_archive_sha256": "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159",
+    "runtime_files_matching_original_archive_in_each_package": 36,
+    "sole_runtime_modification": "python314._pth gains the exact two locked universal-wheel paths; site import remains disabled",
+    "wheels": {
+      "pyserial": {
+        "version": "3.5",
+        "bytes": 90585,
+        "sha256": "c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0"
+      },
+      "websockets": {
+        "version": "15.0.1",
+        "bytes": 169743,
+        "sha256": "f7a866fbc1e97b5c617ee4116daaa09b722101d4a3c170c787450ba409f9736f"
+      }
+    },
+    "original_notices": [
+      {
+        "path": "docs/licenses/pyserial-3.5-LICENSE.txt",
+        "source": "https://raw.githubusercontent.com/pyserial/pyserial/0e7634747568547b8a7f9fd0c48ed74f16af4b23/LICENSE.txt",
+        "sha256": "f91cb9813de6a5b142b8f7f2dede630b5134160aedaeaf55f4d6a7e2593ca3f3",
+        "bytes": 1885
+      }
+    ],
+    "isolated_imports_executed_in": "Actual Windows CI job 147241008020; includes serial.serialwin32 and websockets.asyncio.server, no device opened",
+    "staging_python": {
+      "flags": [
+        "-I",
+        "-S",
+        "-B"
+      ],
+      "source_imports": "exported Git snapshot",
+      "version": "3.14.10"
+    },
+    "git_resolution": "inherited build-host PATH"
+  },
+  "offline_renderer_assets": {
+    "locked_assets_verified_in_each_package": 11,
+    "sha256": {
+      "pyodide/pyodide.mjs": "cb1097b9da02894673f8596d23e8ca58f122ff36b5202a83cc463608870e9c2d",
+      "pyodide/pyodide.asm.js": "d95b16f8e3114c802ba89ef50f2727dd53ac253ed8c420a805261c5dfa73e0c0",
+      "pyodide/pyodide.asm.wasm": "bfc24d3d89379e529aabea84e989294cffa797adcdbf8ff74019e690a06488d9",
+      "pyodide/python_stdlib.zip": "9fb268300c752b54e507b196fcb753e7a15326971e192ebe0396e12778a0df84",
+      "pyodide/pyodide-lock.json": "f6e6f42f451f42affbbcddb00e8c9a3278dcbf399f57aab9f3f568839a7ff4a6",
+      "pyodide/LICENSE": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+      "xterm/xterm.mjs": "b336ec65a086c056d4804b3d4c2347da5663d3f23c3f25be866467bd8857ad59",
+      "xterm/xterm.css": "854a7c0fb70e8b1a083c16797ab827299fb18744f5ad34f227b48337e33293c6",
+      "xterm/LICENSE": "b569f629d00f2626a8100df2a1798210535621e42164dfd426a6fe5aac7b0ccd",
+      "fit/addon-fit.mjs": "2d87e1bddc73be9111de8beee5370c3bb7aac9c94e18e6f245f02ca741ef1769",
+      "fit/LICENSE": "e256f01188af527e4d06d21d06fbf785ae9c50d4b328bf03cbe0ba7f0aa4228f"
+    }
+  },
+  "staged_provenance": {
+    "integration_dirty": false,
+    "integration_sha": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+    "integration_tree": "d2bd80247ebb9a6b41953b72c9bbd7a7bc90a634",
+    "license": "AGPL-3.0",
+    "local_assets": true,
+    "physical_tested": false,
+    "schema": "pocketplasma-stage-v1",
+    "sha": "dfad2ddbdaa62438194a771ad4086ed1c2cfbff0",
+    "source": "techrote/PlasmaTerm"
+  },
+  "studio_source_comparison": {
+    "base": {
+      "directly_copied_studio_files_equal_source": 13,
+      "paths": [
+        "companion.mjs",
+        "controller.css",
+        "controller.mjs",
+        "diagnostics.mjs",
+        "led.mjs",
+        "motion.mjs",
+        "protocol.mjs",
+        "recording.mjs",
+        "render-contract.mjs",
+        "stage-keyboard.mjs",
+        "studio.mjs",
+        "terminal-sampling.mjs",
+        "transport.mjs"
+      ],
+      "scope": "Exact byte equality for top-level .mjs/.css copied by prepare.py. JS/Python hooks are injected into donor files; the experimental subdirectory is not staged."
+    },
+    "complete": {
+      "directly_copied_studio_files_equal_source": 13,
+      "paths": [
+        "companion.mjs",
+        "controller.css",
+        "controller.mjs",
+        "diagnostics.mjs",
+        "led.mjs",
+        "motion.mjs",
+        "protocol.mjs",
+        "recording.mjs",
+        "render-contract.mjs",
+        "stage-keyboard.mjs",
+        "studio.mjs",
+        "terminal-sampling.mjs",
+        "transport.mjs"
+      ],
+      "scope": "Exact byte equality for top-level .mjs/.css copied by prepare.py. JS/Python hooks are injected into donor files; the experimental subdirectory is not staged."
+    }
+  },
+  "generated_first_run_guidance": {
+    "base": {
+      "path": "START-HERE.txt",
+      "sha256": "7d3271410f1a4f714e7c6ad852ac6889554731a2d247e3d382afa23ac4d3bd6c",
+      "verified_guidance": [
+        "extract the entire evaluator ZIP",
+        "ordinary and optional native launch, Stage and alternate-port bridge",
+        "Ctrl+Alt+Q closes the native host; Ctrl+C is forwarded",
+        "native exports require --downloads and host completion notice",
+        "each native export receives a unique directory/download.bin; completed files need a suitable extension",
+        "the pinned native host cancels file pickers; ordinary-browser imports and replay files",
+        "Draft/HOLD and physical acceptance limits"
+      ],
+      "generated_launcher_sha256": {
+        "Launch.cmd": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+        "000PLAY.bat": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+        "Bridge.cmd": "e1dc2722428a6cd029023aeba91399edb2f53e110650891b71c755ff253ac0a9",
+        "Verify.cmd": "871af67cea173eefb3fb95045181ccdc7ad5dff68cf03ab406a93ff2353b55a2"
+      }
+    },
+    "complete": {
+      "path": "START-HERE.txt",
+      "sha256": "9f756e66d885d8a883247ab8229236ba7c3eebb537d12094e09fa3ea5c08f3d7",
+      "verified_guidance": [
+        "extract the entire evaluator ZIP",
+        "ordinary and optional native launch, Stage and alternate-port bridge",
+        "Ctrl+Alt+Q closes the native host; Ctrl+C is forwarded",
+        "native exports require --downloads and host completion notice",
+        "each native export receives a unique directory/download.bin; completed files need a suitable extension",
+        "the pinned native host cancels file pickers; ordinary-browser imports and replay files",
+        "Draft/HOLD and physical acceptance limits"
+      ],
+      "generated_launcher_sha256": {
+        "Launch.cmd": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+        "000PLAY.bat": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+        "Bridge.cmd": "e1dc2722428a6cd029023aeba91399edb2f53e110650891b71c755ff253ac0a9",
+        "Verify.cmd": "871af67cea173eefb3fb95045181ccdc7ad5dff68cf03ab406a93ff2353b55a2",
+        "Launch-ASCIIomium.cmd": "0b9195adaf434fc7ab9725a44732a839d01aabf1b658529728ecf425908e286e"
+      }
+    }
+  },
+  "windows_batch_entry": {
+    "schema": "pocketplasma-windows-entry-v1",
+    "passed": true,
+    "browser_launched": false,
+    "cef_launched": false,
+    "physical_device_tested": false,
+    "scope": "Actual Windows batch entry, bundled Python and loopback HTTP only",
+    "source": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+    "entrypoint": "000PLAY.bat",
+    "launch_cmd_identical": true,
+    "entrypoint_sha256": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+    "package_path_contains_spaces": true,
+    "port": 50037,
+    "working_directory_outside_package": true,
+    "health": {
+      "application": "PocketPlasma",
+      "source": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+      "local_assets": true
+    },
+    "studio_html_served": true,
+    "startup_seconds": 0.5914572000000078,
+    "cleanup": {
+      "taskkill_scoped_to_launched_pid": true,
+      "taskkill_returncode": 0,
+      "early_exit_code": null,
+      "loopback_server_stopped": true
+    },
+    "output_tail": "PocketPlasma: http://127.0.0.1:50037/web/\r\nKeep this window open. Press Ctrl+C to stop.\r\n"
+  },
+  "host_bridge": {
+    "scope": "POSIX pseudo-terminal and actual localhost WebSocket; no hardware",
+    "source": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+    "pyserial": "3.5",
+    "websockets": "15.0.1",
+    "checks": [
+      "real serial typed telemetry, fragmentation recovery, sequence wrap",
+      "byte-exact CRC LED packets over real pyserial",
+      "exclusive device ownership",
+      "exact loopback Origin restriction and alternate web port",
+      "invalid binary input closes with policy status",
+      "clean disconnect and new client re-acquisition",
+      "unavailable CDC port reports an actionable close and releases ownership"
+    ],
+    "result": "PASS"
+  },
+  "browser": {
+    "runtime": "136.0.7103.25",
+    "source": {
+      "available": true,
+      "integrationDirty": false,
+      "integrationSha": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+      "integrationTree": "d2bd80247ebb9a6b41953b72c9bbd7a7bc90a634",
+      "kind": "staging manifest",
+      "license": "AGPL-3.0",
+      "localAssets": true,
+      "upstreamRepository": "techrote/PlasmaTerm",
+      "upstreamSha": "dfad2ddbdaa62438194a771ad4086ed1c2cfbff0"
+    },
+    "composition_count": 12,
+    "studio_roundtrips": {
+      "mapper_initial_state_recorded": true,
+      "png_height": 104,
+      "png_width": 236,
+      "preset_file_roundtrip": true,
+      "recorded_ms": 1882.699999999997,
+      "recorded_samples": 47,
+      "recording_file_roundtrip": true,
+      "replay_loop_seek_rate": true,
+      "stage_recovery": true
+    },
+    "replay_import_ownership": {
+      "driver": "Synthetic delayed File.text and blur/focus events; real controller, replay and export.",
+      "inactive_import_waits_for_play": true,
+      "maximum_pending_import_frames": 18000,
+      "new_recording_preserved_and_exported": 5,
+      "source_change_cancelled": true
+    },
+    "preset_storage_conflict": {
+      "current_then_deleted_and_loaded_local_presets_exported": true,
+      "driver": "Primary real Studio UI; secondary same-origin actual PresetLibrary/localStorage document without a renderer.",
+      "independent_setup_and_matrix_saves_preserve_warning": true,
+      "replace_delete_undo_save_preserve_external_library": true,
+      "scope": "Sequential stale-snapshot detection, not simultaneous-write atomicity.",
+      "session_entries": 24,
+      "stored_entries": 24,
+      "stored_library_sha256": "4bfe453aa9f5f9baa5a29da75e91b7cea54cc0e41d458737fd98539a536e5894"
+    },
+    "lifecycle_scope": "Delayed file completion and blur/focus drivers are synthetic; the real controller, replay, recording and exports execute in Chromium. Worker visibility uses the explicitly identified synthetic document driver.",
+    "complete_cell_capture": {
+      "width": 70,
+      "height": 32,
+      "bytes": 6720,
+      "valid": 2240
+    },
+    "resize_capture": {
+      "immediateUnavailable": true,
+      "frame": {
+        "width": 42,
+        "height": 32,
+        "valid": 1344,
+        "bytes": 4032
+      }
+    },
+    "visibility_pause": {
+      "driver": "synthetic Document.visibilityState/hidden and visibilitychange",
+      "paused": {
+        "visible": false,
+        "resizePaused": false,
+        "paused": true,
+        "producedFramesAtChange": 517
+      },
+      "resumed": {
+        "visible": true,
+        "resizePaused": false,
+        "paused": false,
+        "producedFramesAtChange": 517
+      },
+      "hiddenDurationMs": 752.2000000000116,
+      "motionRejected": true,
+      "immediateUnavailable": true,
+      "hiddenCaptureUnavailable": true,
+      "hiddenSampleUnavailable": true,
+      "frame": {
+        "width": 70,
+        "height": 32,
+        "valid": 2240,
+        "bytes": 6720
+      }
+    },
+    "worker_expiry_verified": true,
+    "stopped_renderer_sample_expired": true,
+    "real_websocket_pty_bridge_result": "PASS",
+    "synthetic_cdc_scope": "synthetic ReadableStream/WritableStream CDC",
+    "stage_entry": {
+      "browser_fullscreen_used": false,
+      "explicit_url": true,
+      "held_escape_exits_once": true,
+      "keyboard_focus_returns": true,
+      "outside_stage_donor_escape_preserved": true,
+      "stage_escape_preserves_workspace_and_lut_selection": true,
+      "visible_exit": true
+    },
+    "playback_speeds": {
+      "file_restart": true,
+      "pause_resume": true,
+      "rates": [
+        0.25,
+        0.5,
+        1,
+        2
+      ],
+      "refresh_preserves_selection": true,
+      "take_restart": true
+    },
+    "action_focus": {
+      "async_capture_focus": true,
+      "busy_capture_ignores_repeat_enter": true,
+      "capture_encoding_fixture": "completion delayed; genuine terminal frame",
+      "delete_undo_keyboard_focus": true,
+      "export_failure_retains_deleted_snapshot": true,
+      "full_library_deleted_preset_export": true
+    },
+    "matrix_preview": {
+      "expiry_preserves_current_focus": true,
+      "five_second_expiry": true,
+      "logical_pixel": [
+        0
+      ],
+      "rotated_wire_pixel": [
+        7
+      ],
+      "source_change_cancels": true,
+      "start_stop_keyboard_focus": true
+    },
+    "compact_viewports": [
+      {
+        "bodyHeight": 193.390625,
+        "focusedControlVisible": true,
+        "height": 568,
+        "horizontalOverflow": false,
+        "width": 320
+      },
+      {
+        "bodyHeight": 79.390625,
+        "focusedControlVisible": true,
+        "height": 256,
+        "horizontalOverflow": false,
+        "width": 320
+      },
+      {
+        "bodyHeight": 69,
+        "focusedControlVisible": true,
+        "height": 240,
+        "horizontalOverflow": false,
+        "width": 320
+      },
+      {
+        "bodyHeight": 109,
+        "focusedControlVisible": true,
+        "height": 280,
+        "horizontalOverflow": false,
+        "width": 640
+      }
+    ],
+    "startup_failure_cases": {
+      "python_loader_rejected": {
+        "diagnostics_exported": true,
+        "expected_import_errors": [],
+        "page_reloaded": false,
+        "preset_saved": true,
+        "recorded_samples": 4,
+        "renderer_status": {
+          "error": "Synthetic Python startup failure",
+          "state": "failed"
+        }
+      },
+      "terminal_asset_404": {
+        "diagnostics_exported": true,
+        "expected_import_errors": [
+          "Failed to fetch dynamically imported module: http://127.0.0.1:45883/web/assets/xterm/xterm.mjs"
+        ],
+        "page_reloaded": false,
+        "preset_saved": true,
+        "recorded_samples": 4,
+        "renderer_status": {
+          "error": "PlasmaTerm could not load its terminal: Failed to fetch dynamically imported module: http://127.0.0.1:45883/web/assets/xterm/xterm.mjs",
+          "state": "failed"
+        }
+      }
+    },
+    "unexpected_page_errors": [],
+    "external_requests": [],
+    "page_crashes": [],
+    "unexpected_browser_disconnects": []
+  },
+  "native_cef": {
+    "success": true,
+    "package_unchanged": true,
+    "asciiomium_source": "935d90461b8c9a2f2edc04391d54a0656690f593",
+    "cef_runtime": "151.3.17",
+    "chromium_runtime": "151.0.7922.138",
+    "probe": "same-origin full-viewport iframe of the unchanged staged app",
+    "nine_evidence_file_hashes_independently_verified": true,
+    "cases": [
+      {
+        "case": "256-10fps-80x30",
+        "stage": false,
+        "app_captures": 9,
+        "motion_seen": true,
+        "composition_seen": true,
+        "recenter_seen": true,
+        "stage_visible": false,
+        "rendered_frames": 140,
+        "render_loop_seconds": 18.004259,
+        "rendered_fps": 7.775938,
+        "completed_normally": true,
+        "private_cleanup": {
+          "worker_exit": 0,
+          "process_tree_reaped": true,
+          "forced_descendants": false,
+          "profile_removed": true
+        },
+        "evidence_sha256": {
+          "256-10fps-80x30.json": "9567a6d4078dcb3d70104de6df315c810fdf3f938e9f42f7a9b027dadc2cf10d",
+          "256-10fps-80x30.svg": "0cc074a2ce8c222385ba5b2cf712e6ca925d9e2aaed10d93d15ef35894419572",
+          "256-10fps-80x30.vt": "ccbd57929079026109c4f5e3d7670ea74399b784702f1ddd2653a8b0df7ee1bc"
+        }
+      },
+      {
+        "case": "1024-15fps-120x40-stage",
+        "stage": true,
+        "app_captures": 9,
+        "motion_seen": true,
+        "composition_seen": true,
+        "recenter_seen": true,
+        "stage_visible": true,
+        "rendered_frames": 192,
+        "render_loop_seconds": 18.001619,
+        "rendered_fps": 10.665707,
+        "completed_normally": true,
+        "private_cleanup": {
+          "worker_exit": 0,
+          "process_tree_reaped": true,
+          "forced_descendants": false,
+          "profile_removed": true
+        },
+        "evidence_sha256": {
+          "1024-15fps-120x40-stage.json": "afc1ff83e523bea14b1d4da6f6583bda23c9a6ad1edb5eadcc8e56bb91387f96",
+          "1024-15fps-120x40-stage.svg": "e25e1bb9103e0e72e5ded9c9d24710a933acf8994befeebbf0c2670f2de5abb3",
+          "1024-15fps-120x40-stage.vt": "1c8fe8aae2c9485dbbf9acf1837e53aba4432bc6d0cf41ad2b3aad93ffcf118e"
+        }
+      },
+      {
+        "case": "true-20fps-160x50",
+        "stage": false,
+        "app_captures": 9,
+        "motion_seen": true,
+        "composition_seen": true,
+        "recenter_seen": true,
+        "stage_visible": false,
+        "rendered_frames": 221,
+        "render_loop_seconds": 18.009631,
+        "rendered_fps": 12.271212,
+        "completed_normally": true,
+        "private_cleanup": {
+          "worker_exit": 0,
+          "process_tree_reaped": true,
+          "forced_descendants": false,
+          "profile_removed": true
+        },
+        "evidence_sha256": {
+          "true-20fps-160x50.json": "bf45c1ef6bf3e3fe50e7a28ea835b31f257a4844ac5bcbd377f552d42e3728b8",
+          "true-20fps-160x50.svg": "1ae3947d35ed37878576f5c1ae635e0bfeeaac413a98b05e7547359798a2b02e",
+          "true-20fps-160x50.vt": "cd2579c780f6a92eb88f12e657f7cb0f67192cbc50d7a274ef1b41ff9181f675"
+        }
+      }
+    ],
+    "physical_windows_terminal": false,
+    "physical_device": false,
+    "cef_device_picker": false,
+    "terminal_output_disabled": true
+  },
+  "firmware": {
+    "job_result": "SKIPPED",
+    "new_artifact_published": false,
+    "actual_change_gate_baseline": "38522b27e25327b416a1df4cff2ca9ee700b0776",
+    "identical_input_objects_since_last_audited_build": {
+      "firmware": "11f5193748483924ad42d861463fb5cc0ce682c7",
+      "tools/firmware_notices.py": "f44623e8422376bf8caa38afe95c16b61cae5fbc",
+      ".github/workflows/pocket-qualification.yml": "97ee1650846ee5d42bd2eabd1060be5f93721fe8"
+    },
+    "last_audited_firmware_source": "6c424f306d777c68e419e4a53e9f08b5b73efe14",
+    "last_audited_run": "https://github.com/techrote/PocketPlasma/actions/runs/47982727164",
+    "last_audited_artifact_id": 16133731938,
+    "last_audited_artifact_sha256": "957a67847379e58d13872a90e4a867f7dce3d937f44ea4baa0f69c93ce8a43a2",
+    "audit": "delivery-6c424f3.json",
+    "scope": "Unchanged inputs justify the skip. The prior artifact retains its actual 6c424f3 source identity, dependency lock, configuration and original notice inventory. It is not relabeled as a later build.",
+    "flashed": false
+  },
+  "audit_resource_observation": {
+    "seconds": 3.0856066699998337,
+    "process_peak_rss_kib": 17540,
+    "full_payload_extraction": false,
+    "source": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+    "donor_source": {
+      "dirty": false,
+      "repository": "https://github.com/techrote/ASCIIomium",
+      "revision": "935d90461b8c9a2f2edc04391d54a0656690f593",
+      "tree": "82d9cbfd80d4bb4e20f87d35f43bf13437abcd02"
+    },
+    "free_after_bytes": 657920000,
+    "scope": "Linux artifact verification process only, not application/runtime memory. ZIP members were streamed; no full payload tree was extracted."
+  },
+  "limitations": [
+    "All six outer artifact digests and both inner evaluator archives were independently verified for the exact source and tree above. Later evidence/documentation commits do not inherit these binary source identities.",
+    "The first-run guidance was inspected in the actual generated packages. Native download completion/file-picker policy is supported by pinned donor source; this audit adds no live native file-export or file-picker acceptance test.",
+    "The preset conflict case covers sequential stale-snapshot protection with actual same-origin localStorage, not atomic simultaneous cross-tab writes.",
+    "Short native render-loop throughput is not a physical-terminal throughput benchmark or sustained stability test. Terminal output was disabled in the native captures.",
+    "No physical device, axes, touch, LED thermals, Windows COM or CEF device chooser acceptance was performed.",
+    "The separate persistent bridge and long browser campaigns retain their own source, driver, elapsed-time and completion evidence; their conclusions are not inferred from this short CI audit."
+  ]
+}
