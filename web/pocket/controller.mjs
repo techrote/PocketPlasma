@@ -1,4 +1,5 @@
 /* PocketPlasma Studio: transient controls around the pinned PlasmaTerm runtime. */
+import './stage-keyboard.mjs';
 import {MotionMapper, validateMapping} from './motion.mjs';
 import {dimRgb, matrixFrame, smoothRgb, paintPreview, mapMatrixFrame, COMMISSIONING_PATTERNS, DEFAULT_MATRIX_LAYOUT} from './led.mjs';
 import {WebSerialTransport, LocalBridgeTransport} from './transport.mjs';

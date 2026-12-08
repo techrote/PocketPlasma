@@ -1,4 +1,5 @@
 /* Appended to the staged PlasmaTerm browser module. */
+import './pocket/stage-keyboard.mjs';
 import {validMotion, validComposition, MOTION_TTL_MS} from './pocket/render-contract.mjs';
 import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
 

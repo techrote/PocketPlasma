@@ -602,15 +602,63 @@ def stage_entry_case(page):
     page.wait_for_function('document.activeElement.id === "pp-stage"')
     assert page.locator('#pp-stage-exit').is_hidden()
 
-    # Keep the donor's existing Escape workspace recovery available in Stage.
-    page.keyboard.press('Enter')
+    # Escape in Stage must use the same restore path as the explicit button;
+    # the donor's ordinary Escape action resets point size and window geometry.
+    page.locator('#pp-fit').click()
+    assert not page.evaluate('document.body.classList.contains("pocket-studio-layout")')
+    page.locator('#pt-input').fill('18')
+    page.locator('#pt-input').press('Enter')
+    workspace_state = '''() => {
+      const rect = document.querySelector('#plasma-window').getBoundingClientRect();
+      return {point: document.querySelector('#pt-input').value,
+        rect: [rect.x, rect.y, rect.width, rect.height],
+        panels: ['controls-window', 'energy-panel', 'lut-window'].map(
+          id => Boolean(document.getElementById(id).getClientRects().length))};
+    }'''
+    before_stage = page.evaluate(workspace_state)
+    page.locator('#pp-stage').click()
     page.wait_for_function('document.body.classList.contains("pocket-stage-active")')
-    page.keyboard.press('Escape')
+    page.keyboard.down('Escape')
     page.wait_for_function('!document.body.classList.contains("pocket-stage-active")')
+    page.keyboard.down('Escape')  # A held-key repeat must not reset the restored workspace.
+    page.keyboard.up('Escape')
     assert page.locator('#pp-stage-exit').is_hidden()
     assert page.locator('#pp-stage').is_visible()
+    after_stage = page.evaluate(workspace_state)
+    assert after_stage['point'] == before_stage['point'] == '18'
+    assert after_stage['panels'] == before_stage['panels']
+    assert all(abs(left - right) <= 1 for left, right in zip(before_stage['rect'], after_stage['rect']))
+    assert page.evaluate('document.activeElement.id') == 'pp-stage'
+
+    # A focused LUT editor must not swallow Stage exit, or lose its selection
+    # to its own Escape listener. Outside Stage that editor keeps its shortcut.
+    page.locator('#pp-stage').click()
+    page.locator('#pp-collapse').click()
+    page.locator('#pp-palette').click()
+    page.wait_for_function('document.activeElement.id === "dock-lut"')
+    page.locator('#lut-all').click()
+    assert page.locator('.lut-cell.is-selected').count() == 256
+    page.keyboard.press('Escape')
+    page.wait_for_function('!document.body.classList.contains("pocket-stage-active")')
+    assert page.locator('#pt-input').input_value() == '18'
+    assert page.locator('.lut-cell.is-selected').count() == 256
+    page.locator('#lut-all').focus()
+    page.keyboard.press('Escape')
+    assert page.locator('.lut-cell.is-selected').count() == 0
+    assert page.locator('#pt-input').input_value() == '18'
+
+    # A fresh Escape away from the editor retains the donor's normal reset.
+    page.locator('#pp-stage').focus()
+    page.keyboard.press('Escape')
+    assert page.locator('#pt-input').input_value() == '24'
+    assert page.locator('#controls-window').is_visible()
+    assert page.locator('#energy-panel').is_visible()
+    assert page.locator('#lut-window').is_hidden()
+    page.locator('#pp-fit').click()
     return {'explicit_url': True, 'visible_exit': True, 'keyboard_focus_returns': True,
-            'escape_recovers_workspace': True, 'browser_fullscreen_used': False}
+            'stage_escape_preserves_workspace_and_lut_selection': True,
+            'held_escape_exits_once': True, 'outside_stage_donor_escape_preserved': True,
+            'browser_fullscreen_used': False}
 
 
 def denied_storage_case(page):
