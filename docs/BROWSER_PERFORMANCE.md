@@ -28,6 +28,10 @@ worker messages, field computation and matrix sampling remain active.
 Each pair alternates execution order. Both pages use the same browser process;
 the inactive worker is paused. Each mode/size gets 2 seconds to settle before
 a 1.5 second sample. Three exact grids and all 12 modes produce 36 paired cases.
+The pages retain independent animation and hue clocks across alternating
+samples. Their phases can differ even when geometry and controls match, adding
+variation to field cost and terminal output. The fixed-time native ANSI-parity
+checks are separate evidence.
 This is a short diagnostic comparison, not a statistically powered benchmark.
 No production source or pinned vendor file is modified by the harness.
 

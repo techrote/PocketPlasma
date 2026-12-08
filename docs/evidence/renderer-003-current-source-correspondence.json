@@ -175,5 +175,12 @@
     "normalization_note": "The native harness hashes text read through universal-newline decoding; the normalized donor hash matches its recorded value."
   },
   "claim_scope": "The 1.78\u20132.01x median paired worker-compute speedups remain observations of the recorded eb34e02 Chromium 136 matched-grid campaign, whose complete staged Python renderer is byte-identical to current 1dbfe122. They are not newly measured current-pipeline or Firefox speedups. That campaign did not show a material median terminal-write-throughput gain. No Windows, CEF, GPU, physical-display or hardware speedup is established.",
-  "current_trial_scope": "The separate Firefox trial uses current source and ordinary UI. It is a sustained correctness observation, not a paired performance rerun; its elapsed time is not combined with earlier trials."
+  "current_trial_scope": "The separate Firefox trial uses current source and ordinary UI. It is a sustained correctness observation, not a paired performance rerun; its elapsed time is not combined with earlier trials.",
+  "phase_methodology_review": {
+    "executed_harness_commit": "b01587a51d986bec4a4cf998f32abe372f329f91",
+    "executed_harness_sha256": "e5b043e7eff845a471025ff6494eb778e7be0c34d35f5f687bcf6f465c6714f0",
+    "scope": "Source-only review of the exact recorded harness; no new execution or reanalysis of unrecorded phase values.",
+    "observation": "configure changes composition, neutral motion, FPS and geometry; begin resets measurement counters. Neither synchronizes the independent BrowserRuntime animation or pocket hue clocks between pages.",
+    "interpretation": "Geometry and controls match, but animation phase can differ across alternating samples and contribute to varying field cost and terminal output. Paired timings are descriptive; fixed-time native ANSI parity remains separate evidence."
+  }
 }
