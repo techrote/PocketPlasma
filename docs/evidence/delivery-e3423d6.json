@@ -1,0 +1,778 @@
+{
+  "schema": "pocketplasma-independent-delivery-audit-v1",
+  "reviewed_utc": "2026-12-08T06:25:18Z",
+  "source": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+  "source_tree": "474b61f78f57bd220dae4cc07cc40b5340962877",
+  "run": "https://github.com/techrote/PocketPlasma/actions/runs/48000992561",
+  "workflow_conclusion": "PASS",
+  "jobs": {
+    "host": {
+      "id": 147255767526,
+      "result": "PASS"
+    },
+    "windows-package": {
+      "id": 147256096880,
+      "result": "PASS"
+    },
+    "browser": {
+      "id": 147256096885,
+      "result": "PASS"
+    },
+    "firmware": {
+      "id": 147256100471,
+      "result": "SKIPPED"
+    }
+  },
+  "scope": "All six final-source artifacts independently downloaded and streamed against GitHub digests; both complete evaluator payloads checked against raw Git source, inventories and dependency pins. This audit launches no local browser, native runtime or hardware.",
+  "host": {
+    "node_tests_passed": 116,
+    "python_tests_passed": 73,
+    "native_c_sanitizer_checks": [
+      "protocol",
+      "imu",
+      "telemetry_tx"
+    ],
+    "real_loopback_bridge": "PASS",
+    "vendor_snapshot_unchanged": true,
+    "final_regressions_verified_in_actual_ci": [
+      "accepted named Load survives older preset and motion file resolve/reject outcomes",
+      "registered Keybed primary-button pointer handoff preserves Studio protection and donor release behavior",
+      "watcher-start RuntimeError and KeyboardInterrupt reap the created native child"
+    ],
+    "final_repair_source_sha256": {
+      "tools/launch.py": "b4a5bb92519d1698cf57d551df6f670b59f896f06a7aa313bdbaef6720189c57",
+      "web/pocket/controller.mjs": "26433841e071d06c475005759c7510b122fe714da6cbc2b9a21364841daa5052",
+      "web/pocket/runtime-hook.js": "32222bab348ea143aca39d5c79d08562c9f67a271076fb843b9b4688eaff78eb"
+    }
+  },
+  "artifacts": [
+    {
+      "id": 16142115088,
+      "name": "PocketPlasma-ASCIIomium-Windows-x64-complete-evaluator",
+      "url": "https://github.com/techrote/PocketPlasma/actions/runs/48000992561/artifacts/16142115088",
+      "outer_github_artifact_bytes": 211065272,
+      "outer_github_artifact_sha256": "94045115839f91618386f56667b1e70f24988a87621b65a02772f3af009ac91b",
+      "independently_downloaded_and_verified": true,
+      "expires_at": "2027-03-08T06:17:23Z"
+    },
+    {
+      "id": 16141960467,
+      "name": "PocketPlasma-ASCIIomium-native-evidence",
+      "url": "https://github.com/techrote/PocketPlasma/actions/runs/48000992561/artifacts/16141960467",
+      "outer_github_artifact_bytes": 233971,
+      "outer_github_artifact_sha256": "9761212180cfc683e204c6cd951e0a087970ca47d99244c823d5398a6dbae981",
+      "independently_downloaded_and_verified": true,
+      "expires_at": "2027-03-08T06:17:23Z"
+    },
+    {
+      "id": 16141461297,
+      "name": "PocketPlasma-Windows-entry-evidence",
+      "url": "https://github.com/techrote/PocketPlasma/actions/runs/48000992561/artifacts/16141461297",
+      "outer_github_artifact_bytes": 722,
+      "outer_github_artifact_sha256": "d6cb6cadb0a9d6ccc6b2f47c61ed82ff48e61cb1a623c3e29bd3afc26bada16a",
+      "independently_downloaded_and_verified": true,
+      "expires_at": "2027-03-08T06:17:23Z"
+    },
+    {
+      "id": 16141411431,
+      "name": "PocketPlasma-bridge-evidence",
+      "url": "https://github.com/techrote/PocketPlasma/actions/runs/48000992561/artifacts/16141411431",
+      "outer_github_artifact_bytes": 546,
+      "outer_github_artifact_sha256": "bd1ba096b6ab4e84e71fe92681baf852f89a3cbf8b70aed7d0f3ccd1e3d19cd2",
+      "independently_downloaded_and_verified": true,
+      "expires_at": "2027-03-08T06:17:23Z"
+    },
+    {
+      "id": 16141057206,
+      "name": "PocketPlasma-Windows-x64-local-assets-evaluator",
+      "url": "https://github.com/techrote/PocketPlasma/actions/runs/48000992561/artifacts/16141057206",
+      "outer_github_artifact_bytes": 22922466,
+      "outer_github_artifact_sha256": "8427d6db4524a77294bd1360a2efba4802d959acbee17f73a06f3b80fc39aa29",
+      "independently_downloaded_and_verified": true,
+      "expires_at": "2027-03-08T06:17:23Z"
+    },
+    {
+      "id": 16139869993,
+      "name": "PocketPlasma-browser-evidence",
+      "url": "https://github.com/techrote/PocketPlasma/actions/runs/48000992561/artifacts/16139869993",
+      "outer_github_artifact_bytes": 566202,
+      "outer_github_artifact_sha256": "3a9cc00dda9d2a094d62a3b04ea5eb2ad6a5e4e673dfaf5f65a518e769737dd2",
+      "independently_downloaded_and_verified": true,
+      "expires_at": "2027-03-08T06:17:23Z"
+    }
+  ],
+  "base_evaluator": {
+    "source": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+    "source_tree": "474b61f78f57bd220dae4cc07cc40b5340962877",
+    "inner_evaluator_name": "PocketPlasma-Windows-x64.zip",
+    "inner_evaluator_bytes": 22982148,
+    "inner_evaluator_sha256": "f46a3f249354085e838e3fb2033e894db54ac454ddd1301487e5977d5533aa04",
+    "outer_wrapper_members": [
+      "PocketPlasma-Windows-x64.zip",
+      "PocketPlasma-Windows-x64.zip.sha256"
+    ],
+    "manifested_files": 355,
+    "archive_file_entries_including_manifest": 356,
+    "source_files_matching_literal_git_blobs": 188,
+    "official_python_files_matching_authenticated_archive": 36,
+    "locked_renderer_assets_verified": 11,
+    "direct_studio_source_copies_verified": 13,
+    "packaged_launcher_matches_source": true,
+    "staged_named_preset_controller_matches_source": true,
+    "staged_keybed_handoff_present": true,
+    "generated_start_here_sha256": "7d3271410f1a4f714e7c6ad852ac6889554731a2d247e3d382afa23ac4d3bd6c",
+    "generated_launcher_sha256": {
+      "Launch.cmd": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+      "000PLAY.bat": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+      "Bridge.cmd": "e1dc2722428a6cd029023aeba91399edb2f53e110650891b71c755ff253ac0a9",
+      "Verify.cmd": "871af67cea173eefb3fb95045181ccdc7ad5dff68cf03ab406a93ff2353b55a2"
+    },
+    "full_payload_extraction_performed": false
+  },
+  "complete_native_evaluator": {
+    "source": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+    "source_tree": "474b61f78f57bd220dae4cc07cc40b5340962877",
+    "inner_evaluator_name": "PocketPlasma-ASCIIomium-Windows-x64.zip",
+    "inner_evaluator_bytes": 211332616,
+    "inner_evaluator_sha256": "de3d007654beb04dc6884ba2c7d4e22a52dc2c365cf7b247005af76263ac330f",
+    "outer_wrapper_members": [
+      "PocketPlasma-ASCIIomium-Windows-x64.zip",
+      "PocketPlasma-ASCIIomium-Windows-x64.zip.sha256"
+    ],
+    "manifested_files": 613,
+    "archive_file_entries_including_manifest": 614,
+    "source_files_matching_literal_git_blobs": 188,
+    "official_python_files_matching_authenticated_archive": 36,
+    "locked_renderer_assets_verified": 11,
+    "direct_studio_source_copies_verified": 13,
+    "packaged_launcher_matches_source": true,
+    "staged_named_preset_controller_matches_source": true,
+    "staged_keybed_handoff_present": true,
+    "generated_start_here_sha256": "9f756e66d885d8a883247ab8229236ba7c3eebb537d12094e09fa3ea5c08f3d7",
+    "generated_launcher_sha256": {
+      "Launch.cmd": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+      "000PLAY.bat": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+      "Bridge.cmd": "e1dc2722428a6cd029023aeba91399edb2f53e110650891b71c755ff253ac0a9",
+      "Verify.cmd": "871af67cea173eefb3fb95045181ccdc7ad5dff68cf03ab406a93ff2353b55a2",
+      "Launch-ASCIIomium.cmd": "0b9195adaf434fc7ab9725a44732a839d01aabf1b658529728ecf425908e286e"
+    },
+    "full_payload_extraction_performed": false
+  },
+  "dependency_custody": {
+    "python_version": "3.14.10",
+    "official_python_archive_url": "https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip",
+    "official_python_archive_sha256": "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159",
+    "official_python_files_preserved": 36,
+    "sole_python_archive_change": "python314._pth adds the two locked wheel paths; site import stays disabled.",
+    "actual_windows_isolated_imports": "Python 3.14.10; pyserial 3.5 including serial.serialwin32; websockets 15.0.1 including its async server. No serial device was opened.",
+    "bridge_wheels": {
+      "pyserial": {
+        "version": "3.5",
+        "bytes": 90585,
+        "sha256": "c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0"
+      },
+      "websockets": {
+        "version": "15.0.1",
+        "bytes": 169743,
+        "sha256": "f7a866fbc1e97b5c617ee4116daaa09b722101d4a3c170c787450ba409f9736f"
+      }
+    },
+    "original_bridge_notices": [
+      {
+        "path": "docs/licenses/pyserial-3.5-LICENSE.txt",
+        "source": "https://raw.githubusercontent.com/pyserial/pyserial/0e7634747568547b8a7f9fd0c48ed74f16af4b23/LICENSE.txt",
+        "sha256": "f91cb9813de6a5b142b8f7f2dede630b5134160aedaeaf55f4d6a7e2593ca3f3",
+        "bytes": 1885
+      }
+    ],
+    "renderer_asset_sha256": {
+      "pyodide/pyodide.mjs": "cb1097b9da02894673f8596d23e8ca58f122ff36b5202a83cc463608870e9c2d",
+      "pyodide/pyodide.asm.js": "d95b16f8e3114c802ba89ef50f2727dd53ac253ed8c420a805261c5dfa73e0c0",
+      "pyodide/pyodide.asm.wasm": "bfc24d3d89379e529aabea84e989294cffa797adcdbf8ff74019e690a06488d9",
+      "pyodide/python_stdlib.zip": "9fb268300c752b54e507b196fcb753e7a15326971e192ebe0396e12778a0df84",
+      "pyodide/pyodide-lock.json": "f6e6f42f451f42affbbcddb00e8c9a3278dcbf399f57aab9f3f568839a7ff4a6",
+      "pyodide/LICENSE": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+      "xterm/xterm.mjs": "b336ec65a086c056d4804b3d4c2347da5663d3f23c3f25be866467bd8857ad59",
+      "xterm/xterm.css": "854a7c0fb70e8b1a083c16797ab827299fb18744f5ad34f227b48337e33293c6",
+      "xterm/LICENSE": "b569f629d00f2626a8100df2a1798210535621e42164dfd426a6fe5aac7b0ccd",
+      "fit/addon-fit.mjs": "2d87e1bddc73be9111de8beee5370c3bb7aac9c94e18e6f245f02ca741ef1769",
+      "fit/LICENSE": "e256f01188af527e4d06d21d06fbf785ae9c50d4b328bf03cbe0ba7f0aa4228f"
+    },
+    "asciiomium_pin": {
+      "schema": "pocketplasma-asciiomium-v1",
+      "repository": "techrote/ASCIIomium",
+      "source_revision": "935d90461b8c9a2f2edc04391d54a0656690f593",
+      "source_tree": "82d9cbfd80d4bb4e20f87d35f43bf13437abcd02",
+      "artifact_id": 15914267632,
+      "workflow_run_id": 47475268418,
+      "artifact_sha256": "551b494505c40946a4b9c80771298b941f7f5391389b31abd1e02d5c0d526df1",
+      "artifact_bytes": 183699416,
+      "package_name": "ASCIIomium-0.1.0-windows-x64-dev-935d90461b8c.zip",
+      "package_sha256": "cf70f3a91e8f2c7fbdade6c0eb584f8fa0aee08c748e29901e36696c406f97d6",
+      "package_bytes": 183614762,
+      "manifest_sha256": "acbd04317e0cda2696b1d72054a793edb07dbf0fc240135d175bd00db4dcff6a",
+      "provenance_sha256": "7d6a25a918d34d1e6930d87911cfecec1f9102fd182d0f9b924524ffb9dea8df",
+      "verifier_sha256": "1c0bb713d28cf76c35d45932ed2800810416516d4c8f131e24b2918b39fabd36",
+      "signed": false,
+      "sandbox_enabled": false,
+      "qualification": "Unmodified donor with successful Windows extraction evidence; PocketPlasma integration and physical terminal/device acceptance are separate."
+    },
+    "donor_files_including_locked_manifest": 256,
+    "donor_payload_files_declared_by_manifest": 255,
+    "donor_bytes_including_manifest": 435309480,
+    "all_donor_payloads_and_provenance_verified": true,
+    "donor_scope": "Exact custody of the unchanged pinned unsigned build with its existing disabled-sandbox posture; no independent donor rebuild or new signing/security qualification."
+  },
+  "generated_guidance": {
+    "both_actual_start_here_files_inspected": true,
+    "content": [
+      "whole evaluator extraction, alternate HTTP port and explicit matching bridge port",
+      "ordinary browser, optional native and Stage entry",
+      "native Ctrl+Alt+Q; Ctrl+C forwarded to the page",
+      "explicit --downloads, unique download directory/download.bin, completion confirmation and suitable renamed extension",
+      "pinned native file-picker cancellation and ordinary-browser imports",
+      "Draft/HOLD and physical acceptance limits"
+    ],
+    "source_policy_scope": "Native download and picker policy is supported by pinned source review; no new live native export/picker acceptance test."
+  },
+  "windows_batch_entry": {
+    "schema": "pocketplasma-windows-entry-v1",
+    "passed": true,
+    "browser_launched": false,
+    "cef_launched": false,
+    "physical_device_tested": false,
+    "scope": "Actual Windows batch entry, bundled Python and loopback HTTP only",
+    "source": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+    "entrypoint": "000PLAY.bat",
+    "launch_cmd_identical": true,
+    "entrypoint_sha256": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+    "package_path_contains_spaces": true,
+    "port": 56872,
+    "working_directory_outside_package": true,
+    "health": {
+      "application": "PocketPlasma",
+      "source": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+      "local_assets": true
+    },
+    "studio_html_served": true,
+    "startup_seconds": 0.5925352000000146,
+    "cleanup": {
+      "taskkill_scoped_to_launched_pid": true,
+      "taskkill_returncode": 0,
+      "early_exit_code": null,
+      "loopback_server_stopped": true
+    },
+    "output_tail": "PocketPlasma: http://127.0.0.1:56872/web/\r\nKeep this window open. Press Ctrl+C to stop.\r\n"
+  },
+  "host_bridge": {
+    "scope": "POSIX pseudo-terminal and actual localhost WebSocket; no hardware",
+    "source": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+    "pyserial": "3.5",
+    "websockets": "15.0.1",
+    "checks": [
+      "real serial typed telemetry, fragmentation recovery, sequence wrap",
+      "byte-exact CRC LED packets over real pyserial",
+      "exclusive device ownership",
+      "exact loopback Origin restriction and alternate web port",
+      "invalid binary input closes with policy status",
+      "clean disconnect and new client re-acquisition",
+      "unavailable CDC port reports an actionable close and releases ownership"
+    ],
+    "result": "PASS"
+  },
+  "browser": {
+    "runtime": "136.0.7103.25",
+    "source": {
+      "available": true,
+      "integrationDirty": false,
+      "integrationSha": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+      "integrationTree": "474b61f78f57bd220dae4cc07cc40b5340962877",
+      "kind": "staging manifest",
+      "license": "AGPL-3.0",
+      "localAssets": true,
+      "upstreamRepository": "techrote/PlasmaTerm",
+      "upstreamSha": "dfad2ddbdaa62438194a771ad4086ed1c2cfbff0"
+    },
+    "offline": true,
+    "compositions_observed": 12,
+    "studio": {
+      "mapper_initial_state_recorded": true,
+      "png_height": 104,
+      "png_width": 236,
+      "preset_file_roundtrip": true,
+      "preset_id": "preset-mxeb7hs1-0",
+      "preset_name": "Qualification preset",
+      "recorded_ms": 1880.8000000000175,
+      "recorded_samples": 50,
+      "recording_file_roundtrip": true,
+      "replay_loop_seek_rate": true,
+      "stage_recovery": true
+    },
+    "named_load_import_ownership": {
+      "driver": "Deferred File.text; real named Load UI, controller and localStorage.",
+      "loaded_status_preserved": true,
+      "newer_named_setup_and_persisted_state_preserved": true
+    },
+    "keybed_pointer_focus": {
+      "frequency_after": 0.39,
+      "frequency_before": 0.32,
+      "key_active_style_released": true,
+      "nested_key_label_target": true,
+      "studio_to_keybed_pointer_focus": true,
+      "worker_release_acknowledgement": "up:81"
+    },
+    "keybed_driver": "Actual Chromium mouse press on a hit-tested nested key label while Studio input owns focus; actual Pyodide worker frequency and release metrics.",
+    "preset_storage_conflict": {
+      "current_then_deleted_and_loaded_local_presets_exported": true,
+      "driver": "Primary real Studio UI; secondary same-origin actual PresetLibrary/localStorage document without a renderer.",
+      "independent_setup_and_matrix_saves_preserve_warning": true,
+      "replace_delete_undo_save_preserve_external_library": true,
+      "scope": "Sequential stale-snapshot detection, not simultaneous-write atomicity.",
+      "session_entries": 24,
+      "stored_entries": 24,
+      "stored_library_sha256": "e8785bea20967aa192ba45d68abb117cb375818a5321d1672cf813362abb25fb"
+    },
+    "replay_import_ownership": {
+      "driver": "Synthetic delayed File.text and blur/focus events; real controller, replay and export.",
+      "inactive_import_waits_for_play": true,
+      "maximum_pending_import_frames": 18000,
+      "new_recording_preserved_and_exported": 6,
+      "source_change_cancelled": true
+    },
+    "renderer": {
+      "passed": true,
+      "capture": {
+        "width": 70,
+        "height": 32,
+        "bytes": 6720,
+        "valid": 2240
+      },
+      "resize_capture": {
+        "immediateUnavailable": true,
+        "frame": {
+          "width": 42,
+          "height": 32,
+          "valid": 1344,
+          "bytes": 4032
+        }
+      },
+      "visibility_pause": {
+        "driver": "synthetic Document.visibilityState/hidden and visibilitychange",
+        "paused": {
+          "visible": false,
+          "resizePaused": false,
+          "paused": true,
+          "producedFramesAtChange": 618
+        },
+        "resumed": {
+          "visible": true,
+          "resizePaused": false,
+          "paused": false,
+          "producedFramesAtChange": 618
+        },
+        "hiddenDurationMs": 751.7000000000116,
+        "motionRejected": true,
+        "immediateUnavailable": true,
+        "hiddenCaptureUnavailable": true,
+        "hiddenSampleUnavailable": true,
+        "frame": {
+          "width": 70,
+          "height": 32,
+          "valid": 2240,
+          "bytes": 6720
+        }
+      },
+      "live_sample_misses": 0,
+      "worker_expiry_verified": true,
+      "stopped_renderer_sample_expired": true,
+      "scope": "Chromium/Pyodide/xterm only; no CEF, serial device or hardware test."
+    },
+    "stage_entry": {
+      "browser_fullscreen_used": false,
+      "explicit_url": true,
+      "held_escape_exits_once": true,
+      "keyboard_focus_returns": true,
+      "outside_stage_donor_escape_preserved": true,
+      "stage_escape_preserves_workspace_and_lut_selection": true,
+      "visible_exit": true
+    },
+    "matrix_preview": {
+      "expiry_preserves_current_focus": true,
+      "five_second_expiry": true,
+      "logical_pixel": [
+        0
+      ],
+      "rotated_wire_pixel": [
+        7
+      ],
+      "source_change_cancels": true,
+      "start_stop_keyboard_focus": true
+    },
+    "mobile_donor_controls": {
+      "compact_viewports": [
+        {
+          "bodyHeight": 193.390625,
+          "focusedControlVisible": true,
+          "height": 568,
+          "horizontalOverflow": false,
+          "width": 320
+        },
+        {
+          "bodyHeight": 79.390625,
+          "focusedControlVisible": true,
+          "height": 256,
+          "horizontalOverflow": false,
+          "width": 320
+        },
+        {
+          "bodyHeight": 69,
+          "focusedControlVisible": true,
+          "height": 240,
+          "horizontalOverflow": false,
+          "width": 320
+        },
+        {
+          "bodyHeight": 109,
+          "focusedControlVisible": true,
+          "height": 280,
+          "horizontalOverflow": false,
+          "width": 640
+        }
+      ],
+      "field": {
+        "bottom": 363.796875,
+        "height": 355.796875,
+        "left": 8,
+        "right": 382,
+        "top": 8,
+        "width": 374,
+        "x": 8,
+        "y": 8
+      },
+      "keyboard_panel_focus": [
+        "controls-window",
+        "energy-panel",
+        "lut-window"
+      ],
+      "palette_keyboard_focus": true,
+      "studio": {
+        "bottom": 836,
+        "height": 464.1875,
+        "left": 8,
+        "right": 382,
+        "top": 371.8125,
+        "width": 374,
+        "x": 8,
+        "y": 371.8125
+      },
+      "toolbar": {
+        "scrollWidth": 414,
+        "width": 372
+      },
+      "viewport": {
+        "height": 844,
+        "width": 390
+      }
+    },
+    "startup_failures": {
+      "python_loader_rejected": {
+        "diagnostics_exported": true,
+        "expected_import_errors": [],
+        "page_reloaded": false,
+        "preset_saved": true,
+        "recorded_samples": 4,
+        "renderer_status": {
+          "error": "Synthetic Python startup failure",
+          "state": "failed"
+        }
+      },
+      "terminal_asset_404": {
+        "diagnostics_exported": true,
+        "expected_import_errors": [
+          "Failed to fetch dynamically imported module: http://127.0.0.1:40723/web/assets/xterm/xterm.mjs"
+        ],
+        "page_reloaded": false,
+        "preset_saved": true,
+        "recorded_samples": 4,
+        "renderer_status": {
+          "error": "PlasmaTerm could not load its terminal: Failed to fetch dynamically imported module: http://127.0.0.1:40723/web/assets/xterm/xterm.mjs",
+          "state": "failed"
+        }
+      }
+    },
+    "real_websocket_pty_native_c_checks": [
+      "actual browser telemetry changes the genuine renderer and sampled LED packets reach native C parser",
+      "missing sensor data neutralizes motion, finalizes recording and inhibits outgoing LED packets",
+      "device reboot Hello resynchronizes a restarted sequence and accepts fresh motion",
+      "explicit Simulator disconnect releases device source without retained tilt or queued output"
+    ],
+    "page_errors": [],
+    "page_crashes": [],
+    "unexpected_browser_disconnects": [],
+    "external_requests": [],
+    "driver_limits": "File.text delays/rejections, document lifecycle and CDC objects are explicitly synthetic where identified. Real browser/Pyodide/xterm/worker execution and actual loopback PTY/C paths remain distinct; no physical USB or CEF permission claim."
+  },
+  "native_cef": {
+    "success": true,
+    "package_unchanged": true,
+    "source": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+    "asciiomium_source": "935d90461b8c9a2f2edc04391d54a0656690f593",
+    "cases": [
+      {
+        "case": "256-10fps-80x30",
+        "cef_runtime": "151.3.17",
+        "chromium_runtime": "151.0.7922.138",
+        "rendered_frames": 137,
+        "duration_seconds": 18.001219,
+        "application_captures": 9,
+        "motion_seen": true,
+        "composition_seen": true,
+        "recenter_seen": true,
+        "stage_visible": false,
+        "terminal_output": false,
+        "terminal_acquisition_attempted": false,
+        "closed_cleanly": true,
+        "private_supervisor": {
+          "worker_exit": 0,
+          "process_tree_reaped": true,
+          "forced_descendants": false,
+          "profile_removed": true
+        },
+        "evidence_sha256": {
+          "256-10fps-80x30.json": "cc33832de480bf124af56d64d6b473a093fcb6fc6a0fd9bcfbd31e8b5f2f70f5",
+          "256-10fps-80x30.svg": "ad2eb51b13331ed3d3e24662884cbc3b08ddd4ff8dfc3daf0ed21f07af1c6f10",
+          "256-10fps-80x30.vt": "9fcc035a09c268cd7bac99df7655b7c6594f41fe07ebf9b2b9057251b6e75f6e"
+        }
+      },
+      {
+        "case": "1024-15fps-120x40-stage",
+        "cef_runtime": "151.3.17",
+        "chromium_runtime": "151.0.7922.138",
+        "rendered_frames": 181,
+        "duration_seconds": 18.000023,
+        "application_captures": 7,
+        "motion_seen": true,
+        "composition_seen": true,
+        "recenter_seen": true,
+        "stage_visible": true,
+        "terminal_output": false,
+        "terminal_acquisition_attempted": false,
+        "closed_cleanly": true,
+        "private_supervisor": {
+          "worker_exit": 0,
+          "process_tree_reaped": true,
+          "forced_descendants": false,
+          "profile_removed": true
+        },
+        "evidence_sha256": {
+          "1024-15fps-120x40-stage.json": "6914405d6520abec91c3440a9e77cc8a0093453fa4a455dfb25f0acc8087797c",
+          "1024-15fps-120x40-stage.svg": "c5aaebb29afbda6d7ffb8236b851124b003543b61c0904d08b9c87ab22caf39a",
+          "1024-15fps-120x40-stage.vt": "525d045f2a8d5af011a5a995c67a3af4465cecaac316bbb23e503b8faf5222ef"
+        }
+      },
+      {
+        "case": "true-20fps-160x50",
+        "cef_runtime": "151.3.17",
+        "chromium_runtime": "151.0.7922.138",
+        "rendered_frames": 209,
+        "duration_seconds": 18.020799,
+        "application_captures": 10,
+        "motion_seen": true,
+        "composition_seen": true,
+        "recenter_seen": true,
+        "stage_visible": false,
+        "terminal_output": false,
+        "terminal_acquisition_attempted": false,
+        "closed_cleanly": true,
+        "private_supervisor": {
+          "worker_exit": 0,
+          "process_tree_reaped": true,
+          "forced_descendants": false,
+          "profile_removed": true
+        },
+        "evidence_sha256": {
+          "true-20fps-160x50.json": "11886197ce452474d1924fca9fbfa7e9fb4bcd89049d4ea0d9f3033fa2c349cd",
+          "true-20fps-160x50.svg": "5128cfc4fe21aeb69d360f635cd84972ee1f296b6e099a65c9497fb12853de28",
+          "true-20fps-160x50.vt": "4d7d93621c28604ada4a90b2013afa4249b1328c91b45785d67ac431560433a3"
+        }
+      }
+    ],
+    "all_nine_evidence_file_hashes_verified": true,
+    "scope": "Actual Windows CEF/Pyodide/xterm app in a same-origin full-viewport observer iframe; serialized VT files with --no-terminal. Short rendering checks, not a physical terminal or sustained throughput benchmark.",
+    "physical_terminal_tested": false,
+    "physical_device_tested": false,
+    "cef_device_picker_tested": false
+  },
+  "evidence_file_inventory": {
+    "PocketPlasma-ASCIIomium-native-evidence": {
+      "artifact_id": 16141960467,
+      "files": [
+        {
+          "name": "1024-15fps-120x40-stage.json",
+          "bytes": 8435,
+          "sha256": "6914405d6520abec91c3440a9e77cc8a0093453fa4a455dfb25f0acc8087797c"
+        },
+        {
+          "name": "1024-15fps-120x40-stage.svg",
+          "bytes": 635927,
+          "sha256": "c5aaebb29afbda6d7ffb8236b851124b003543b61c0904d08b9c87ab22caf39a"
+        },
+        {
+          "name": "1024-15fps-120x40-stage.vt",
+          "bytes": 119976,
+          "sha256": "525d045f2a8d5af011a5a995c67a3af4465cecaac316bbb23e503b8faf5222ef"
+        },
+        {
+          "name": "256-10fps-80x30.json",
+          "bytes": 8417,
+          "sha256": "cc33832de480bf124af56d64d6b473a093fcb6fc6a0fd9bcfbd31e8b5f2f70f5"
+        },
+        {
+          "name": "256-10fps-80x30.svg",
+          "bytes": 312266,
+          "sha256": "ad2eb51b13331ed3d3e24662884cbc3b08ddd4ff8dfc3daf0ed21f07af1c6f10"
+        },
+        {
+          "name": "256-10fps-80x30.vt",
+          "bytes": 33273,
+          "sha256": "9fcc035a09c268cd7bac99df7655b7c6594f41fe07ebf9b2b9057251b6e75f6e"
+        },
+        {
+          "name": "RESULT.json",
+          "bytes": 57992,
+          "sha256": "5b7c42020914a39b29dd97ef3016b0b281a32793680051d97e7f6cb272477fb7"
+        },
+        {
+          "name": "true-20fps-160x50.json",
+          "bytes": 8447,
+          "sha256": "11886197ce452474d1924fca9fbfa7e9fb4bcd89049d4ea0d9f3033fa2c349cd"
+        },
+        {
+          "name": "true-20fps-160x50.svg",
+          "bytes": 1059769,
+          "sha256": "5128cfc4fe21aeb69d360f635cd84972ee1f296b6e099a65c9497fb12853de28"
+        },
+        {
+          "name": "true-20fps-160x50.vt",
+          "bytes": 232984,
+          "sha256": "4d7d93621c28604ada4a90b2013afa4249b1328c91b45785d67ac431560433a3"
+        }
+      ]
+    },
+    "PocketPlasma-Windows-entry-evidence": {
+      "artifact_id": 16141461297,
+      "files": [
+        {
+          "name": "windows-entry-result.json",
+          "bytes": 1058,
+          "sha256": "dde7ee9b2e4eff000defe3d933257830b4fad9b8c5dc9d155ea65108d557587b"
+        }
+      ]
+    },
+    "PocketPlasma-bridge-evidence": {
+      "artifact_id": 16141411431,
+      "files": [
+        {
+          "name": "bridge-result.json",
+          "bytes": 636,
+          "sha256": "9f67fbe42b89f19e6bddc9956c0b6428fd5cc1853913a3eaa5591ed20aa2e7c6"
+        }
+      ]
+    },
+    "PocketPlasma-browser-evidence": {
+      "artifact_id": 16139869993,
+      "files": [
+        {
+          "name": "browser-bridge-result.json",
+          "bytes": 3777,
+          "sha256": "66cbe0318908c20b9e59dd8972c82f083cedc30a386293fe5928a5879d23db16"
+        },
+        {
+          "name": "browser-mobile-compact.png",
+          "bytes": 28629,
+          "sha256": "d2d4b5cb7f41af796d8e83c5cc764b1c96ef52f77ea35ba28706d9364047f952"
+        },
+        {
+          "name": "browser-interaction-result.json",
+          "bytes": 9484,
+          "sha256": "faa9f6f6c3072d3c11d99d422c856f080e7dca9c610ecfc6171e5832d675c917"
+        },
+        {
+          "name": "browser-mobile-python_loader_rejected.png",
+          "bytes": 142597,
+          "sha256": "717d03dfe4bae7915ada08149a9da894c4368df696372386ec3c69637c5aebbb"
+        },
+        {
+          "name": "browser-mobile-terminal_asset_404.png",
+          "bytes": 199810,
+          "sha256": "26175aac89fa6612680db45076d0eb9963aaa058b553a7dcfa79519bd15b4acd"
+        },
+        {
+          "name": "browser-mobile.png",
+          "bytes": 54236,
+          "sha256": "590d60015bbfb917ff0e980c37689a0e4911d85e743edcfc9afc7121226b629a"
+        },
+        {
+          "name": "browser-renderer-result.json",
+          "bytes": 3139,
+          "sha256": "0c741c2a517665ca7fd710e3a9110b5acbd7fdc19959a47129470d8ffaeabcda"
+        },
+        {
+          "name": "browser-result.json",
+          "bytes": 4430,
+          "sha256": "a98285dd76e5b35b9ca0756d3737fc192324e156eac4f5ac7a2441680bda0d95"
+        },
+        {
+          "name": "browser.png",
+          "bytes": 143076,
+          "sha256": "8a94249fcbd5caf934a27fb24a971b8f0982407e26b40c9dc00938d39b55158e"
+        }
+      ]
+    }
+  },
+  "previous_bridge_campaign": {
+    "audit": "bridge-reconnect-d10d508.json",
+    "source": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+    "source_tree": "d2bd80247ebb9a6b41953b72c9bbd7a7bc90a634",
+    "status": "PASS",
+    "elapsed_seconds": 900.2331758660002,
+    "cycles": 898,
+    "identical_current_component_and_fixture_sha256": {
+      "tools/serial_bridge.py": "7692b08f429d939e117f7c1853e8e9efef89022a757b4087bef7f110c2f14370",
+      "tests/bridge_loopback.py": "d23a5002141c61564fec2ee8b7d3778a8fee5e89d458831c8a7afbe785fd39ef",
+      "tests/bridge_reconnect_soak.py": "c16d345496e221979dac54a79c69fb94e93844ca1eb58067b2a4e7a81b6a5c2a"
+    },
+    "scope": "The current bridge and both fixtures match the tested bytes. The 900-second campaign retains its actual d10d508 source and execution; this artifact audit adds no new endurance run."
+  },
+  "firmware": {
+    "job_result": "SKIPPED",
+    "actual_change_gate_baseline": "42c9397e3440fac428b09e429178f4d9e8b77f08",
+    "new_artifact_published": false,
+    "identical_input_objects_since_last_audited_build": {
+      "firmware": "11f5193748483924ad42d861463fb5cc0ce682c7",
+      "tools/firmware_notices.py": "f44623e8422376bf8caa38afe95c16b61cae5fbc",
+      ".github/workflows/pocket-qualification.yml": "97ee1650846ee5d42bd2eabd1060be5f93721fe8"
+    },
+    "last_audited_source": "6c424f306d777c68e419e4a53e9f08b5b73efe14",
+    "last_audited_run": "https://github.com/techrote/PocketPlasma/actions/runs/47982727164",
+    "last_audited_artifact_id": 16133731938,
+    "last_audited_artifact_sha256": "957a67847379e58d13872a90e4a867f7dce3d937f44ea4baa0f69c93ce8a43a2",
+    "audit": "delivery-6c424f3.json",
+    "flashed": false,
+    "scope": "Firmware tree, notice collector and qualification workflow are unchanged. The prior artifact retains its actual source, dependency lock, console configuration and original notice inventory."
+  },
+  "audit_resource_observation": {
+    "elapsed_seconds": 2.850256007997814,
+    "max_rss_kib": 18088,
+    "scope": "Independent streamed complete-package audit process, not application memory.",
+    "full_payload_extraction": false,
+    "free_bytes_after_audit": 823390208
+  },
+  "limits": [
+    "Every result above applies to the exact source, toolchain and case that executed it. Later documentation/evidence commits do not relabel these evaluator ZIPs.",
+    "Package file counts distinguish manifested payloads from the additional MANIFEST.json entry. Outer GitHub ZIP digests are separate from inner evaluator checksums.",
+    "The launcher startup failures are injected ownership regressions; actual Windows batch entry and actual CEF rendering are separate tests, not physical Windows thread-exhaustion injection.",
+    "No completed multi-hour browser or leak-free claim is added. Preserved sustained-browser failures and interruptions retain their own source and elapsed times.",
+    "No board flashing, physical USB/COM, CEF chooser, interactive Windows Terminal, sensor accuracy, electrical or thermal acceptance occurred in this audit."
+  ]
+}
