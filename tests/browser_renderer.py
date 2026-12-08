@@ -10,10 +10,13 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 
-def run(url, offline=False):
+def run(url, offline=False, chromium_channel='headless-shell'):
     origin = '{0.scheme}://{0.netloc}/'.format(urlsplit(url))
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True)
+        launch = {'headless': True}
+        if chromium_channel == 'chromium':
+            launch['channel'] = 'chromium'
+        browser = playwright.chromium.launch(**launch)
         context = browser.new_context(viewport={'width': 1440, 'height': 960}, service_workers='block')
         external, errors = [], []
         if offline:
@@ -59,6 +62,37 @@ def run(url, offline=False):
         }""")
         assert capture and capture['bytes'] == capture['width'] * capture['height'] * 3
         assert capture['valid'] == capture['width'] * capture['height']
+        resize_capture = page.evaluate("""async () => {
+            const bridge=window.__pocketPlasmaBridge, viewport=document.getElementById('terminal');
+            const panel=document.getElementById('plasma-window'), style=panel.style;
+            const previous=style.getPropertyValue('width'), priority=style.getPropertyPriority('width');
+            const oldColumns=viewport.dataset.columns;
+            const pending=new Promise((resolve,reject)=>{
+                const timer=setTimeout(()=>{observer.disconnect();reject(Error('resize capture observation timed out'));},5000);
+                const observer=new MutationObserver(async()=>{
+                    if(viewport.dataset.columns===oldColumns)return;
+                    observer.disconnect();clearTimeout(timer);
+                    const immediate=bridge.capture();
+                    const frame=await bridge.captureAsync(2500);
+                    resolve({immediateUnavailable:immediate===null,frame:frame&&{
+                        width:frame.width,height:frame.height,valid:frame.validPixels,bytes:frame.rgb.length}});
+                });
+                observer.observe(viewport,{attributes:true,attributeFilter:['data-columns']});
+            });
+            style.setProperty('width',Math.max(360,panel.getBoundingClientRect().width*.6)+'px','important');
+            bridge.fitWorkspace();
+            try{return await pending;}
+            finally{
+                if(previous)style.setProperty('width',previous,priority);else style.removeProperty('width');
+                bridge.fitWorkspace();
+                await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+            }
+        }""")
+        assert resize_capture['immediateUnavailable'], resize_capture
+        resized = resize_capture['frame']
+        assert resized and resized['valid'] == resized['width'] * resized['height'], resize_capture
+        assert resized['width'] != capture['width'] and resized['bytes'] == resized['valid'] * 3
+        page.wait_for_function('window.__pocketPlasmaBridge.sampleLed() !== null', timeout=10000)
         missed = page.evaluate("""async () => {
             let misses=0;
             for(let index=0;index<100;index++) {
@@ -91,7 +125,8 @@ def run(url, offline=False):
         page.wait_for_function('window.__pocketPlasmaBridge.sampleLed() === null', timeout=5000)
         assert not errors, errors
         assert not external, external
-        result = {'passed': True, 'browser': browser.version, 'offline': offline, 'capture': capture,
+        result = {'passed': True, 'browser': browser.version, 'chromium_channel': chromium_channel,
+                  'offline': offline, 'capture': capture, 'resize_capture': resize_capture,
                   'live_sample_misses': missed, 'diagnostics': diagnostics, 'metrics': metrics,
                   'worker_expiry_verified': True, 'stopped_renderer_sample_expired': True,
                   'scope': 'Chromium/Pyodide/xterm only; no CEF, serial device or hardware test.'}
@@ -106,6 +141,7 @@ if __name__ == '__main__':
     cli.add_argument('--site', type=Path, help='Serve this staged site through a temporary loopback server')
     cli.add_argument('--output', type=Path, help='Write the structured result, retaining a failure reason on error')
     cli.add_argument('--offline', action='store_true')
+    cli.add_argument('--chromium-channel', choices=('headless-shell', 'chromium'), default='headless-shell')
     args = cli.parse_args()
     server = None
     if args.site:
@@ -122,7 +158,7 @@ if __name__ == '__main__':
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
     try:
-        result = run(args.url, args.offline)
+        result = run(args.url, args.offline, args.chromium_channel)
         if args.output:
             args.output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
     except Exception as error:
