@@ -1,7 +1,16 @@
 import unittest
+from unittest.mock import patch
 from tools.serial_bridge import crc16,valid_led_frame,FRAME_SIZE
 
 class BridgeTests(unittest.TestCase):
+    def test_listing_ports_does_not_start_or_select_a_bridge_session(self):
+        from tools.serial_bridge import main
+        with patch('tools.serial_bridge.print_available_ports') as listing, \
+                patch('tools.serial_bridge.serve') as server:
+            main(['--list-ports'])
+            listing.assert_called_once_with()
+            server.assert_not_called()
+
     def test_crc_reference(self):
         self.assertEqual(crc16(b'123456789'),0x29b1)
     def test_binary_frame_validation(self):

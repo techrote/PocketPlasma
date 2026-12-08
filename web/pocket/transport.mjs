@@ -260,7 +260,10 @@ export class LocalBridgeTransport extends Transport {
       };
       ws.onclose = event => {
         if (!current()) return;
-        const reason = event.code === 1013 ? 'Local bridge is in use by another client' : 'Local bridge disconnected';
+        const reason = event.code === 1013 ? 'Local bridge is in use by another client'
+          : event.code === 1011 ? 'Local bridge lost the CDC port; check its terminal, then reconnect'
+          : event.code === 1008 ? 'Local bridge rejected an invalid LED packet; reconnect after checking the build'
+          : 'Local bridge disconnected';
         void this.disconnect(reason);
       };
     });

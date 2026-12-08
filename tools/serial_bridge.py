@@ -11,6 +11,7 @@ import asyncio
 import contextlib
 import json
 import math
+import sys
 
 FRAME_SIZE = 202
 MAX_LINE_BYTES = 512
@@ -258,6 +259,7 @@ async def serve(device_port, web_port=8000):
     try:
         import serial
         from websockets.asyncio.server import serve as websocket_server
+        from websockets.exceptions import ConnectionClosed
     except ImportError as error:
         raise RuntimeError('Install pyserial and websockets as listed in docs/QUICKSTART.md') from error
     origins = web_origins(web_port)
@@ -270,8 +272,14 @@ async def serve(device_port, web_port=8000):
         async with occupied:
             # Finite timeouts are part of the shutdown contract, not optional
             # performance tuning. Never close a port under a detached I/O task.
-            with serial.Serial(device_port, baudrate=115200, timeout=.05, write_timeout=.3) as port:
-                await session(ws, port)
+            try:
+                with serial.Serial(device_port, baudrate=115200, timeout=.05, write_timeout=.3) as port:
+                    await session(ws, port)
+            except ConnectionClosed:
+                pass  # A browser leaving is an ordinary session boundary.
+            except OSError as error:
+                print(f'PocketPlasma CDC unavailable: {error}', file=sys.stderr, flush=True)
+                await ws.close(code=1011, reason='CDC port unavailable; check the port and close other serial applications')
 
     async with websocket_server(handle, '127.0.0.1', 8765, origins=origins,
                                 max_size=FRAME_SIZE, max_queue=2, write_limit=2048,
@@ -281,18 +289,46 @@ async def serve(device_port, web_port=8000):
         await asyncio.Future()
 
 
-if __name__ == '__main__':
+def print_available_ports():
+    """List OS port descriptions on request, without opening or choosing one."""
+    try:
+        from serial.tools.list_ports import comports
+    except ImportError as error:
+        raise RuntimeError('Install pyserial as listed in docs/QUICKSTART.md') from error
+    ports = sorted(comports(), key=lambda port: port.device)
+    if not ports:
+        print('No serial ports reported by the operating system.')
+        return
+    # USB descriptors are external text, not terminal control sequences.
+    def clean(value):
+        return ''.join(char if char.isprintable() else ' ' for char in str(value))[:160]
+    for port in ports:
+        identity = f'{port.vid:04X}:{port.pid:04X}' if port.vid is not None and port.pid is not None else 'no USB ID'
+        print(f'{clean(port.device)}  {identity}  {clean(port.description)}')
+    print('No device was opened. Use --port with the intended PocketPlasma CDC port.')
+
+
+def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('--port', required=True, help='Explicit CDC port, e.g. COM5 or /dev/ttyACM0')
+    operation = cli.add_mutually_exclusive_group(required=True)
+    operation.add_argument('--port', help='Explicit CDC port, e.g. COM5 or /dev/ttyACM0')
+    operation.add_argument('--list-ports', action='store_true', help='List OS port descriptions without opening a device')
     cli.add_argument('--web-port', type=int, default=8000, help='Port used by tools/launch.py (default 8000)')
-    opts = cli.parse_args()
+    opts = cli.parse_args(argv)
     try:
         web_origins(opts.web_port)
     except ValueError as error:
         cli.error(str(error))
     try:
-        asyncio.run(serve(opts.port, opts.web_port))
+        if opts.list_ports:
+            print_available_ports()
+        else:
+            asyncio.run(serve(opts.port, opts.web_port))
     except KeyboardInterrupt:
         pass
     except (OSError, RuntimeError) as error:
         cli.exit(1, f'PocketPlasma bridge: {error}\n')
+
+
+if __name__ == '__main__':
+    main()

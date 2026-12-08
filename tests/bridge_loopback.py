@@ -14,6 +14,7 @@ from pathlib import Path
 import select
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,7 +57,12 @@ async def run():
     master, keeper = pty.openpty()
     tty.setraw(keeper, termios.TCSANOW)
     port = os.ttyname(keeper)
-    service = asyncio.create_task(serve(port, web_port=8123))
+    # An owned symlink also lets the test simulate a missing selected device
+    # without ever attempting to open an unrelated serial port.
+    aliases = tempfile.TemporaryDirectory(prefix='pocket-bridge-')
+    selected = Path(aliases.name) / 'selected-device'
+    selected.symlink_to(port)
+    service = asyncio.create_task(serve(str(selected), web_port=8123))
     checks = []
     try:
         # The test process owns the server and browser-side sockets in the same
@@ -125,6 +131,20 @@ async def run():
                     if error.rcvd.code != 1013 or attempt == 99: raise
             await asyncio.sleep(.01)
         checks.append('clean disconnect and new client re-acquisition')
+        selected.unlink()
+        for cycle in range(2):
+            for attempt in range(100):
+                async with connect('ws://127.0.0.1:8765', origin='http://localhost:8123') as missing:
+                    try:
+                        await asyncio.wait_for(missing.recv(), 2)
+                        raise AssertionError('unavailable CDC port did not close the browser session')
+                    except ConnectionClosed as error:
+                        if error.rcvd.code == 1011:
+                            assert 'CDC port unavailable' in error.rcvd.reason
+                            break
+                        if error.rcvd.code != 1013 or attempt == 99: raise
+                await asyncio.sleep(.01)
+        checks.append('unavailable CDC port reports an actionable close and releases ownership')
         return {
             'scope': 'POSIX pseudo-terminal and actual localhost WebSocket; no hardware',
             'source': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
@@ -139,6 +159,7 @@ async def run():
             await service
         os.close(master)
         os.close(keeper)
+        aliases.cleanup()
 
 
 def main():

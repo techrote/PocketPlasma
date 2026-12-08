@@ -20,7 +20,7 @@ Do not delete another application's files or stop an unrelated process to make t
 
 ## Launch from source
 
-Use Python 3.10 or newer and a modern browser. Acquire the pinned runtime assets once while online, then stage and launch:
+Use Python 3.11 or newer and a modern browser. Acquire the pinned runtime assets once while online, then stage and launch:
 
 ```powershell
 python tools/local_assets.py --output build/assets
@@ -65,7 +65,11 @@ python -m pip install "pyserial>=3.5,<4" "websockets>=14,<17"
 python tools/serial_bridge.py --port COM5
 ```
 
-Replace `COM5` with the actual intended device port; no port is inferred. Then click **Local bridge**. With a non-default web-server port, use the matching origin port:
+Replace `COM5` with the actual intended device port; no port is inferred. Then click **Local bridge**.
+
+If you need to inspect the operating system's port names first, run `python tools/serial_bridge.py --list-ports`. This reports descriptions and available USB IDs without opening or selecting a device. A description alone does not establish that the PocketPlasma firmware is installed.
+
+With a non-default web-server port, use the matching origin port:
 
 ```powershell
 python tools/launch.py --port 8001
