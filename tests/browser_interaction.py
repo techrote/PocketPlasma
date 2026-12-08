@@ -339,7 +339,10 @@ def mobile_donor_cases(page, screenshot=None):
     page.locator('#bg-input').press('Enter')
     assert page.locator('#bg-input').input_value().upper() == '040A10'
 
-    # Each donor panel must have an operable escape/minimise control when opened.
+    # Opening a donor panel must transfer focus into it; minimizing must return
+    # focus to a visible toolbar control. Exercise both pointer and keyboard
+    # activation, including Tab into the panel's own controls.
+    keyboard_panels = []
     for restore, dock, panel in [
         ('#restore-controls', '#dock-controls', '#controls-window'),
         ('#restore-energy', '#dock-energy', '#energy-panel'),
@@ -349,19 +352,66 @@ def mobile_donor_cases(page, screenshot=None):
             assert_pointer_reachable(page, dock)
         assert_pointer_reachable(page, restore)
         assert page.locator(panel).is_visible()
+        page.wait_for_function('id => document.activeElement.id === id', arg=dock[1:])
+        page.keyboard.press('Tab')
+        assert page.locator(panel).evaluate('(panel) => panel.contains(document.activeElement)')
+        page.keyboard.press('Shift+Tab')
+        assert page.evaluate('document.activeElement.id') == dock[1:]
+        page.keyboard.press('Enter')
+        page.wait_for_function('id => document.activeElement.id === id', arg=restore[1:])
+        assert page.locator(panel).is_hidden()
+        page.keyboard.press('Enter')
+        page.wait_for_function('id => document.activeElement.id === id', arg=dock[1:])
         assert_pointer_reachable(page, dock)
         assert page.locator(panel).is_hidden()
+        page.wait_for_function('id => document.activeElement.id === id', arg=restore[1:])
+        keyboard_panels.append(panel[1:])
     if page.locator('#pp-collapse').get_attribute('aria-expanded') == 'false':
         page.locator('#pp-collapse').click()
+    page.locator('#pp-palette').focus()
+    page.keyboard.press('Enter')
+    page.wait_for_function('document.activeElement.id === "dock-lut"')
+    page.keyboard.press('Enter')
+    page.wait_for_function('document.activeElement.id === "restore-lut"')
+    page.locator('#pp-collapse').click()
+
+    # Small CSS viewports represent reflow/compact-height constraints. This
+    # does not claim that deviceScaleFactor emulates actual browser zoom.
+    compact = []
+    for width, height in ((320, 568), (320, 256), (320, 240), (640, 280)):
+        page.set_viewport_size({'width': width, 'height': height})
+        page.wait_for_function('''() => {
+          const field = document.querySelector('#plasma-window').getBoundingClientRect();
+          const studio = document.querySelector('#pocket-controller').getBoundingClientRect();
+          return field.bottom + 7 <= studio.top;
+        }''')
+        page.locator('#pp-composition').focus()
+        bounds = page.evaluate('''() => {
+          const body = document.querySelector('#pp-body').getBoundingClientRect();
+          const control = document.querySelector('#pp-composition').getBoundingClientRect();
+          return {width: innerWidth, height: innerHeight, bodyHeight: body.height,
+            horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
+            focusedControlVisible: control.top >= body.top - 1 && control.bottom <= body.bottom + 1
+              && document.elementFromPoint(control.x + control.width / 2, control.y + control.height / 2)?.id === 'pp-composition'};
+        }''')
+        assert not bounds['horizontalOverflow'], bounds
+        assert bounds['bodyHeight'] >= 40 and bounds['focusedControlVisible'], bounds
+        compact.append(bounds)
+        if screenshot and (width, height) == (320, 240):
+            screenshot.parent.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(screenshot.with_name(screenshot.stem + '-compact.png')))
+    page.set_viewport_size({'width': 390, 'height': 844})
     if screenshot:
         screenshot.parent.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(screenshot))
-    return page.evaluate('''() => ({
+    measured = page.evaluate('''() => ({
       viewport: {width: innerWidth, height: innerHeight},
       field: document.querySelector('#plasma-window').getBoundingClientRect().toJSON(),
       studio: document.querySelector('#pocket-controller').getBoundingClientRect().toJSON(),
       toolbar: {width: document.querySelector('.plasma-toolbar').clientWidth, scrollWidth: document.querySelector('.plasma-toolbar').scrollWidth},
     })''')
+    return {**measured, 'keyboard_panel_focus': keyboard_panels, 'palette_keyboard_focus': True,
+            'compact_viewports': compact}
 
 
 def diagnostics_export_case(page):

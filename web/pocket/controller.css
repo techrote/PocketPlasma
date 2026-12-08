@@ -143,6 +143,12 @@ body.pocket-studio-layout #plasma-window:not(.is-maximized) .toolbar-drag-region
   #pocket-controller .pp-header small { display: none; }
   body.pocket-studio-layout #plasma-window:not(.is-maximized) { top: 7px !important; bottom: 7px !important; }
 }
+@media (max-height: 400px) and (max-width: 760px) {
+  #pocket-controller { max-height: 65dvh; }
+  #pocket-controller .pp-header { padding-block: 4px; }
+  #pocket-controller .pp-statusbar { padding-block: 5px; min-height: 0; max-height: 40px; }
+  body.pocket-studio-layout #plasma-window:not(.is-maximized) { height: calc(35dvh - 24px) !important; min-height: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   #pocket-controller *, #pocket-controller *::before { transition: none !important; scroll-behavior: auto !important; }
 }

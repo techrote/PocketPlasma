@@ -481,13 +481,28 @@ $('pp-fit').addEventListener('click', () => {
   fitWorkspace();
   status(fitted ? 'Renderer fitted beside the studio. Donor controls remain available.' : 'Free window layout. Move and resize the PlasmaTerm windows.');
 });
-$('pp-palette').addEventListener('click', () => { document.querySelector('#restore-lut')?.click(); setCollapsed(true); });
-for (const id of ['restore-controls', 'restore-energy', 'restore-lut']) {
-  document.getElementById(id)?.addEventListener('click', () => {
+$('pp-palette').addEventListener('click', () => document.querySelector('#restore-lut')?.click());
+for (const [restoreId, dockId, panelId] of [
+  ['restore-controls', 'dock-controls', 'controls-window'],
+  ['restore-energy', 'dock-energy', 'energy-panel'],
+  ['restore-lut', 'dock-lut', 'lut-window'],
+]) {
+  const restore = document.getElementById(restoreId), dock = document.getElementById(dockId);
+  const panel = document.getElementById(panelId);
+  restore?.addEventListener('click', () => {
     setCollapsed(true);
     // The donor's own listener may run after ours; wait until it has made the
-    // panel visible before fitting it around the collapsed Studio header.
-    requestAnimationFrame(fitWorkspace);
+    // panel visible before fitting it and moving focus out of the hidden
+    // restore button. Tab then reaches that panel's existing controls.
+    requestAnimationFrame(() => {
+      fitWorkspace();
+      if (panel?.getClientRects().length && dock?.getClientRects().length) dock.focus();
+    });
+  });
+  dock?.addEventListener('click', () => {
+    requestAnimationFrame(() => {
+      if (!panel?.getClientRects().length && restore?.getClientRects().length) restore.focus();
+    });
   });
 }
 function setCollapsed(collapsed) {
