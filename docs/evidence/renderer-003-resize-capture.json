@@ -1,0 +1,140 @@
+{
+  "passed": true,
+  "browser": "136.0.7103.25",
+  "chromium_channel": "headless-shell",
+  "offline": true,
+  "capture": {
+    "width": 70,
+    "height": 32,
+    "bytes": 6720,
+    "valid": 2240
+  },
+  "resize_capture": {
+    "immediateUnavailable": true,
+    "frame": {
+      "width": 42,
+      "height": 32,
+      "valid": 1344,
+      "bytes": 4032
+    }
+  },
+  "live_sample_misses": 0,
+  "diagnostics": {
+    "ready": true,
+    "lifecycle": {
+      "state": "ready",
+      "error": null
+    },
+    "fatalError": null,
+    "presentedFrames": 269,
+    "terminalWriteMs": 1,
+    "renderer": {
+      "mode": 0,
+      "target": 0,
+      "blend": 1,
+      "scale": 1,
+      "geometryCells": 2240,
+      "cacheCellLimit": 65536
+    },
+    "expiredMotionCount": 1,
+    "controlErrors": 0,
+    "lastControlError": null,
+    "ledSample": {
+      "source": "live-xterm-background",
+      "ageMs": 57.59999999962747,
+      "frame": 269,
+      "inspectedCells": 1024,
+      "filtered": true,
+      "errors": 0
+    }
+  },
+  "metrics": {
+    "receivedFrames": 274,
+    "presentedFrames": 270,
+    "droppedFrames": 3,
+    "terminalWriteMs": 40.5,
+    "worker": {
+      "producedFps": 59.84440454814139,
+      "averageComputeMs": 3.1583333333798995,
+      "coalescedFrames": 364,
+      "lastRandomSlot": null,
+      "freqY": 0.32,
+      "activeLut": "0",
+      "fps": 60,
+      "resizeCommits": 3,
+      "undoDepth": 0,
+      "keyboardOwned": true,
+      "keyUpdates": 0,
+      "pressedPolls": 0,
+      "lastAction": "",
+      "energyEnabled": false,
+      "energyOutput": 0,
+      "energyPhase": 0,
+      "energyPosition": 0,
+      "energyWave": "sine",
+      "energyTargets": [
+        "speed"
+      ],
+      "energyTargetMask": 4,
+      "keybedLatchMask": 0,
+      "lutSlot": "0",
+      "lutRevision": 2,
+      "pocket": {
+        "mode": 0,
+        "target": 0,
+        "blend": 1,
+        "scale": 1,
+        "geometryCells": 2240,
+        "cacheCellLimit": 65536
+      },
+      "metricsWindowMs": 1002.6000000005588,
+      "metricsWindowFrames": 60,
+      "producedFramesTotal": 620
+    },
+    "lastRandomSlot": null,
+    "dimensions": {
+      "columns": 70,
+      "lines": 32
+    }
+  },
+  "worker_expiry_verified": true,
+  "stopped_renderer_sample_expired": true,
+  "scope": "Chromium/Pyodide/xterm only; no CEF, serial device or hardware test.",
+  "harness_commit": "1d48413",
+  "harness_sha256": "ba36c21efc8d44024f47f008c1daf26b977939d60a77d71d4e9fa28af55838bd",
+  "staged_application_sha256": {
+    "plasma.py": "62110ff39b101a3006f3948882ab42c073204af7097b4e4bb5894533f348c34f",
+    "web/plasma-browser.js": "9950fd257941dee2da47a188f8ce9594be9c9f7c4759da089183d52f67de6d30",
+    "web/plasma-worker.js": "8ce90392ff26440f88bd25349b888730894e9cf3bf02c89ed4bc2d8311f3b430",
+    "web/index.html": "7c41ea8f7a7cf96fa664766221239c9432130db4460510aca9be87180ec58215",
+    "web/pocket/companion.mjs": "161f50559a5653aca8d8575cd208c011bd10101e17d42a11232063b24eee5405",
+    "web/pocket/controller.css": "20c6718cfc112efbbfec18debdfa94c646dd0811c45e0b406ec7c5a77744a220",
+    "web/pocket/controller.mjs": "cb557a73446a9e4c649f444dd388c8bb500508a78a0cc8da11afd4d0143f2865",
+    "web/pocket/diagnostics.mjs": "e2afafe8ca99b94fcb1eee3a015421c1ffadbacc319f62bfc38b6341eb3db9be",
+    "web/pocket/led.mjs": "157dd5179dac9859c6667126810e367508ed8f43b430a2a7f1cc211e8870f49d",
+    "web/pocket/motion.mjs": "58b0bd11ecf373e0736e14ba0b613454c26d87b455b2a10367a36a8c4b31d91a",
+    "web/pocket/protocol.mjs": "cd6bd7600b06b9f3e2d9761046eafc9ce9170d9287b0c17be329fffbacc955a0",
+    "web/pocket/recording.mjs": "0b3244ae959b7062131f4dfb1d4523450830781fdb03448238d63b028be07d7d",
+    "web/pocket/render-contract.mjs": "5b2b5c6b31f58c254fa52135f290b62a681920198d39841a6e5211c51d75b3a2",
+    "web/pocket/studio.mjs": "29ba8a32289e05d345ca56d3fec5c6e45ec6c29467d65322511bd264e1e198b2",
+    "web/pocket/terminal-sampling.mjs": "aa2fc3375922669867a3bc9223f67d7f8eca0b049d6fc91abe348387d37f019a",
+    "web/pocket/transport.mjs": "09563d239cce9f9854369534a209ce2b40fe13afc8d4486142daef8cdc00fdba"
+  },
+  "provenance": {
+    "schema": "pocketplasma-stage-v1",
+    "source": "techrote/PlasmaTerm",
+    "sha": "dfad2ddbdaa62438194a771ad4086ed1c2cfbff0",
+    "license": "AGPL-3.0",
+    "physical_tested": false,
+    "local_assets": true,
+    "integration_sha": "4fedd73b9ff143d2e0b4c87ca8a9ffe273279621",
+    "integration_tree": "ab13cb15b8ca25092df37a97ccd839a43f512313",
+    "integration_dirty": false
+  },
+  "application_source": {
+    "commit": "4fedd73b9ff143d2e0b4c87ca8a9ffe273279621",
+    "tree": "ab13cb15b8ca25092df37a97ccd839a43f512313",
+    "all_recorded_staged_files_match_exact_archive": true
+  },
+  "asset_manifest_sha256": "4a69fed5ccb17e83bf741824e7a6ee202854d2aff8419788b01fb97cefb0bc6a"
+}

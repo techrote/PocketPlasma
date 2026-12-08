@@ -33,6 +33,8 @@ after DOM was selected. Only one addon instance and one context-loss listener
 are retained. `window.__pocketGraphics.status()` reports the requested and
 active renderer, pending state, context-loss/fallback counts and a bounded error
 message. `select('dom')` and `select('webgl')` return the resulting status.
+The workspace is refitted after a completed switch because DOM and WebGL round
+cell widths differently. Explicit Stage grid dimensions remain donor-owned.
 
 Primary source references:
 
@@ -86,6 +88,60 @@ explicit renderer selection differs. The harness rejects an unavailable or
 changed backend instead of silently recording DOM fallback as WebGL. It
 records terminal-write completions, xterm render events, animation-callback
 intervals and CDP counters separately. None is called a compositor paint rate.
+
+## Measured result: retain the DOM default
+
+The nine paired cases in
+[`evidence/graphics-003-swiftshader.json`](evidence/graphics-003-swiftshader.json)
+use identical application source `eb34e02d0b7933eb79e2cf6541ba9f05f4333c00`,
+configuration, font and viewport on both sides. They alternate execution order,
+pause the inactive worker, and use the same 2-second warmup/1.5-second sample
+windows as the earlier browser campaign. The adapter and addon hashes identify
+the exact measured experimental source.
+
+Chromium 136's ordinary headless launch selected ANGLE/SwiftShader software
+WebGL2. The experiment did not add a GPU-enabling launch switch. In this
+environment the addon reduced terminal throughput in every measured pair:
+
+| Grid | Composition | DOM write completions/s | WebGL write completions/s |
+|---|---|---:|---:|
+| 80×30 | Original plasma | 23.18 | 10.46 |
+| 80×30 | Julia orbit | 59.83 | 35.86 |
+| 80×30 | Woven turbulence | 24.40 | 14.09 |
+| 120×40 | Original plasma | 13.62 | 7.97 |
+| 120×40 | Julia orbit | 53.61 | 21.06 |
+| 120×40 | Woven turbulence | 12.94 | 8.22 |
+| 160×50 | Original plasma | 6.91 | 4.33 |
+| 160×50 | Julia orbit | 45.46 | 13.38 |
+| 160×50 | Woven turbulence | 6.60 | 4.38 |
+
+WebGL achieves 0.29–0.66× the DOM completion rate in these short observations.
+Animation-callback intervals also worsen in the denser cases. This is software
+renderer evidence and does not predict hardware GPU performance. It provides
+no basis for enabling this addon in ordinary staging, the production asset lock
+or the packaged application. The optional source remains available for a future
+controlled hardware experiment; no additional native CEF job was added for it.
+
+The initial actual-browser lifecycle regression passed activation, explicit DOM
+restoration, real context-loss fallback, blocked-module fallback, denied-context
+fallback, complete captures and live matrix sampling. Its exact adapter hashes
+are preserved in
+[`evidence/graphics-003-initial-fallback.json`](evidence/graphics-003-initial-fallback.json).
+Screenshot review then found that switching renderers changed the cell width.
+Adding workspace refit exposed a separate production capture bug: the old
+sampler accepted 915 valid cells from a 59×30 buffer while xterm reflowed it.
+That failing observation is preserved in
+[`evidence/graphics-003-resize-reproduction.json`](evidence/graphics-003-resize-reproduction.json).
+
+The production correction rejects every incomplete set of inspected cells and
+requires a new terminal write after resize. The ordinary DOM renderer regression
+now checks the actual geometry-change boundary: synchronous capture is null,
+then asynchronous capture recovers all 1,344 cells of a 42×32 field and restores
+live sampling without misses. Its exact staged application and harness hashes
+are in
+[`evidence/renderer-003-resize-capture.json`](evidence/renderer-003-resize-capture.json).
+The paired performance result predates the workspace refit and capture fix;
+it is not relabelled as a measurement of the later source.
 
 ## Scope and promotion gate
 

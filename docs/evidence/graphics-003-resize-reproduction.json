@@ -1,0 +1,23 @@
+{
+  "passed": false,
+  "error": "{'width': 59, 'height': 30, 'bytes': 5310, 'valid': 915}",
+  "schema": "pocket-graphics-resize-reproduction-v1",
+  "experiment": {
+    "schema": "pocketplasma-graphics-experiment-v1",
+    "production_default": false,
+    "xterm_version": "6.0.0",
+    "webgl_addon_version": "0.19.0",
+    "source": "https://github.com/xtermjs/xterm.js/tree/6.0.0/addons/addon-webgl",
+    "asset_sha256": {
+      "addon-webgl.mjs": "5ac2cbbb8a861ba99176eda0ee91f10c08de32d091e3488edf699ad111131ebb",
+      "LICENSE": "21b975c39532001d431dc3b2c29fbff691d83f370833a66b54698bda290fde0e"
+    },
+    "module_sha256": "6ea979b1bc8c157abf32bae08439965e63ac84d129464f87b333103a4e54b22e",
+    "runtime_hook_sha256": "72acba76afdfbbf15ce8149d08fe5d27100c04d154dd7576f8e373c5b707cf07",
+    "application_source": {
+      "commit": "eb34e02d0b7933eb79e2cf6541ba9f05f4333c00",
+      "tree": "279485780b168cddfac8313510ea704fbc5035b3"
+    }
+  },
+  "scope": "Actual xterm after DOM refit exposed the production half-filled capture acceptance bug; fixed by d26a1d5 and verified separately by renderer-003-resize-capture.json."
+}

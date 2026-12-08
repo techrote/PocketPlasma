@@ -1,0 +1,25 @@
+{
+  "schema": "pocket-browser-investigation-runtime-v1",
+  "url": "https://storage.googleapis.com/chrome-for-testing-public/151.0.7922.34/linux64/chrome-linux64.zip",
+  "archive_bytes": 193282658,
+  "archive_md5": "d0396d5ed8a9977fc1d359c279734fc7",
+  "archive_sha256": "ae8736ac28bc69278551500f219fc749575648263c43ec5990749eff43b9fcf8",
+  "official_object_md5_verified": true,
+  "browser_version_output": "Google Chrome for Testing 151.0.7922.34",
+  "executable_sha256": "0b20b130e7edd9dd51873be867761295fe0cfad490c2b9a64f95bd3cfc08fa71",
+  "playwright_browser_revision": "1234",
+  "matched_playwright": "1.62.0",
+  "executable": "/workspace/scratch/0b5ae919f27a/PocketPlasma-renderer/build/runtime-investigation/playwright-browsers/chromium-1234/chrome-linux64/chrome",
+  "browser_cache": "/workspace/scratch/0b5ae919f27a/PocketPlasma-renderer/build/runtime-investigation/playwright-browsers",
+  "scope": "Isolated test runtime only; no product or production dependency change.",
+  "retained_binary": false,
+  "removal_reason": "Full browser aborts before navigation because this host forbids its process-singleton socket. Reproducible binary/archive removed after evidence capture to preserve workspace space.",
+  "launch": {
+    "success": false,
+    "phase": "before page creation or application navigation",
+    "signal": "SIGABRT",
+    "fatal_site": "chrome/browser/process_singleton_posix.cc:297",
+    "reason": "socket() failed: Operation not permitted (1)",
+    "stderr": "runtime-003-chromium151-full.stderr.log"
+  }
+}
