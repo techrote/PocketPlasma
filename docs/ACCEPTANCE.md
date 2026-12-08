@@ -56,6 +56,19 @@ scope; another published revision is not silently substituted for them.
 
 The tests and run results are cumulative engineering evidence, not a claim that physical acceptance is complete. Keep the feature PR **Draft/HOLD**; no auto-merge or automated flashing.
 
+## Open project milestones
+
+The existing project issues retain their separate operator acceptance work.
+This mapping identifies which software evidence supports each milestone; it
+does not close those issues or turn host results into physical observations.
+
+| Project milestone | Software evidence available here | Remaining operator work |
+|---|---|---|
+| [#1 — Portable visual instrument](https://github.com/techrote/PocketPlasma/issues/1) | Genuine offline PlasmaTerm/Pyodide/xterm, transient controls, complete-cell sampling, Stage/recovery, and actual CEF serialized VT | Interactive Windows Terminal presentation, pointer/keyboard behavior and actual terminal restoration |
+| [#2 — WebSerial and explicit bridge](https://github.com/techrote/PocketPlasma/issues/2) | Bounded protocol/session tests, actual localhost WebSocket/pyserial PTYs, browser-to-C packet path, and persistent reconnect evidence | Explicit device selection in a real browser and CEF, real USB/COM reconnects and native bridge operation with the board |
+| [#3 — Independent matrix firmware](https://github.com/techrote/PocketPlasma/issues/3) | ESP-IDF target compilation, dependency/configuration/notice custody, parser/TX sanitizer tests and independent gravity-filter comparisons | Authorized installation/recovery, enumeration, axes/signs, pixel order, current/temperature and measured watchdog behavior; touch remains unimplemented |
+| [#4 — Visual quality and portable delivery](https://github.com/techrote/PocketPlasma/issues/4) | Source-exact offline Windows packages, unchanged native donor, three captured native cases, descriptive paired browser measurements and preserved failed sustained trials | Real terminal visual/readability comparison across the requested combinations and measured end-to-end input/device latency; no completed multi-hour pass |
+
 ## Repeatable software checks
 
 The [README](../README.md) has host commands. Additional optional integration fixtures are:
