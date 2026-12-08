@@ -76,10 +76,11 @@ The independent firmware is a candidate for the Waveshare ESP32-S3-Matrix. Read 
 
 **Local bridge:** Firefox and runtimes without a usable WebSerial chooser can use the explicit local bridge. In a portable CI evaluator, open a separate PowerShell terminal in the extracted folder and run `.\Bridge.cmd --port COM5`; `.\Bridge.cmd --list-ports` lists OS port descriptions without opening a device. No system Python, pip or runtime download is needed.
 
-From source, install the two bridge dependencies and run:
+From source, install the two versions used by the qualification workflow and
+portable package, then run:
 
 ```powershell
-python -m pip install "pyserial>=3.5,<4" "websockets>=14,<17"
+python -m pip install "pyserial==3.5" "websockets==15.0.1"
 python tools/serial_bridge.py --port COM5
 ```
 
