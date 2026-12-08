@@ -6,7 +6,7 @@ import {MatrixCompanion} from './companion.mjs';
 import {MeasurementWindow, workerMeasurement, rendererStatus, measuredNumber, parseProvenance} from './diagnostics.mjs';
 import {
   COMPOSITIONS, availableStorage, loadPreset, savePreset, validatePreset, PresetLibrary,
-  presetFile, parsePreset, MAX_PRESET_BYTES, MotionRecording, ReplayTimeline, parseRecording,
+  presetFile, parsePreset, MAX_PRESETS, MAX_PRESET_BYTES, MotionRecording, ReplayTimeline, parseRecording,
   formatDuration, DEMO_PATTERNS, demoMotion, download,
 } from './studio.mjs';
 import {MAX_RECORDING_BYTES} from './recording.mjs';
@@ -114,7 +114,8 @@ root.innerHTML = `
         <label for="pp-preset-name">Preset name<input id="pp-preset-name" type="text" maxlength="64" autocomplete="off" placeholder="Name this setup"></label>
         <div class="pp-row"><button id="pp-save-new">Save new</button><button id="pp-replace-preset" disabled>Replace selected</button></div>
         <label for="pp-saved">Saved on this browser<select id="pp-saved"><option value="">Choose a saved preset</option></select></label>
-        <div class="pp-row"><button id="pp-load-preset" disabled>Load</button><button id="pp-delete-preset" disabled>Delete</button><button id="pp-undo-delete" hidden>Undo delete</button></div>
+        <div class="pp-row"><button id="pp-load-preset" disabled>Load</button><button id="pp-delete-preset" disabled>Delete</button><button id="pp-undo-delete" aria-describedby="pp-deleted-info" hidden>Undo delete</button><button id="pp-export-deleted" aria-describedby="pp-deleted-info" hidden>Export deleted preset</button></div>
+        <p id="pp-deleted-info" class="pp-help" hidden></p>
         <div class="pp-row"><button id="pp-export-preset">Export preset</button><button id="pp-import-preset">Import preset</button><input id="pp-preset-file" type="file" accept=".json,application/json" aria-label="Open studio preset" hidden></div>
       </div>
     </details>
@@ -567,6 +568,7 @@ $('pp-shot').addEventListener('click', async () => {
 function fileName(name) { return 'pocket-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60); }
 
 function syncLibrary(selected = $('pp-saved').value) {
+  const focused = document.activeElement;
   const select = $('pp-saved'); select.replaceChildren();
   const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = library.entries.length ? 'Choose a saved preset' : 'No saved presets yet'; select.append(placeholder);
   for (const entry of library.entries) {
@@ -577,7 +579,16 @@ function syncLibrary(selected = $('pp-saved').value) {
   const hasSelection = Boolean(select.value);
   for (const id of ['pp-load-preset', 'pp-delete-preset', 'pp-replace-preset']) $(id).disabled = !hasSelection;
   $('pp-preset-count').textContent = `${library.entries.length} saved`;
-  $('pp-undo-delete').hidden = !deletedPreset;
+  const full = library.entries.length >= MAX_PRESETS;
+  $('pp-undo-delete').hidden = $('pp-export-deleted').hidden = $('pp-deleted-info').hidden = !deletedPreset;
+  $('pp-undo-delete').disabled = !deletedPreset || full;
+  if (deletedPreset) {
+    $('pp-deleted-info').textContent = full
+      ? `The library is full (${MAX_PRESETS} presets). Export “${deletedPreset.name}” before deleting another preset; Undo needs a free slot.`
+      : `Deleted “${deletedPreset.name}” is available for Undo or export until the next deletion.`;
+    $('pp-export-deleted').setAttribute('aria-label', `Export deleted preset: ${deletedPreset.name}`);
+    if (full && focused === $('pp-undo-delete')) $('pp-export-deleted').focus();
+  } else if ([ $('pp-undo-delete'), $('pp-export-deleted') ].includes(focused)) $('pp-saved').focus();
   updateStorageNote();
 }
 function applyPreset(value) {
@@ -613,7 +624,7 @@ $('pp-delete-preset').addEventListener('click', () => {
   syncLibrary('');
   if (deletedPreset) {
     if (refocus) $('pp-undo-delete').focus();
-    status(`Deleted “${deletedPreset.name}”. Undo is available until the next deletion.`);
+    status(`Deleted “${deletedPreset.name}”. Use Undo delete or Export deleted preset.`);
   }
 });
 $('pp-undo-delete').addEventListener('click', () => {
@@ -625,10 +636,20 @@ $('pp-undo-delete').addEventListener('click', () => {
     status(`Restored “${entry.name}”.`);
   } catch (error) { status(error.message); }
 });
+function exportPresetFile(name, value) {
+  const file = presetFile(name, value);
+  download(fileName(file.name) + '-preset.json', new Blob([JSON.stringify(file, null, 2)], {type: 'application/json'}));
+}
+$('pp-export-deleted').addEventListener('click', () => {
+  if (!deletedPreset) return;
+  try {
+    exportPresetFile(deletedPreset.name, deletedPreset.preset);
+    status(`Exported deleted preset “${deletedPreset.name}”. Import the file when you want to use it again.`);
+  } catch (error) { status(error.message); }
+});
 $('pp-export-preset').addEventListener('click', () => {
   try {
-    const file = presetFile($('pp-preset-name').value || COMPOSITIONS[preset.composition].name, preset);
-    download(fileName(file.name) + '-preset.json', new Blob([JSON.stringify(file, null, 2)], {type: 'application/json'}));
+    exportPresetFile($('pp-preset-name').value || COMPOSITIONS[preset.composition].name, preset);
     status('Preset exported. Palettes remain managed by the PlasmaTerm palette editor.');
   } catch (error) { status(error.message); }
 });

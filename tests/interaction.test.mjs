@@ -68,6 +68,24 @@ test('preset limits and storage quotas never discard the in-memory preset', () =
   assert.equal(library.entries.length, MAX_PRESETS);
 });
 
+test('delete, fill and undo retain an exportable snapshot without replacing a saved preset', () => {
+  const disk = storage(), library = new PresetLibrary(disk);
+  for (let index = 0; index < MAX_PRESETS; index++) library.save(`Preset ${index}`, DEFAULT_PRESET, {now: index});
+  const deleted = library.remove(library.entries[0].id), original = structuredClone(deleted);
+  library.save('New after deletion', {...DEFAULT_PRESET, composition: 7}, {now: MAX_PRESETS});
+  const before = structuredClone(library.entries), persisted = disk.getItem(LIBRARY_KEY);
+  assert.throws(() => library.restore(deleted), /full \(24 presets\).*Export the deleted preset/);
+  assert.deepEqual(library.entries, before);
+  assert.equal(disk.getItem(LIBRARY_KEY), persisted);
+  assert.deepEqual(deleted, original);
+  const exported = parsePreset(JSON.stringify(presetFile(deleted.name, deleted.preset)));
+  assert.equal(exported.name, 'Preset 0');
+  assert.deepEqual(exported.preset, original.preset);
+  assert.equal(library.entries.length, MAX_PRESETS);
+  assert.equal(library.entries.at(-1).preset.composition, 7);
+  assert.deepEqual(new PresetLibrary(disk).entries, before);
+});
+
 test('preset import is versioned, canonical and rejects malformed or oversized data', () => {
   const file = presetFile('Vortex', {...DEFAULT_PRESET, composition: 3});
   assert.deepEqual(parsePreset(JSON.stringify({...file, arbitrary: 'ignored'})), file);

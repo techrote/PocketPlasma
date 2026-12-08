@@ -29,6 +29,8 @@ Motion changes transient effective values; it does not write the donor's saved c
 
 Named presets save artistic controls and mapping. Save New creates a preset, Replace updates the selected one, and Delete offers Undo. Import/export use the versioned `pocket-studio-preset-v1` format. Preset names and imported settings are validated. If browser storage is unavailable/full, the current session remains usable and files provide an explicit way to retain work. Matrix wiring settings are independent of artistic presets.
 
+The library holds 24 presets. Delete retains one preset for **Undo delete** or **Export deleted preset** until the next deletion or page reload. If saving a new preset fills the freed slot, Undo is disabled and the capacity note identifies the retained preset. Export it before deleting another item; the file can be imported after making space. Exporting the retained preset leaves the current composition and saved library intact.
+
 ## Recording, replay and capture
 
 A take records validated raw motion, neutral pose, mapping and initial filter/held-button state for at most ten minutes or 18,000 samples. Source or mapping changes finish the take. Files are limited to 6 MiB and use `pocket-motion-v1`. This is a motion trace, not a recording of the complete palette, application configuration, field clock or final video.

@@ -141,6 +141,9 @@ export class PresetLibrary {
   }
 
   restore(entry) {
+    if (this.entries.length >= MAX_PRESETS) {
+      throw new RangeError(`The library is full (${MAX_PRESETS} presets). Export the deleted preset to keep it.`);
+    }
     const restored = validateLibrary({schema: 'pocket-studio-library-v1', entries: [...this.entries, entry]});
     this.entries = restored.entries;
     this.flush();

@@ -351,6 +351,54 @@ def action_focus_cases(page):
     page.keyboard.press('Enter')
     assert page.evaluate('document.activeElement.id') == 'pp-saved'
     assert page.locator('#pp-saved option:checked').text_content() == 'Keyboard recovery fixture'
+    assert page.locator('#pp-export-deleted').is_hidden()
+
+    # Filling the freed slot must not strand the retained deleted snapshot or
+    # silently replace another saved setup. Export remains available at 24.
+    original_id = page.locator('#pp-saved').input_value()
+    original_composition = int(page.locator('#pp-composition').input_value())
+    for index in range(23):
+        page.locator('#pp-preset-name').fill(f'Capacity fixture {index}')
+        page.locator('#pp-save-new').click()
+    page.locator('#pp-saved').select_option(original_id)
+    page.locator('#pp-delete-preset').focus()
+    page.keyboard.press('Enter')
+    assert page.evaluate('document.activeElement.id') == 'pp-undo-delete'
+    replacement_composition = (original_composition + 1) % 12
+    page.locator('#pp-composition').select_option(str(replacement_composition))
+    page.locator('#pp-preset-name').fill('New after deletion')
+    page.locator('#pp-save-new').click()
+    assert page.evaluate('__pocketDiagnostics().presetCount') == 24
+    assert page.locator('#pp-undo-delete').is_disabled()
+    assert page.locator('#pp-export-deleted').is_visible()
+    assert 'full (24 presets)' in page.locator('#pp-deleted-info').text_content()
+    assert 'Keyboard recovery fixture' in page.locator('#pp-deleted-info').text_content()
+
+    # A denied download request reports the error and retains the snapshot for
+    # another explicit attempt. Only the browser download API is stubbed here.
+    page.evaluate('''() => {
+      const original = URL.createObjectURL;
+      window.__restorePresetExport = () => { URL.createObjectURL = original; };
+      URL.createObjectURL = () => { throw new Error('Synthetic export failure'); };
+    }''')
+    try:
+        page.locator('#pp-export-deleted').focus()
+        page.keyboard.press('Enter')
+        assert page.locator('#pp-status').text_content() == 'Synthetic export failure'
+        assert page.evaluate('document.activeElement.id') == 'pp-export-deleted'
+        assert page.evaluate('__pocketDiagnostics().presetCount') == 24
+    finally:
+        page.evaluate('__restorePresetExport()')
+    with page.expect_download() as deleted_export:
+        page.keyboard.press('Enter')
+    deleted = json.loads(Path(deleted_export.value.path()).read_text(encoding='utf-8'))
+    assert deleted['schema'] == 'pocket-studio-preset-v1'
+    assert deleted['name'] == 'Keyboard recovery fixture'
+    assert deleted['preset']['composition'] == original_composition
+    assert page.evaluate('__pocketDiagnostics().composition') == replacement_composition
+    assert page.evaluate('__pocketDiagnostics().presetCount') == 24
+    assert page.locator('#pp-export-deleted').is_visible()
+    assert page.evaluate('document.activeElement.id') == 'pp-export-deleted'
 
     # Delay only PNG encoding completion, using the real captured frame, to
     # observe the busy state deterministically and exercise duplicate Enter.
@@ -377,7 +425,8 @@ def action_focus_cases(page):
     assert Path(capture.value.path()).read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
     page.wait_for_function('document.querySelector("#pp-shot").getAttribute("aria-disabled") === "false"')
     assert page.evaluate('document.activeElement.id') == 'pp-shot'
-    return {'delete_undo_keyboard_focus': True, 'async_capture_focus': True,
+    return {'delete_undo_keyboard_focus': True, 'full_library_deleted_preset_export': True,
+            'export_failure_retains_deleted_snapshot': True, 'async_capture_focus': True,
             'busy_capture_ignores_repeat_enter': True, 'capture_encoding_fixture': 'completion delayed; genuine terminal frame'}
 
 
