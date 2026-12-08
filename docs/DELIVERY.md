@@ -81,6 +81,12 @@ Git tree as literal blobs, invokes **that export's staging script**, and copies 
 launcher. Untracked files and uncommitted renderer edits cannot enter the bundle
 under the requested identity. The complete corresponding source, firmware,
 tests, documentation and original licences are retained in `source/`.
+The staging subprocess runs with isolated Python imports and no `site` startup,
+so `PYTHONPATH`, user packages and `sitecustomize` cannot inject working-tree or
+environment code into that export.
+`BUILD.json` records the stager's Python version and isolation flags separately
+from the bundled runtime. Git is still resolved through the build host's
+inherited PATH; this is import isolation, not a hermetic build environment.
 
 Literal blob export matters on Windows: ordinary `git archive` can apply
 `core.autocrlf`, changing documentation and build files to CRLF despite the

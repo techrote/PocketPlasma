@@ -1,6 +1,7 @@
 """End-to-end packaging fixtures; the tiny runtime fixture is never executable."""
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -81,6 +82,9 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(provenance['integration_sha'], self.source)
             self.assertEqual(provenance['integration_tree'], self.source_tree)
             self.assertFalse(provenance['integration_dirty'])
+            build = json.loads(archive.read('PocketPlasma/BUILD.json'))
+            self.assertEqual(build['staging_python']['flags'], ['-I', '-S', '-B'])
+            self.assertEqual(build['build_git_resolution'], 'inherited build-host PATH')
 
     def test_verifier_detects_tampering_missing_extra_and_wrong_source(self):
         with self.assertRaisesRegex(ValueError, 'source mismatch'):
@@ -150,6 +154,22 @@ class PackageTests(unittest.TestCase):
             verify(root, self.source)  # Self-consistency alone cannot detect this.
             with self.assertRaisesRegex(ValueError, 'literal Git blob: line-endings.txt'):
                 verify(root, self.source, self.repository)
+
+    def test_exported_stager_cannot_import_environment_startup_code(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            environment = Path(tmp)
+            canary = environment / 'unexpected-startup-import.txt'
+            (environment / 'sitecustomize.py').write_text(
+                'import os\nfrom pathlib import Path\n'
+                'Path(os.environ["POCKET_STAGE_IMPORT_CANARY"]).write_text("uncommitted startup module ran")\n')
+            with patch.dict(os.environ, {'PYTHONPATH': str(environment), 'POCKET_STAGE_IMPORT_CANARY': str(canary)}), \
+                    patch.object(package_windows, 'ROOT', self.repository), \
+                    patch.object(package_windows, 'PYTHON_SHA256', self.runtime_hash), \
+                    patch.object(package_windows, 'PYTHON_BYTES', self.runtime.stat().st_size):
+                result = environment / 'isolated.zip'
+                package_windows.package(self.runtime, result, self.source)
+            self.assertFalse(canary.exists(), 'The source-exact stager imported an environment startup module')
+            self.assertTrue(verify(result, self.source, self.repository)['source_verified'])
 
     def test_production_rejects_a_fake_python_runtime(self):
         with tempfile.TemporaryDirectory() as tmp:

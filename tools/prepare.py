@@ -18,7 +18,7 @@ def integration_provenance():
 
     A parent checkout must not be mistaken for the copied application's source.
     Dirty stages retain the base commit and an explicit dirty flag; only the
-    immutable git-archive packaging path promises a source-exact deliverable.
+    immutable Git-blob export promises a source-exact deliverable.
     """
     def git(*args):
         return subprocess.check_output(['git','-C',str(ROOT),*args],

@@ -90,7 +90,7 @@ def export_source(destination, source):
         raise ValueError('unexpected trailing Git source data')
     # These are the build-time helpers imported by this process. The renderer,
     # launcher and all other sources below come only from the exported commit.
-    for name in ('package_windows.py', 'verify_package.py', 'assets.lock.json', 'asciiomium.py',
+    for name in ('package_windows.py', 'verify_package.py', 'prepare.py', 'local_assets.py', 'assets.lock.json', 'asciiomium.py',
                  'asciiomium.lock.json', 'bridge_deps.py', 'bridge.lock.json'):
         if (destination / 'tools' / name).read_bytes() != (ROOT / 'tools' / name).read_bytes():
             raise ValueError('packaging tools differ from --source; commit changes or use the matching checkout')
@@ -133,7 +133,16 @@ def package(embedded, output, source, assets=None, asciiomium=None, bridge_wheel
         source_tree = export_source(source_root, source)
         extract_python(embedded, root / 'runtime')
         bridge = install_bridge_wheels(bridge_wheels, root / 'runtime') if bridge_wheels is not None else None
-        command = [sys.executable, '-B', str(source_root / 'tools' / 'prepare.py'), '--output', str(root / 'site')]
+        # A developer's PYTHONPATH or sitecustomize must not inject uncommitted
+        # code into the exported stager. It needs only stdlib and this export.
+        bootstrap = (
+            'import runpy,sys; from pathlib import Path; '
+            'script=Path(sys.argv.pop(1)).resolve(); '
+            'sys.path[:0]=[str(script.parent),str(script.parent.parent)]; '
+            'sys.argv[0]=str(script); runpy.run_path(str(script),run_name="__main__")'
+        )
+        command = [sys.executable, '-I', '-S', '-B', '-c', bootstrap,
+                   str(source_root / 'tools' / 'prepare.py'), '--output', str(root / 'site')]
         if assets is not None:
             command += ['--assets', str(assets)]
         subprocess.run(command, cwd=source_root, check=True)
@@ -195,6 +204,9 @@ def package(embedded, output, source, assets=None, asciiomium=None, bridge_wheel
             'schema': SCHEMA, 'source': source, 'source_tree': source_tree,
             'python_url': PYTHON_URL, 'python_zip_sha256': PYTHON_SHA256,
             'python_version': PYTHON_VERSION,
+            'staging_python': {'version': sys.version.split()[0], 'flags': ['-I', '-S', '-B'],
+                               'source_imports': 'exported Git snapshot'},
+            'build_git_resolution': 'inherited build-host PATH',
             'local_assets': assets is not None, 'physical_tested': False,
             'asciiomium': donor,
             'bridge': bridge,
