@@ -94,7 +94,7 @@ root.innerHTML = `
           <div class="pp-row pp-playback-actions">
             <button id="pp-play" aria-pressed="false">Play</button><button id="pp-stop">Rewind</button>
             <label class="pp-check" for="pp-loop"><input id="pp-loop" type="checkbox"> Loop</label>
-            <label class="pp-rate-label" for="pp-rate">Speed<select id="pp-rate"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+            <label class="pp-rate-label" for="pp-rate">Speed<select id="pp-rate"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
           </div>
           <p class="pp-help">Replay uses its recorded mapping. Pause and finish return motion to neutral. Choose Simulator to leave replay.</p>
         </div>
@@ -163,6 +163,7 @@ root.innerHTML = `
           <dt>Motion leases expired</dt><dd id="pp-diag-expired">—</dd>
         </dl>
         <p id="pp-diag-last-error" class="pp-help" aria-live="off">No errors reported.</p>
+        <p id="pp-diag-previous" class="pp-help" aria-live="off" hidden></p>
         <p id="pp-diag-source" class="pp-help pp-hash">Open diagnostics to read the local source manifest.</p>
         <div class="pp-row"><button id="pp-restart-metrics">Restart measurement</button><button id="pp-export-diagnostics">Export report</button></div>
         <p class="pp-help">Frame and device rates use actual observations. The downloaded JSON contains this browser’s measurements and setup; it does not establish physical board acceptance.</p>
@@ -191,9 +192,11 @@ let lastTick = 0, demoTime = 0, seq = 0, count = 0, lastMotion = mapper.idle(), 
 let lastRgb = null, applied = '', replay = null, captured = null, deletedPreset = null;
 let connectionState = 'idle', suspended = document.hidden, captureBusy = false, recordingOpen = false;
 let statusMessage = '', replaySkipped = 0, storageAvailable = Boolean(storage);
-let stageActive = false, collapsedBeforeStage = false;
+let stageActive = false, collapsedBeforeStage = false, stageReturnFocus = null;
+let stageOnLoad = new URLSearchParams(location.search).get('stage') === '1';
 let runtimeWasReady = false;
 let diagnosticData = null, lastMeasurement = 0, provenance = null, provenancePromise = null;
+let connectionReason = '', previousConnection = null;
 const recording = new MotionRecording();
 const plasma = () => window.__pocketPlasmaBridge;
 const hardwareMode = () => mode === 'usb' || mode === 'bridge';
@@ -217,10 +220,11 @@ function command(name) {
 }
 function finishRecording(message = '') {
   if (!recordingOpen) return;
-  captured = recording.stop(); recordingOpen = false;
-  if (!captured.frames.length) captured = null;
+  const take = recording.stop(); recordingOpen = false;
+  if (take.frames.length) captured = take;
   updateMode();
-  status(message || (captured ? `Recorded ${captured.frames.length} samples. Play or export this take.` : 'No motion samples were recorded.'));
+  status(take.frames.length ? message || `Recorded ${take.frames.length} samples. Play or export this take.`
+    : captured ? 'No new motion samples were recorded. The previous take is still available.' : 'No motion samples were recorded.');
 }
 function setComposition(id, reset = false) {
   if (!Number.isInteger(id) || !COMPOSITIONS[id]) return;
@@ -267,6 +271,7 @@ function onFrame(frame) {
 }
 function onDeviceState(state) {
   connectionState = state.state;
+  connectionReason = String(state.reason ?? '').slice(0, 240);
   if (['closed', 'disconnected', 'error', 'failed'].includes(state.state)) {
     stopMatrixTest('Light test stopped because the device disconnected.');
     finishRecording('Connection ended. The current take was saved.');
@@ -286,6 +291,12 @@ function release() {
   finishRecording('Take saved before changing motion source.');
   const old = device; device = null; generation++; replay = null; connectionState = 'idle';
   old?.clearPending?.();
+  if (old) {
+    previousConnection = {source: mode, releasedAt: new Date().toISOString(),
+      reason: connectionReason || 'Motion source changed', stats: {...old.stats}};
+    previousConnection.stats.lastError = String(previousConnection.stats.lastError ?? '').slice(0, 240);
+  }
+  connectionReason = '';
   if (old) void old.disconnect().catch(() => {});
   resetInput();
 }
@@ -305,7 +316,10 @@ async function connectUsb() {
     await candidate.connect();
     if (token !== generation) await candidate.disconnect();
   } catch (error) {
-    if (token === generation) { simulate(); status('USB: ' + error.message); }
+    if (token === generation) {
+      const message = 'USB: ' + error.message;
+      connectionReason = message.slice(0, 240); simulate(); status(message);
+    }
   }
 }
 async function connectBridge() {
@@ -315,7 +329,10 @@ async function connectBridge() {
     await candidate.connect();
     if (token !== generation) await candidate.disconnect();
   } catch (error) {
-    if (token === generation) { simulate(); status('Bridge: ' + error.message); }
+    if (token === generation) {
+      const message = 'Bridge: ' + error.message;
+      connectionReason = message.slice(0, 240); simulate(); status(message);
+    }
   }
 }
 function updateMode() {
@@ -418,20 +435,33 @@ $('pp-demo').addEventListener('change', () => { demoTime = 0; status($('pp-demo'
 $('pp-demo-speed').addEventListener('input', () => { $('pp-demo-speed-o').value = $('pp-demo-speed').value + '×'; });
 for (const slider of sliders) slider.addEventListener('input', () => { $('pp-demo').value = 'manual'; updateSliderLabels(); });
 $('pp-stage').addEventListener('click', () => {
+  stageOnLoad = false;
   document.querySelector('#visual-mode')?.click();
   syncStageButton();
 });
 function syncStageButton() {
   const active = document.querySelector('#visual-mode')?.getAttribute('aria-pressed') === 'true';
   if (active !== stageActive) {
+    const focused = document.activeElement, exitFocused = focused === $('pp-stage-exit');
     stageActive = active; document.body.classList.toggle('pocket-stage-active', active);
-    if (active) { collapsedBeforeStage = root.classList.contains('collapsed'); setCollapsed(true); }
-    else setCollapsed(collapsedBeforeStage);
     $('pp-stage-exit').hidden = !active;
+    if (active) {
+      stageReturnFocus = focused;
+      collapsedBeforeStage = root.classList.contains('collapsed'); setCollapsed(true);
+    } else {
+      setCollapsed(collapsedBeforeStage);
+      if (exitFocused) {
+        const target = stageReturnFocus?.isConnected && stageReturnFocus.tabIndex >= 0
+          && !stageReturnFocus.disabled && stageReturnFocus.getClientRects().length
+          ? stageReturnFocus : root.classList.contains('collapsed') ? $('pp-collapse') : $('pp-stage');
+        target.focus();
+      }
+      stageReturnFocus = null;
+    }
   }
   $('pp-stage').setAttribute('aria-pressed', String(active)); $('pp-stage').textContent = active ? 'Leave stage' : 'Stage view';
 }
-$('pp-stage-exit').addEventListener('click', () => { document.querySelector('#visual-mode')?.click(); syncStageButton(); });
+$('pp-stage-exit').addEventListener('click', () => { stageOnLoad = false; document.querySelector('#visual-mode')?.click(); syncStageButton(); });
 $('pp-fit').addEventListener('click', () => {
   const fitted = document.body.classList.toggle('pocket-studio-layout');
   $('pp-fit').setAttribute('aria-pressed', String(fitted)); $('pp-fit').textContent = fitted ? 'Free windows' : 'Fit workspace';
@@ -448,11 +478,13 @@ for (const id of ['restore-controls', 'restore-energy', 'restore-lut']) {
   });
 }
 function setCollapsed(collapsed) {
+  const focusWasInside = $('pp-body').contains(document.activeElement);
   root.classList.toggle('collapsed', collapsed);
   document.body.classList.toggle('pocket-studio-collapsed', collapsed);
   $('pp-collapse').textContent = collapsed ? '+' : '−';
   $('pp-collapse').setAttribute('aria-expanded', String(!collapsed));
   $('pp-collapse').setAttribute('aria-label', collapsed ? 'Expand studio' : 'Collapse studio');
+  if (collapsed && focusWasInside) (stageActive ? $('pp-stage-exit') : $('pp-collapse')).focus();
   if (!stageActive) fitWorkspace();
 }
 $('pp-collapse').addEventListener('click', () => setCollapsed(!root.classList.contains('collapsed')));
@@ -743,6 +775,7 @@ function updateDiagnostics(now, force = false) {
     controlErrors: runtime.controlErrors ?? null, lastControlError: runtime.lastControlError ?? '',
     deviceSampleAgeMs: hardwareMode() && hasSample ? Math.max(0, now - lastSample) : null,
     transport: transport ? {...transport} : null,
+    previousConnection,
   };
   if (!$('pp-diagnostics').open) return diagnosticData;
   const windowLabel = observed?.ready ? `Display/input window ${(observed.durationMs / 1000).toFixed(2)} s` : 'Collecting display/input window';
@@ -762,8 +795,15 @@ function updateDiagnostics(now, force = false) {
   $('pp-diag-errors').textContent = [runtime.controlErrors, runtime.ledSample?.errors].map(countText).join(' / ');
   $('pp-diag-expired').textContent = countText(runtime.expiredMotionCount);
   $('pp-diag-last-error').textContent = runtime.lastControlError || transport?.lastError || 'No errors reported.';
+  $('pp-diag-previous').hidden = !previousConnection;
+  if (previousConnection) {
+    const label = previousConnection.source === 'usb' ? 'USB' : 'bridge';
+    $('pp-diag-previous').textContent = `Previous ${label} attempt · ${countText(previousConnection.stats.received)} records · ${countText(previousConnection.stats.sent)} LED frames · ${previousConnection.reason}`;
+  }
+  const checkout = provenance?.integrationDirty === true ? ' · local changes present'
+    : provenance?.integrationDirty === false ? ' · clean checkout' : '';
   $('pp-diag-source').textContent = provenance?.integrationSha
-    ? `Integration ${provenance.integrationSha} · ${provenance.localAssets ? 'local assets' : 'online assets'}`
+    ? `Integration ${provenance.integrationSha}${checkout} · ${provenance.localAssets ? 'local assets' : 'online assets'}`
     : provenance?.available ? 'The source manifest does not record an integration SHA.'
     : provenance ? 'Source manifest unavailable on this host.' : 'Reading source manifest…';
   return diagnosticData;
@@ -799,7 +839,7 @@ $('pp-export-diagnostics').addEventListener('click', async () => {
     const report = {
       schema: 'pocket-diagnostics-v1', capturedAt, source,
       browser: {userAgent: navigator.userAgent, viewport: {width: innerWidth, height: innerHeight, pixelRatio: devicePixelRatio}, secureContext: isSecureContext},
-      controller: {mode, connectionState, suspended, stale, validImuSamples: count, motion: {...lastMotion}, neutral: {...(replay ? replay.current()?.neutral ?? replay.recording.neutral : mapper.neutral)}},
+      controller: {mode, connectionState, connectionReason, status: statusMessage, suspended, stale, validImuSamples: count, motion: {...lastMotion}, neutral: {...(replay ? replay.current()?.neutral ?? replay.recording.neutral : mapper.neutral)}},
       setup: {preset: validatePreset(preset), matrix: {...companion.layout}},
       measurements: measured,
       hardwareAcceptance: 'Not established by this host snapshot',
@@ -838,6 +878,11 @@ function frame() {
   const ready = Boolean(plasma()?.ready);
   if (ready && !runtimeWasReady) {
     fitWorkspace();
+    if (stageOnLoad) {
+      stageOnLoad = false;
+      if (document.querySelector('#visual-mode')?.getAttribute('aria-pressed') !== 'true') document.querySelector('#visual-mode')?.click();
+      syncStageButton();
+    }
     if (!statusMessage) status('Studio ready. Move the sliders or choose a motion path.');
   }
   runtimeWasReady = ready;

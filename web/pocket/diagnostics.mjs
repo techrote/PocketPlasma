@@ -60,6 +60,8 @@ export function parseProvenance(text) {
   const sha = field => typeof field === 'string' && /^[a-f0-9]{40}$/i.test(field) ? field.toLowerCase() : null;
   return {
     available: true, kind: 'staging manifest', integrationSha: sha(value.integration_sha),
+    integrationTree: sha(value.integration_tree),
+    integrationDirty: typeof value.integration_dirty === 'boolean' ? value.integration_dirty : null,
     upstreamSha: sha(value.sha), localAssets: value.local_assets === true,
     upstreamRepository: typeof value.source === 'string' ? value.source.slice(0, 100) : null,
     license: typeof value.license === 'string' ? value.license.slice(0, 40) : null,

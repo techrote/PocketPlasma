@@ -63,6 +63,15 @@ test('diagnostic provenance is bounded and never substitutes an upstream SHA for
   assert.equal(parseProvenance(JSON.stringify(value)).integrationSha, null);
   assert.equal(parseProvenance(JSON.stringify({...value, integration_sha: integration})).integrationSha, integration);
   assert.equal(parseProvenance(JSON.stringify({...value, integration_sha: '../not-a-commit'})).integrationSha, null);
+  const dirty = parseProvenance(JSON.stringify({...value, integration_sha: integration,
+    integration_tree: 'C'.repeat(40), integration_dirty: true}));
+  assert.equal(dirty.integrationSha, integration);
+  assert.equal(dirty.integrationTree, 'c'.repeat(40));
+  assert.equal(dirty.integrationDirty, true);
+  assert.equal(parseProvenance(JSON.stringify({...value, integration_dirty: false})).integrationDirty, false);
+  assert.equal(parseProvenance(JSON.stringify(value)).integrationDirty, null);
+  assert.equal(parseProvenance(JSON.stringify({...value, integration_tree: 'local files', integration_dirty: 'false'})).integrationTree, null);
+  assert.equal(parseProvenance(JSON.stringify({...value, integration_dirty: 'false'})).integrationDirty, null);
   assert.throws(() => parseProvenance(JSON.stringify({...value, schema: 'other'})));
   assert.throws(() => parseProvenance(' '.repeat(128 * 1024 + 1)));
 });

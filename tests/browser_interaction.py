@@ -8,7 +8,7 @@ import argparse
 import contextlib
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from playwright.sync_api import sync_playwright
 from browser_smoke import serve
@@ -19,7 +19,8 @@ FAKE_USB = r"""() => {
   const fixture = window.__pocketFixture, serial = new EventTarget();
   serial.requestPort = () => {
     fixture.requests++;
-    return new Promise(resolve => {
+    return new Promise((resolve, reject) => {
+      fixture.reject = reject;
       fixture.select = () => resolve({
         open: async () => { fixture.opens++; },
         setSignals: async signals => { fixture.signals.push({...signals}); },
@@ -132,6 +133,18 @@ def synthetic_device_cases(page):
     page.evaluate('__pocketFixture.sample(7)')
     page.wait_for_function('!__pocketDiagnostics().stale && __pocketDiagnostics().motion.x > 0')
 
+    # An empty take interrupted by stale hardware must keep the previous
+    # non-empty take available for export.
+    page.evaluate('__pocketFixture.sample(8)')
+    page.locator('#pp-record').click()
+    page.wait_for_function('!__pocketDiagnostics().recording.active && __pocketDiagnostics().stale', timeout=5000)
+    assert page.locator('#pp-export').is_enabled()
+    with page.expect_download() as retained:
+        page.locator('#pp-export').click()
+    take = json.loads(Path(retained.value.path()).read_text(encoding='utf-8'))
+    assert len(take['frames']) == 1
+    assert take['initialState']['schema'] == 'pocket-mapper-state-v1'
+
     # Stream termination neutralises immediately, before the stale watchdog.
     page.evaluate('__pocketFixture.input.close()')
     page.wait_for_function('__pocketDiagnostics().connectionState === "disconnected"')
@@ -141,7 +154,23 @@ def synthetic_device_cases(page):
     assert page.evaluate('__pocketFixture.maxChannel <= 46 && __pocketFixture.badLengths === 0')
     assert page.evaluate('__pocketFixture.signals[0]?.dataTerminalReady === true')
     assert page.evaluate('__pocketFixture.signals.every(signals => !Object.hasOwn(signals, "requestToSend"))')
-    return page.evaluate('({opens: __pocketFixture.opens, closes: __pocketFixture.closes, requests: __pocketFixture.requests, writes: __pocketFixture.writes, maxChannel: __pocketFixture.maxChannel, signals: __pocketFixture.signals})')
+    page.wait_for_function('__pocketDiagnostics().performance.previousConnection?.stats.received > 0')
+    disconnected = page.evaluate('__pocketDiagnostics().performance.previousConnection')
+    assert disconnected['source'] == 'usb' and disconnected['stats']['state'] == 'disconnected'
+    assert disconnected['stats']['sent'] > 0
+
+    # A failed next attempt returns to Simulator, but its bounded diagnostic
+    # snapshot must retain the cause after the active transport is released.
+    page.locator('#pp-usb').click()
+    page.evaluate('__pocketFixture.reject(new DOMException("Synthetic permission denied", "NotAllowedError"))')
+    page.wait_for_function('__pocketDiagnostics().mode === "sim"')
+    page.wait_for_function('__pocketDiagnostics().performance.previousConnection?.stats.lastError === "Synthetic permission denied"')
+    failed = page.evaluate('__pocketDiagnostics().performance.previousConnection')
+    assert page.evaluate('__pocketDiagnostics().transport') is None
+    assert failed['stats']['received'] == 0 and 'Synthetic permission denied' in failed['reason']
+    result = page.evaluate('({opens: __pocketFixture.opens, closes: __pocketFixture.closes, requests: __pocketFixture.requests, writes: __pocketFixture.writes, maxChannel: __pocketFixture.maxChannel, signals: __pocketFixture.signals})')
+    return {**result, 'empty_take_preserves_previous': True,
+            'retained_disconnect': disconnected, 'retained_failed_attempt': failed}
 
 
 def late_import_case(page):
@@ -166,6 +195,41 @@ def late_import_case(page):
     page.wait_for_function('document.querySelector("#pp-status").textContent.includes("import cancelled")')
     assert page.evaluate('__pocketDiagnostics().mode') == 'sim'
     assert page.evaluate('__pocketDiagnostics().replay') is None
+
+
+def playback_speed_cases(page):
+    trace = fixture_recording()
+    page.locator('#pp-file').set_input_files({
+        'name': 'speed-fixture.json', 'mimeType': 'application/json',
+        'buffer': json.dumps(trace).encode('utf-8'),
+    })
+    page.wait_for_function('__pocketDiagnostics().mode === "replay"')
+    for index, value in enumerate(('0.25', '0.5', '1', '2')):
+        page.locator('#pp-rate').select_option(value)
+        page.wait_for_function('rate => __pocketDiagnostics().replay.rate === rate', arg=float(value))
+        # syncReplayControls runs on the UI refresh. Fractional options must
+        # survive canonical Number -> String conversion instead of going blank.
+        page.wait_for_timeout(200)
+        assert page.locator('#pp-rate').input_value() == value
+        page.locator('#pp-play-take').click()
+        assert page.evaluate('__pocketDiagnostics().replay.rate') == float(value)
+        page.locator('#pp-play').click()
+        assert not page.evaluate('__pocketDiagnostics().replay.playing')
+        page.locator('#pp-play').click()
+        assert page.evaluate('__pocketDiagnostics().replay.playing')
+        trace['frames'][-1]['ms'] = 11000 + index * 1000
+        page.locator('#pp-file').set_input_files({
+            'name': f'speed-{index}.json', 'mimeType': 'application/json',
+            'buffer': json.dumps(trace).encode('utf-8'),
+        })
+        page.wait_for_function('''expected => {
+            const replay = __pocketDiagnostics().replay;
+            return replay?.duration === expected.duration && replay.rate === expected.rate;
+        }''', arg={'duration': trace['frames'][-1]['ms'], 'rate': float(value)})
+        assert page.locator('#pp-rate').input_value() == value
+    page.locator('#pp-sim').click()
+    return {'rates': [0.25, 0.5, 1, 2], 'refresh_preserves_selection': True,
+            'take_restart': True, 'pause_resume': True, 'file_restart': True}
 
 
 def assert_pointer_reachable(page, selector):
@@ -286,7 +350,19 @@ def diagnostics_export_case(page):
     assert worker['averageComputeMs'] >= 0
     assert report['source']['available'] is True
     assert report['source']['integrationSha'] != report['source']['upstreamSha']
+    manifest = page.evaluate('''async () => {
+      const response = await fetch(new URL('../POCKETPLASMA_PROVENANCE.json', location.href));
+      return response.json();
+    }''')
+    assert report['source']['integrationTree'] == manifest.get('integration_tree')
+    assert report['source']['integrationDirty'] == manifest.get('integration_dirty')
+    if report['source']['integrationDirty'] is True:
+        assert 'local changes present' in page.locator('#pp-diag-source').text_content()
+    elif report['source']['integrationDirty'] is False:
+        assert 'clean checkout' in page.locator('#pp-diag-source').text_content()
     assert measured['transport'] is None
+    assert measured['previousConnection']['stats']['lastError'] == 'Synthetic permission denied'
+    assert 'Synthetic permission denied' in page.locator('#pp-diag-previous').text_content()
     page.locator('#pp-restart-metrics').click()
     assert not page.evaluate('__pocketDiagnostics().performance.browserWindow.ready')
     return {
@@ -296,6 +372,36 @@ def diagnostics_export_case(page):
         'presented_frames': measured['browserWindow']['counts']['presentedFrames'],
         'measurement_restart': True,
     }
+
+
+def stage_entry_case(page):
+    page.wait_for_function('document.body.classList.contains("pocket-stage-active")')
+    assert page.locator('#pp-stage-exit').is_visible()
+    assert page.locator('#pp-collapse').get_attribute('aria-expanded') == 'false'
+    assert page.evaluate('document.fullscreenElement') is None
+    page.locator('#pp-stage-exit').focus()
+    page.keyboard.press('Enter')
+    page.wait_for_function('!document.body.classList.contains("pocket-stage-active")')
+    assert page.locator('#pp-stage').is_visible()
+
+    # Entering from a keyboard control must move focus out of the body that is
+    # about to collapse, then restore it to that control on explicit exit.
+    page.locator('#pp-stage').focus()
+    page.keyboard.press('Enter')
+    page.wait_for_function('document.activeElement.id === "pp-stage-exit"')
+    page.keyboard.press('Enter')
+    page.wait_for_function('document.activeElement.id === "pp-stage"')
+    assert page.locator('#pp-stage-exit').is_hidden()
+
+    # Keep the donor's existing Escape workspace recovery available in Stage.
+    page.keyboard.press('Enter')
+    page.wait_for_function('document.body.classList.contains("pocket-stage-active")')
+    page.keyboard.press('Escape')
+    page.wait_for_function('!document.body.classList.contains("pocket-stage-active")')
+    assert page.locator('#pp-stage-exit').is_hidden()
+    assert page.locator('#pp-stage').is_visible()
+    return {'explicit_url': True, 'visible_exit': True, 'keyboard_focus_returns': True,
+            'escape_recovers_workspace': True, 'browser_fullscreen_used': False}
 
 
 def denied_storage_case(page):
@@ -313,18 +419,27 @@ def denied_storage_case(page):
 
 def run(url, browser_name='chromium', screenshot=None):
     external, errors = [], []
+    def page_error(error):
+        errors.append(str(error))
+        print('PAGE ERROR: ' + str(error), flush=True)
+
     with sync_playwright() as playwright:
         browser = getattr(playwright, browser_name).launch(headless=True)
         try:
             context = guarded_context(browser, url, external)
             context.add_init_script('(' + FAKE_USB + ')()')
             page = context.new_page()
-            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.on('pageerror', page_error)
             wait_ready(page, url)
+            assert not page.evaluate('document.body.classList.contains("pocket-stage-active")')
             device = synthetic_device_cases(page)
+            print('PASS synthetic device interruptions and retained diagnostics', flush=True)
             late_import_case(page)
+            speeds = playback_speed_cases(page)
+            print('PASS imports and all four playback speeds', flush=True)
             matrix = matrix_preview_cases(page)
             diagnostics = diagnostics_export_case(page)
+            print('PASS matrix commissioning and source-aware export', flush=True)
             mobile = mobile_donor_cases(page, screenshot)
             context.close()
             context = guarded_context(browser, url, external)
@@ -333,20 +448,34 @@ def run(url, browser_name='chromium', screenshot=None):
               Object.defineProperty(navigator, 'serial', {value: undefined});
             ''')
             page = context.new_page()
-            page.on('pageerror', lambda error: errors.append(str(error)))
-            wait_ready(page, url)
+            page.on('pageerror', page_error)
+            target = urlsplit(url)
+            query = [(key, value) for key, value in parse_qsl(target.query) if key != 'stage']
+            stage_url = urlunsplit(target._replace(query=urlencode([*query, ('stage', '1')])))
+            wait_ready(page, stage_url)
+            stage = stage_entry_case(page)
             denied_storage = denied_storage_case(page)
+            print('PASS Stage keyboard recovery and unavailable-storage fallback', flush=True)
             assert not errors, errors
             assert not external, external
             return {
                 'browser': browser_name + ' headless', 'browser_version': browser.version,
                 'physical_hardware_tested': False, 'device_fixture': 'synthetic ReadableStream/WritableStream CDC',
                 'synthetic_device': device, 'late_import_cancelled': True,
+                'playback_speeds': speeds,
                 'matrix_preview': matrix,
                 'diagnostics_export': diagnostics,
+                'stage_entry': stage,
                 'mobile_donor_controls': mobile, 'denied_storage': denied_storage,
                 'page_errors': errors, 'external_requests': external,
             }
+        except Exception:
+            with contextlib.suppress(Exception):
+                print(json.dumps({'page_errors': errors, 'last_state': page.evaluate('window.__pocketDiagnostics?.()')}, indent=2), flush=True)
+                if screenshot:
+                    screenshot.parent.mkdir(parents=True, exist_ok=True)
+                    page.screenshot(path=str(screenshot.with_name(screenshot.stem + '-failure.png')))
+            raise
         finally:
             browser.close()
 
