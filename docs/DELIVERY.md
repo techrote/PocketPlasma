@@ -222,15 +222,20 @@ comparisons, pass `--colors 256`, `--colors 1024` or `--colors true`, and `--fps
 `--fps 15` or `--fps 20`. `--cef-fps` controls the separate CEF source cap. The
 explicit `--stage` option opens the plasma presentation view, which makes better
 use of a terminal's limited character grid. Use **Exit stage** or Escape to
-return to the controls. For example: `Launch-ASCIIomium.cmd --stage`. The ordinary
+return to the controls without resetting the donor's window or point size.
+For example, from PowerShell: `.\Launch-ASCIIomium.cmd --stage`. The ordinary
 browser launcher also accepts `--stage`; its default still opens the studio.
-The
-host uses a PocketPlasma profile under `%LOCALAPPDATA%`, away from the package and
-other ASCIIomium profiles. To explicitly enable PNG, motion or preset exports,
+If the native command overlay is open, Escape first closes that overlay.
+
+The host uses a PocketPlasma profile under `%LOCALAPPDATA%`, away from the package and
+other ASCIIomium profiles. To explicitly enable PNG, motion, preset or diagnostic exports,
 pass `--downloads "C:\path\PocketPlasma-exports"`; without this opt-in the donor
 retains its default download-denial policy. It stores each accepted export in a
 separate download directory using its existing generic filename policy.
-Closing the native host also stops the local server;
+Check that directory for the file; a page export status cannot confirm the host's
+download decision. **Ctrl+Alt+Q** closes the native host and its local server.
+Ctrl+C is forwarded to the page in native interactive mode; it remains the
+server-stop shortcut for an ordinary-browser launch in its separate server window.
 HTTP request logging is quiet unless `--verbose` is requested, so server logs do
 not overwrite the terminal picture.
 

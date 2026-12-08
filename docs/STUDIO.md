@@ -4,6 +4,10 @@
 
 Launch the offline staged application or the portable evaluator using [Quick start](QUICKSTART.md). The default Studio fits the plasma field beside grouped controls; smaller screens use a vertical layout. **Free windows** restores the donor window layout. **Stage** puts the field first and provides a visible exit control. Donor Keybed, Modulation, LUT, foreground/background and FPS controls remain reachable.
 
+Tab and Shift+Tab move through controls; Enter or Space activates buttons. Opening a donor panel moves focus into that panel, and its minimise button returns focus to the matching toolbar control. The Studio's **−** and **+** buttons collapse and expand its controls.
+
+In Stage, **Exit stage** and Escape restore the previous window and point size, including when the palette editor has focus. Outside Stage, Escape retains PlasmaTerm's existing behavior: it clears a palette selection or cancels an edited colour when focus is in that editor; elsewhere it resets the donor window layout and point size. The native host's command overlay handles Escape first when open. Use Ctrl+Alt+Q to quit that host; see [Quickstart](QUICKSTART.md).
+
 | Composition | Mechanism |
 |---|---|
 | Original plasma | Upstream sine/radial field |
@@ -25,23 +29,25 @@ All run through the real staged Python/Pyodide, ANSI palette and xterm pipeline.
 
 Use manual tilt sliders or a demo path without hardware. Mapping provides range, dead zone, smoothing, curve and signed axis gains. Re-centre stores a neutral pose for the active mapping. BOOT rising edge re-centres; shake may select a composition/LUT, randomise, or do nothing. Physical touch is reserved and not yet driven.
 
-Motion changes transient effective values; it does not write the donor's saved configuration. Lost device data, page inactivity and expired worker heartbeats return those values to neutral. Simulator, replay and physical transport status are shown separately.
+Motion changes transient effective values; it does not write the donor's saved configuration. Lost device data, page inactivity and expired worker heartbeats return those values to neutral. Simulator, replay and physical transport status are shown separately. On an open device connection, fresh samples restore motion after a stale interval. After a disconnect, use **Reconnect USB** or **Reconnect bridge**; choosing **Simulator** releases the hardware session. LED writes require a connected device with fresh motion.
 
-Named presets save artistic controls and mapping. Save New creates a preset, Replace updates the selected one, and Delete offers Undo. Import/export use the versioned `pocket-studio-preset-v1` format. Preset names and imported settings are validated. If browser storage is unavailable/full, the current session remains usable and files provide an explicit way to retain work. Matrix wiring settings are independent of artistic presets.
+Named presets save artistic controls and mapping. **Save new** creates a preset, **Replace selected** updates the selected one, and **Delete** offers **Undo delete**. Import/export use the versioned `pocket-studio-preset-v1` format. Preset names and imported settings are validated. If browser storage is unavailable/full, the current session remains usable and files provide an explicit way to retain work. Matrix wiring settings are independent of artistic presets.
 
 The library holds 24 presets. Delete retains one preset for **Undo delete** or **Export deleted preset** until the next deletion or page reload. If saving a new preset fills the freed slot, Undo is disabled and the capacity note identifies the retained preset. Export it before deleting another item; the file can be imported after making space. Exporting the retained preset leaves the current composition and saved library intact.
 
 ## Recording, replay and capture
 
-A take records validated raw motion, neutral pose, mapping and initial filter/held-button state for at most ten minutes or 18,000 samples. Source or mapping changes finish the take. Files are limited to 6 MiB and use `pocket-motion-v1`. This is a motion trace, not a recording of the complete palette, application configuration, field clock or final video.
+A take records validated raw motion, neutral pose, mapping and initial filter/held-button state for at most ten minutes or 18,000 samples, whichever comes first. Source or mapping changes, manual **Re-centre**, stale device input and page inactivity finish the take. BOOT re-centre events in the raw samples remain part of the trace. Files are limited to 6 MiB and use `pocket-motion-v1`. This is a motion trace, not a recording of the complete palette, application configuration, field clock or final video.
 
-Play, pause, rewind, scrub and loop are available, with quarter, half, normal and double speed. Seeking does not re-fire old shake/touch actions. Large catch-up intervals skip superseded events and deliver at most 120 per update. Pause, stop and finish neutralise transient motion. Importing a file cannot replace a newer source choice that happened while it was being read.
+Use **Play take** for the current take or **Replay file** to open an exported trace. Play, pause, **Rewind**, scrub and loop are available, with quarter, half, normal and double speed. Seeking does not re-fire old shake/touch actions. Large catch-up intervals skip superseded events and deliver at most 120 per update. Pause, Rewind and completion neutralise transient motion. Returning to the page after inactivity leaves replay paused until **Play** is chosen. Choose **Simulator** to leave replay; mapping is read-only during replay. Importing a file cannot replace a newer source choice that happened while it was being read.
+
+The most recent take is held in memory. Export it before leaving or reloading the page, or before finishing a new take that will replace it. Starting and stopping an empty take preserves the previous one. Reaching a limit or losing a device finishes the current take without automatically starting another.
 
 PNG capture reads the completed terminal background cells; it is a pixel representation of the plasma field. It is not a screenshot of the surrounding UI or the independently quantised terminal host. ASCIIomium file exports require its explicit `--downloads DIR` opt-in; see [delivery](DELIVERY.md).
 
 ## Matrix companion
 
-The preview names its source: live xterm background, procedural fallback, motion field, palette or status. A completed live sample expires after 750 ms if rendering stops. Host brightness defaults to 18%, caps at 25%, and firmware separately enforces a 24/255 per-pixel peak component.
+The preview names its source: live xterm background, procedural fallback, motion field, palette or status. A completed live sample expires after 750 ms if rendering stops; page hiding and renderer failure invalidate it immediately. Host brightness defaults to 18%, caps at 25%, and firmware separately enforces a 24/255 per-pixel peak component.
 
 Rotation, horizontal/vertical mirrors and serpentine rows are persisted for this browser/device setup. The **logical** preview shows the source image; the **wire** preview shows the transmitted ordering. Those settings help commission different physical arrangements without changing the creative preset.
 
@@ -51,7 +57,9 @@ Commissioning patterns require an explicit action, last at most five seconds and
 
 The optional Diagnostics section separates worker production from completed browser presentation. Rates come from actual counter deltas over displayed time windows; unavailable measurements stay unavailable. It shows compute/write time, frame/coalescing counts, sample age and transport validation/replacement counters. These are browser observations, not GPU utilisation or physical board measurements.
 
-Export Diagnostics saves those observations, the current setup and available source provenance as JSON. Integration and upstream donor commits are separate. Restart Measurement starts a fresh display/input window without resetting the renderer or changing the scene. A report does not establish hardware acceptance or long-term stability by itself.
+**Export report** saves those observations, the current setup and available source provenance as JSON. Integration and upstream donor commits are separate. **Restart measurement** starts a fresh display/input window without resetting the renderer or changing the scene. A report does not establish hardware acceptance or long-term stability by itself.
+
+If the renderer fails to load, **Renderer unavailable** exposes the retained error and **Open diagnostics** opens this section. Motion recording, simulator controls and preset exports remain usable. Export work before repairing the missing assets or connection and reloading; the page never reloads itself to recover. PNG capture and palette operations need a working renderer. Native-host exports also require the launcher download opt-in described in [Quickstart](QUICKSTART.md).
 
 ## Qualification and limits
 
