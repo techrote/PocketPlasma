@@ -25,6 +25,21 @@ The IMU probes 7-bit 0x6A then 0x6B, WHO_AM_I 0x00 expected 0x05. Reference conf
 
 Directory `firmware/` is a separate ESP-IDF project. Target ESP-IDF 6.1 and the explicitly pinned `espressif/esp_tinyusb` 2.3.0 plus `led_strip` 3.1.1. These direct dependency versions were observed in the successful [checkpoint build](https://github.com/techrote/PocketPlasma/actions/runs/47969621141). The unflashed artifact also retains the generated dependency lock and `sdkconfig`, with hashes in `SOURCE.json`, so the next qualified build's resolved components and settings can be inspected. It intentionally replaces mouse behavior while loaded: **USB CDC only**, no HID mouse output, no ESP-NOW, no Wi-Fi/BLE. Save original TiltMouse binaries before flashing if needed.
 
+The checked-in `dependencies.lock` is the unmodified solver output from the
+successful [source `2ec9901` build](https://github.com/techrote/PocketPlasma/actions/runs/47977095093).
+It pins the transitive TinyUSB component to `0.21.0~6` and records component
+hashes for the ESP32-S3 / IDF 6.1 target. Update this file through the component
+manager when changing dependencies, preserving the generated result and its
+qualification evidence.
+
+Application logging uses UART0 with the secondary USB Serial/JTAG console
+disabled. [Espressif documents that USB-OTG and USB-Serial-JTAG share the S3's
+single internal PHY](https://docs.espressif.com/projects/esp-usb/en/latest/esp32s3/usb_device.html#external-phy-configuration);
+this firmware assigns that PHY to TinyUSB CDC. The generated configuration in
+the unflashed artifact is the record of the settings actually compiled. The
+small default build uses a 2 MB flash layout and no PSRAM; those settings do
+not establish the physical board's fitted memory capacity.
+
 ~~~powershell
 cd firmware
 idf.py set-target esp32s3
