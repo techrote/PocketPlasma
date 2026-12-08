@@ -104,6 +104,10 @@ body.pocket-studio-layout #plasma-window:not(.is-maximized) .toolbar-drag-region
 #pocket-controller .pp-preview-controls { min-width: 0; flex: 1; }
 #pocket-controller .pp-preview-controls select { font-size: 11px; }
 #pocket-controller .pp-storage-note { margin: 10px 12px; padding: 8px; border: 1px solid #82764b; border-radius: 4px; background: #302a18; color: #f0dc9f; font-size: 11px; }
+#pocket-controller .pp-diagnostic-values { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; margin: 10px 0; font-size: 10px; }
+#pocket-controller .pp-diagnostic-values dt { color: var(--pp-muted); }
+#pocket-controller .pp-diagnostic-values dd { margin: 0; color: var(--pp-text); text-align: right; font-variant-numeric: tabular-nums; }
+#pocket-controller .pp-hash { overflow-wrap: anywhere; }
 #pocket-controller .pp-statusbar { flex: 0 0 auto; padding: 9px 12px; min-height: 38px; max-height: 92px; overflow-y: auto; background: #15242c; border-top: 1px solid var(--pp-line); font-size: 10px; line-height: 1.5; color: #bcd8d6; }
 #pocket-controller .pp-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 

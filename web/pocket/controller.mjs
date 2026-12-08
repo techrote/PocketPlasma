@@ -3,6 +3,7 @@ import {MotionMapper, validateMapping} from './motion.mjs';
 import {dimRgb, matrixFrame, smoothRgb, paintPreview, mapMatrixFrame, COMMISSIONING_PATTERNS, DEFAULT_MATRIX_LAYOUT} from './led.mjs';
 import {WebSerialTransport, LocalBridgeTransport} from './transport.mjs';
 import {MatrixCompanion} from './companion.mjs';
+import {MeasurementWindow, workerMeasurement, measuredNumber, parseProvenance} from './diagnostics.mjs';
 import {
   COMPOSITIONS, availableStorage, loadPreset, savePreset, validatePreset, PresetLibrary,
   presetFile, parsePreset, MAX_PRESET_BYTES, MotionRecording, ReplayTimeline, parseRecording,
@@ -144,6 +145,29 @@ root.innerHTML = `
         </details>
       </div>
     </details>
+    <details id="pp-diagnostics" class="pp-section">
+      <summary><span>Diagnostics</span><span class="pp-summary-note">Measured on this host</span></summary>
+      <div class="pp-detail-body">
+        <p id="pp-measure-window" class="pp-help" aria-live="off">Collecting a display measurement window…</p>
+        <dl class="pp-diagnostic-values" aria-live="off">
+          <dt>Generated frames</dt><dd id="pp-diag-generated">—</dd>
+          <dt>Presented frames</dt><dd id="pp-diag-presented">—</dd>
+          <dt>Compute · worker mean</dt><dd id="pp-diag-compute">—</dd>
+          <dt>Terminal write · latest</dt><dd id="pp-diag-write">—</dd>
+          <dt>Received / presented / dropped</dt><dd id="pp-diag-frames">—</dd>
+          <dt>Worker coalesced</dt><dd id="pp-diag-coalesced">—</dd>
+          <dt>Device sample age / rate</dt><dd id="pp-diag-age">—</dd>
+          <dt>Valid / invalid / stale records</dt><dd id="pp-diag-records">—</dd>
+          <dt>LED sent / replaced</dt><dd id="pp-diag-led">—</dd>
+          <dt>Control / sampling errors</dt><dd id="pp-diag-errors">—</dd>
+          <dt>Motion leases expired</dt><dd id="pp-diag-expired">—</dd>
+        </dl>
+        <p id="pp-diag-last-error" class="pp-help" aria-live="off">No errors reported.</p>
+        <p id="pp-diag-source" class="pp-help pp-hash">Open diagnostics to read the local source manifest.</p>
+        <div class="pp-row"><button id="pp-restart-metrics">Restart measurement</button><button id="pp-export-diagnostics">Export report</button></div>
+        <p class="pp-help">Frame and device rates use actual observations. The downloaded JSON contains this browser’s measurements and setup; it does not establish physical board acceptance.</p>
+      </div>
+    </details>
     <p id="pp-storage-note" class="pp-storage-note" hidden>Local saving is unavailable. Export presets and motion files to keep them.</p>
   </div>
   <footer class="pp-statusbar"><span id="pp-status" role="status" aria-live="polite" aria-atomic="true">Simulator ready. Renderer starting…</span></footer>
@@ -159,6 +183,7 @@ const roll = $('pp-roll'), pitch = $('pp-pitch'), twist = $('pp-twist');
 const sliders = [roll, pitch, twist];
 const storage = availableStorage(window), library = new PresetLibrary(storage);
 const companion = new MatrixCompanion(storage);
+const measurement = new MeasurementWindow();
 let preset = loadPreset(storage), mode = 'sim', device = null, generation = 0, importGeneration = 0;
 let mapper = new MotionMapper(preset.mapping), raw = zeroSample();
 let stale = false, hasSample = false, lastSample = 0, lastSim = 0, lastLed = 0, lastUi = 0, lastReplayMove = 0;
@@ -168,6 +193,7 @@ let connectionState = 'idle', suspended = document.hidden, captureBusy = false, 
 let statusMessage = '', replaySkipped = 0, storageAvailable = Boolean(storage);
 let stageActive = false, collapsedBeforeStage = false;
 let runtimeWasReady = false;
+let diagnosticData = null, lastMeasurement = 0, provenance = null, provenancePromise = null;
 const recording = new MotionRecording();
 const plasma = () => window.__pocketPlasmaBridge;
 const hardwareMode = () => mode === 'usb' || mode === 'bridge';
@@ -672,6 +698,7 @@ $('pp-rate').addEventListener('change', () => {
 function suspendMotion(reason) {
   if (suspended) return;
   suspended = true; finishRecording('Take saved because the page became inactive.');
+  measurement.reset();
   stopMatrixTest();
   if (replay?.playing) replay.pause(performance.now());
   hasSample = false; stale = hardwareMode(); move(mapper.idle()); device?.clearPending?.(); lastTick = 0;
@@ -687,6 +714,99 @@ window.addEventListener('focus', resumeMotion);
 document.addEventListener('visibilitychange', () => document.hidden ? suspendMotion('Page hidden.') : resumeMotion());
 window.addEventListener('pagehide', () => { suspendMotion('Page left.'); release(); });
 window.addEventListener('pageshow', event => { if (event.persisted) { simulate(); resumeMotion(); } });
+
+const countText = value => Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString() : '—';
+const numberText = (value, unit) => measuredNumber(value) !== null ? value.toFixed(1) + unit : '—';
+function updateDiagnostics(now, force = false) {
+  if (!force && now - lastMeasurement < 250) return diagnosticData;
+  lastMeasurement = now;
+  const metrics = window.__plasmaMetrics ?? {}, runtime = plasma()?.diagnostics?.() ?? {};
+  const transport = device?.stats ?? null, worker = workerMeasurement(metrics.worker);
+  const counters = {
+    receivedFrames: metrics.receivedFrames, presentedFrames: metrics.presentedFrames,
+    droppedFrames: metrics.droppedFrames, coalescedFrames: metrics.worker?.coalescedFrames,
+    imuSamples: hardwareMode() ? count : null, validRecords: transport?.received,
+    invalidRecords: transport?.invalid, staleRecords: transport?.stale,
+    ledSent: transport?.sent, ledReplaced: transport?.replaced,
+  };
+  let observed = null;
+  if (plasma()?.ready && !suspended) observed = measurement.update(counters, now, `${mode}:${generation}`);
+  else measurement.reset();
+  diagnosticData = {
+    browserWindow: observed, workerWindow: worker,
+    terminalWriteMs: measuredNumber(metrics.terminalWriteMs),
+    dimensions: metrics.dimensions ? {...metrics.dimensions} : null,
+    renderer: runtime.renderer ?? null, ledSample: runtime.ledSample ?? null,
+    expiredMotionCount: runtime.expiredMotionCount ?? null,
+    controlErrors: runtime.controlErrors ?? null, lastControlError: runtime.lastControlError ?? '',
+    deviceSampleAgeMs: hardwareMode() && hasSample ? Math.max(0, now - lastSample) : null,
+    transport: transport ? {...transport} : null,
+  };
+  if (!$('pp-diagnostics').open) return diagnosticData;
+  const windowLabel = observed?.ready ? `Display/input window ${(observed.durationMs / 1000).toFixed(2)} s` : 'Collecting display/input window';
+  const workerLabel = worker.durationMs !== null ? `worker interval ${(worker.durationMs / 1000).toFixed(2)} s` : 'waiting for worker interval';
+  $('pp-measure-window').textContent = `${windowLabel} · ${workerLabel}.`;
+  $('pp-diag-generated').textContent = numberText(worker.producedFps, ' FPS');
+  $('pp-diag-presented').textContent = numberText(observed?.rates.presentedFrames, ' FPS');
+  $('pp-diag-compute').textContent = numberText(worker.averageComputeMs, ' ms');
+  $('pp-diag-write').textContent = numberText(diagnosticData.terminalWriteMs, ' ms');
+  $('pp-diag-frames').textContent = [metrics.receivedFrames, metrics.presentedFrames, metrics.droppedFrames].map(countText).join(' / ');
+  $('pp-diag-coalesced').textContent = countText(metrics.worker?.coalescedFrames);
+  $('pp-diag-age').textContent = hardwareMode()
+    ? (diagnosticData.deviceSampleAgeMs === null ? 'Waiting' : Math.round(diagnosticData.deviceSampleAgeMs) + ' ms' + (stale ? ' · stale' : '')) + ' / ' + numberText(observed?.rates.imuSamples, '/s')
+    : mode === 'replay' ? 'Replay · no device' : 'Simulator · no device';
+  $('pp-diag-records').textContent = [transport?.received, transport?.invalid, transport?.stale].map(countText).join(' / ');
+  $('pp-diag-led').textContent = [transport?.sent, transport?.replaced].map(countText).join(' / ');
+  $('pp-diag-errors').textContent = [runtime.controlErrors, runtime.ledSample?.errors].map(countText).join(' / ');
+  $('pp-diag-expired').textContent = countText(runtime.expiredMotionCount);
+  $('pp-diag-last-error').textContent = runtime.lastControlError || transport?.lastError || 'No errors reported.';
+  $('pp-diag-source').textContent = provenance?.integrationSha
+    ? `Integration ${provenance.integrationSha} · ${provenance.localAssets ? 'local assets' : 'online assets'}`
+    : provenance?.available ? 'The source manifest does not record an integration SHA.'
+    : provenance ? 'Source manifest unavailable on this host.' : 'Reading source manifest…';
+  return diagnosticData;
+}
+function readProvenance() {
+  if (provenancePromise) return provenancePromise;
+  provenancePromise = (async () => {
+    const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 2500);
+    try {
+      const url = new URL('../../POCKETPLASMA_PROVENANCE.json', import.meta.url);
+      if (url.origin !== location.origin) throw new Error('Source origin differs');
+      const response = await fetch(url, {cache: 'no-store', redirect: 'error', signal: abort.signal});
+      if (!response.ok) throw new Error('Source manifest unavailable');
+      provenance = parseProvenance(await response.text());
+    } catch { provenance = {available: false, integrationSha: null}; }
+    finally { clearTimeout(timer); }
+    updateDiagnostics(performance.now(), true);
+    return provenance;
+  })();
+  return provenancePromise;
+}
+$('pp-diagnostics').addEventListener('toggle', () => {
+  if ($('pp-diagnostics').open) { updateDiagnostics(performance.now(), true); void readProvenance(); }
+});
+$('pp-restart-metrics').addEventListener('click', () => {
+  measurement.reset(); updateDiagnostics(performance.now(), true); status('New measurement window started.');
+});
+$('pp-export-diagnostics').addEventListener('click', async () => {
+  $('pp-export-diagnostics').disabled = true;
+  try {
+    const source = await readProvenance(), measured = updateDiagnostics(performance.now(), true);
+    const capturedAt = new Date().toISOString();
+    const report = {
+      schema: 'pocket-diagnostics-v1', capturedAt, source,
+      browser: {userAgent: navigator.userAgent, viewport: {width: innerWidth, height: innerHeight, pixelRatio: devicePixelRatio}, secureContext: isSecureContext},
+      controller: {mode, connectionState, suspended, stale, validImuSamples: count, motion: {...lastMotion}, neutral: {...(replay?.current()?.neutral ?? mapper.neutral)}},
+      setup: {preset: validatePreset(preset), matrix: {...companion.layout}},
+      measurements: measured,
+      hardwareAcceptance: 'Not established by this host snapshot',
+    };
+    download('pocket-diagnostics-' + capturedAt.replace(/[:.]/g, '-') + '.json', new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'}));
+    status('Diagnostics exported with this browser’s measurements and current setup.');
+  } catch (error) { status('Diagnostics: ' + error.message); }
+  finally { $('pp-export-diagnostics').disabled = false; }
+});
 
 function refreshUi(now) {
   const motion = `X ${lastMotion.x.toFixed(2)} · Y ${lastMotion.y.toFixed(2)} · Twist ${lastMotion.twist.toFixed(2)}`;
@@ -706,6 +826,7 @@ function refreshUi(now) {
   }
   syncStageButton(); if (replay) syncReplayControls();
   syncMatrixTestControls(now);
+  updateDiagnostics(now);
 }
 function frame() {
   // DOM controls use performance.now(). A RAF timestamp can be slightly earlier
@@ -767,5 +888,6 @@ window.__pocketDiagnostics = () => ({
   replay: replay ? {playing: replay.playing, position: replay.position, duration: replay.duration, loop: replay.loop, rate: replay.rate, skipped: replaySkipped} : null,
   companion: {layout: {...companion.layout}, testing: companion.active, pattern: companion.test?.pattern ?? null, index: companion.test?.index ?? null},
   transport: device?.stats ?? null,
+  performance: diagnosticData,
 });
 requestAnimationFrame(frame);

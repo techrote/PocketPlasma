@@ -15,13 +15,14 @@ from browser_smoke import serve
 
 
 FAKE_USB = r"""() => {
-  window.__pocketFixture = {opens: 0, closes: 0, requests: 0, writes: 0, maxChannel: 0, badLengths: 0};
+  window.__pocketFixture = {opens: 0, closes: 0, requests: 0, writes: 0, maxChannel: 0, badLengths: 0, signals: []};
   const fixture = window.__pocketFixture, serial = new EventTarget();
   serial.requestPort = () => {
     fixture.requests++;
     return new Promise(resolve => {
       fixture.select = () => resolve({
         open: async () => { fixture.opens++; },
+        setSignals: async signals => { fixture.signals.push({...signals}); },
         close: async () => { fixture.closes++; },
         readable: new ReadableStream({start(controller) { fixture.input = controller; }}),
         writable: new WritableStream({write(packet) {
@@ -87,7 +88,7 @@ def synthetic_device_cases(page):
     page.evaluate(r"""() => {
       const fixture = window.__pocketFixture;
       const encode = value => new TextEncoder().encode(JSON.stringify(value) + '\n');
-      fixture.input.enqueue(encode({v: 1, type: 'hello', device: 'HostFixture', leds: 64}));
+      fixture.input.enqueue(encode({v: 1, type: 'hello', device: 'PocketPlasma-S3', leds: 64}));
       fixture.sample = (seq, extra = {}) => fixture.input.enqueue(encode({
         v: 1, type: 'imu', seq, ms: seq * 33, roll: 35, pitch: 0, yawRate: 150,
         boot: false, touch: 0, shake: false, ...extra,
@@ -138,7 +139,9 @@ def synthetic_device_cases(page):
     page.locator('#pp-sim').click()
     page.wait_for_function('__pocketFixture.closes === 1')
     assert page.evaluate('__pocketFixture.maxChannel <= 46 && __pocketFixture.badLengths === 0')
-    return page.evaluate('({opens: __pocketFixture.opens, closes: __pocketFixture.closes, requests: __pocketFixture.requests, writes: __pocketFixture.writes, maxChannel: __pocketFixture.maxChannel})')
+    assert page.evaluate('__pocketFixture.signals[0]?.dataTerminalReady === true')
+    assert page.evaluate('__pocketFixture.signals.every(signals => !Object.hasOwn(signals, "requestToSend"))')
+    return page.evaluate('({opens: __pocketFixture.opens, closes: __pocketFixture.closes, requests: __pocketFixture.requests, writes: __pocketFixture.writes, maxChannel: __pocketFixture.maxChannel, signals: __pocketFixture.signals})')
 
 
 def late_import_case(page):
@@ -260,6 +263,41 @@ def mobile_donor_cases(page, screenshot=None):
     })''')
 
 
+def diagnostics_export_case(page):
+    page.locator('#pp-diagnostics > summary').click()
+    page.wait_for_function('''() => {
+      const measured = __pocketDiagnostics().performance;
+      return measured?.browserWindow?.ready && measured.workerWindow.durationMs > 0;
+    }''')
+    before = page.evaluate('__plasmaMetrics.presentedFrames')
+    with page.expect_download() as exported:
+        page.locator('#pp-export-diagnostics').click()
+    report = json.loads(Path(exported.value.path()).read_text(encoding='utf-8'))
+    assert report['schema'] == 'pocket-diagnostics-v1'
+    assert report['controller']['mode'] == 'sim'
+    assert report['hardwareAcceptance'] == 'Not established by this host snapshot'
+    measured = report['measurements']
+    assert measured['browserWindow']['counts']['presentedFrames'] >= before
+    assert measured['browserWindow']['durationMs'] >= 500
+    assert measured['browserWindow']['rates']['presentedFrames'] >= 0
+    worker = measured['workerWindow']
+    assert worker['frames'] > 0 and worker['durationMs'] > 0
+    assert abs(worker['producedFps'] - worker['frames'] * 1000 / worker['durationMs']) < 1e-9
+    assert worker['averageComputeMs'] >= 0
+    assert report['source']['available'] is True
+    assert report['source']['integrationSha'] != report['source']['upstreamSha']
+    assert measured['transport'] is None
+    page.locator('#pp-restart-metrics').click()
+    assert not page.evaluate('__pocketDiagnostics().performance.browserWindow.ready')
+    return {
+        'exported_schema': report['schema'], 'source': report['source'],
+        'worker_window_ms': worker['durationMs'], 'worker_window_frames': worker['frames'],
+        'browser_window_ms': measured['browserWindow']['durationMs'],
+        'presented_frames': measured['browserWindow']['counts']['presentedFrames'],
+        'measurement_restart': True,
+    }
+
+
 def denied_storage_case(page):
     assert page.locator('#pp-usb').is_disabled()
     assert page.locator('#pp-storage-note').get_attribute('hidden') is None
@@ -286,6 +324,7 @@ def run(url, browser_name='chromium', screenshot=None):
             device = synthetic_device_cases(page)
             late_import_case(page)
             matrix = matrix_preview_cases(page)
+            diagnostics = diagnostics_export_case(page)
             mobile = mobile_donor_cases(page, screenshot)
             context.close()
             context = guarded_context(browser, url, external)
@@ -304,6 +343,7 @@ def run(url, browser_name='chromium', screenshot=None):
                 'physical_hardware_tested': False, 'device_fixture': 'synthetic ReadableStream/WritableStream CDC',
                 'synthetic_device': device, 'late_import_cancelled': True,
                 'matrix_preview': matrix,
+                'diagnostics_export': diagnostics,
                 'mobile_donor_controls': mobile, 'denied_storage': denied_storage,
                 'page_errors': errors, 'external_requests': external,
             }
