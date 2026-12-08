@@ -230,7 +230,9 @@ jobs:
           idf.py set-target esp32s3
           idf.py build
           python - <<'PY'
-          import hashlib, json, pathlib, shutil, subprocess
+          import hashlib, json, os, pathlib, shutil, subprocess, sys
+          sys.path.insert(0, str(pathlib.Path('../tools').resolve()))
+          from firmware_notices import collect_notices
           root = pathlib.Path('build')
           output = root / 'qualified-artifact'
           output.mkdir()
@@ -254,6 +256,10 @@ jobs:
               target = output / name
               shutil.copyfile(pathlib.Path(name), target)
               hashes[name] = hashlib.sha256(target.read_bytes()).hexdigest()
+          # Preserve available original notices from the actual SDK and
+          # resolved managed inputs, without assigning a new license grant.
+          notices = collect_notices(os.environ['IDF_PATH'], root, pathlib.Path('managed_components'), output / 'notices')
+          hashes.update({'notices/' + name: checksum for name, checksum in notices.items()})
           source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
           tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip()
           idf = subprocess.check_output(['idf.py', '--version'], text=True).strip()
@@ -261,6 +267,7 @@ jobs:
               'schema': 'pocketplasma-firmware-artifact-v1', 'source': source, 'source_tree': tree,
               'idf_version': idf, 'chip': flash['extra_esptool_args']['chip'],
               'dependency_lock': 'dependencies.lock', 'build_configuration': 'sdkconfig',
+              'original_notices': 'notices/INDEX.json',
               'flashed': False, 'sha256': hashes}, indent=2) + '\n')
           PY
       - uses: actions/upload-artifact@v4

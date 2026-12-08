@@ -163,6 +163,15 @@ success. Firmware builds run when firmware/workflow changes or a manual workflow
 run requests the full campaign. The unflashed firmware artifact records its
 source and binary hashes.
 
+Firmware packaging also retains the solver's original `dependencies.lock`,
+the generated `sdkconfig`, and a namespaced `notices/` directory. Its index
+records original SDK-root notices, notices found in SDK components selected by
+the app/bootloader build descriptions, and resolved managed components. Original
+bytes and paths are retained, with every copied file and the index hashed in
+`SOURCE.json`. This is a record of available input notices and collection scope;
+it does not assign a new license to the project or infer one for every linked
+object.
+
 For a self-contained real browser run, install Playwright 1.52.0 and its Chromium
 runtime, then run:
 
