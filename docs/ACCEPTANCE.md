@@ -1,6 +1,6 @@
 # PocketPlasma acceptance — evidence ladder
 
-Working status for the December 2026 Studio continuation. Mark a result PASS only for the source, toolchain and environment that actually executed it. A newer draft commit does not inherit a binary qualification merely because its tests look similar. The final checkpoint report will identify its exact published source and artifact run.
+Working status for the December 2026 Studio continuation. The [first full integrated checkpoint](evidence/checkpoint-eb34e02.json) records executed results and the two packaging defects found by independent artifact inspection. Mark a result PASS only for the source, toolchain and environment that actually executed it. A newer draft commit does not inherit a binary qualification merely because its tests look similar. The final checkpoint report will identify its exact published source and artifact run.
 
 ## Evidence available at this checkpoint
 
@@ -11,9 +11,9 @@ Working status for the December 2026 Studio continuation. Mark a result PASS onl
 | Simulator | Genuine offline Pyodide/xterm in Chromium 136 and Firefox 137; all twelve compositions, real completed-cell capture | Headless browser evidence |
 | Studio | Actual browser preset/file round trips, recording/replay/seek/loop, Stage exit and mobile pointer access | Hardware transport doubles are labelled synthetic |
 | Bridge | Real loopback WebSocket + pyserial pseudo-terminal, then browser-to-native-C LED frames | No physical COM port or USB device |
-| Windows browser package | Actions run [47966503153](https://github.com/techrote/PocketPlasma/actions/runs/47966503153), source `015617911591f54abeb3d2e53a3139825a6176f8`: verified archive and embedded-Python startup PASS | First checkpoint; later complete native package awaits its own run |
-| Firmware compile | Same run/source: ESP-IDF 6.1 compiled and linked the firmware binary | Job subsequently failed collecting Git provenance; ownership fix queued for next run, newer TX/app integration must compile again |
-| Native ASCIIomium | Complete pinned distribution acquired and verified; source-matched CEF/VT evaluator prepared | Real Windows execution pending next run; CEF picker is a separate gate |
+| Windows browser package | Actions run [47969621141](https://github.com/techrote/PocketPlasma/actions/runs/47969621141), source `eb34e02d0b7933eb79e2cf6541ba9f05f4333c00`: archive, embedded-Python startup and application execution PASS | Independent comparison found CRLF conversion in 15 corresponding-source files; raw-blob export correction is awaiting a replacement artifact |
+| Firmware compile | Same run/source: ESP-IDF 6.1 compiled and linked the complete current firmware, including CDC TX and sensor retries; all three flash payload hashes independently matched | Unflashed. Manifest included unshipped compiler probes; selected-payload manifest correction is queued |
+| Native ASCIIomium | Same Windows run/source: all three real CEF/Pyodide/xterm → serialized VT cases passed, with clean shutdown/profile cleanup and unchanged package | Captured VT uses `--no-terminal`; physical terminal interaction and the CEF device picker remain separate |
 | Physical board | No execution in this session | USB enumeration, sensor axes/calibration, matrix order, watchdog timing and thermals remain unqualified |
 | Sustained operation | Short browser and backpressure exercises executed | Multi-hour run is pending; no leak-free or long-run claim |
 

@@ -1,0 +1,88 @@
+{
+  "schema": "pocketplasma-checkpoint-evidence-v1",
+  "source": "eb34e02d0b7933eb79e2cf6541ba9f05f4333c00",
+  "tree": "279485780b168cddfac8313510ea704fbc5035b3",
+  "workflow_run": "https://github.com/techrote/PocketPlasma/actions/runs/47969621141",
+  "workflow_jobs": {
+    "host": "PASS",
+    "browser": "PASS",
+    "windows_package": "PASS",
+    "firmware": "PASS"
+  },
+  "host": {
+    "node_tests": 62,
+    "python_tests": 44,
+    "native_c_fixtures": [
+      "LED parser with ASan/UBSan",
+      "gravity-vector IMU with ASan/UBSan",
+      "partial CDC transmitter with ASan/UBSan"
+    ]
+  },
+  "browser": {
+    "runtime": "Chromium136 / real offline Pyodide and xterm",
+    "suites": [
+      "studio round trips",
+      "renderer complete-cell/worker-expiry",
+      "adverse interaction/mobile",
+      "actual WebSocket/pyserial/PTY/native C bridge"
+    ]
+  },
+  "asciiomium": {
+    "source": "935d90461b8c9a2f2edc04391d54a0656690f593",
+    "physical_terminal_tested": false,
+    "cef_device_picker_tested": false,
+    "cases": [
+      {
+        "case": "256-10fps-80x30",
+        "application_pass": true,
+        "duration_seconds": 18.001338,
+        "rendered_frames": 137,
+        "serialized_fps": 7.610545,
+        "terminal_bytes_written": null,
+        "closed_cleanly": true,
+        "private_profile_removed": true
+      },
+      {
+        "case": "1024-15fps-120x40",
+        "application_pass": true,
+        "duration_seconds": 18.014535,
+        "rendered_frames": 186,
+        "serialized_fps": 10.324996,
+        "terminal_bytes_written": null,
+        "closed_cleanly": true,
+        "private_profile_removed": true
+      },
+      {
+        "case": "true-20fps-160x50",
+        "application_pass": true,
+        "duration_seconds": 18.000372,
+        "rendered_frames": 214,
+        "serialized_fps": 11.888643,
+        "terminal_bytes_written": null,
+        "closed_cleanly": true,
+        "private_profile_removed": true
+      }
+    ]
+  },
+  "firmware": {
+    "source": "eb34e02d0b7933eb79e2cf6541ba9f05f4333c00",
+    "flashed": false,
+    "flasher_payload_hashes_verified": [
+      "bootloader/bootloader.bin",
+      "partition_table/partition-table.bin",
+      "pocketplasma_s3.bin"
+    ],
+    "extra_unshipped_manifest_entries": [
+      "CMakeFiles/4.0.3/CMakeDetermineCompilerABI_C.bin",
+      "CMakeFiles/4.0.3/CMakeDetermineCompilerABI_CXX.bin",
+      "bootloader/CMakeFiles/4.0.3/CMakeDetermineCompilerABI_C.bin",
+      "bootloader/CMakeFiles/4.0.3/CMakeDetermineCompilerABI_CXX.bin"
+    ],
+    "correction": "Next artifact enumerates only flash_files and flasher_args.json"
+  },
+  "known_artifact_caveats": [
+    "Windows source export converted line endings in 15 nonvendor source files. Runtime tests passed, but byte-exact corresponding-source custody requires the followup raw-Git-blob export fix.",
+    "Firmware SOURCE.json included four compiler-ABI probe binaries absent from the archive. The three actual flash payload hashes matched; followup packaging enumerates only selected flash payloads and flasher_args.json."
+  ],
+  "physical_device_tested": false
+}
