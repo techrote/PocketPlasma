@@ -86,15 +86,21 @@ class Device:
         while select.select([self.master], [], [], 0)[0]:
             os.read(self.master, 65536)
 
-    def fill_output(self):
-        # Deliberately stop the pseudo-device reading, then fill its own OS
-        # queue. The bridge's subsequent real serial write must wait/cancel.
-        for _ in range(256):
-            try:
-                os.write(self.keeper, b'\0' * 4096)
-            except BlockingIOError:
-                return
-        raise RuntimeError('owned PTY output did not reach the bounded backpressure limit')
+    def pause_output(self):
+        # Explicitly pause this owned PTY's kernel output. Filling its queue
+        # until a large write returns EAGAIN is insufficient: the line
+        # discipline can advance bytes and admit a later small LED packet.
+        import termios
+        termios.tcflow(self.keeper, termios.TCOOFF)
+        try:
+            os.write(self.keeper, b'\0' * 202)
+        except BlockingIOError:
+            return
+        raise RuntimeError('owned PTY output-flow pause did not block the probe')
+
+    def resume_output(self):
+        import termios
+        termios.tcflow(self.keeper, termios.TCOON)
 
 
 def resources():
@@ -202,7 +208,7 @@ async def campaign(args, result, journal, save, real_stdout):
                     await closed(ws, 1011)
                 elif mode in ('abrupt_tcp', 'cancel_blocked_write'):
                     if mode == 'cancel_blocked_write':
-                        device.fill_output()
+                        device.pause_output()
                     await ws.send(fixture.led((sequence + 1) & 65535))
                     if mode == 'cancel_blocked_write':
                         deadline = time.monotonic() + .2
@@ -239,10 +245,15 @@ async def campaign(args, result, journal, save, real_stdout):
             while not stopped.is_set() and time.monotonic() - started < args.seconds:
                 cycle_start = time.monotonic()
                 mode = MODES[number % len(MODES)]
+                result['in_progress_cycle'] = {'number': number + 1, 'mode': mode}
                 await asyncio.wait_for(cycle(mode, number), 12)
                 await quiesce()
                 if mode == 'pty_hangup':
                     device.replace()
+                elif mode == 'cancel_blocked_write':
+                    # Keep the OS write blocked until the production session
+                    # has joined its worker and released the serial handle.
+                    device.resume_output()
                 observation = resources()
                 counts[mode] += 1
                 number += 1
@@ -260,6 +271,7 @@ async def campaign(args, result, journal, save, real_stdout):
                 result.update(cycles=number, elapsed_seconds=time.monotonic() - started,
                               resources_last=observation, resources_min=minima, resources_max=peaks,
                               event_loop_errors=errors)
+                result.pop('in_progress_cycle', None)
                 if time.monotonic() - started - last_save >= 30:
                     save()
                     print(json.dumps({'bridge_reconnect': 'running', 'cycles': number,
@@ -280,6 +292,7 @@ async def campaign(args, result, journal, save, real_stdout):
             device.close()
             result['persistent_service_stopped'] = service.done()
             result['resources_after_service_cleanup'] = resources()
+            result['elapsed_seconds'] = time.monotonic() - started
             event({'event': 'service_cleanup', 'completed': result.get('completed', False)})
 
 
@@ -302,6 +315,7 @@ def main():
               'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
               'python': sys.version, 'platform': sys.platform, 'pid': os.getpid(),
               'harness_sha256': checksum(__file__), 'physical_hardware_tested': False,
+              'backpressure_fixture': 'Owned PTY TCOOFF, directly observed real pyserial write, TCOON only after session cleanup',
               'scope': 'One persistent production bridge; real localhost WebSockets and owned POSIX PTYs only'}
     tail, real_stdout = Tail(), sys.stdout
 
