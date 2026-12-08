@@ -1,0 +1,31 @@
+{
+  "schema": "pocket-gravity-quaternion-oracle-v1",
+  "passed": true,
+  "source_sha256": "ff27f31916b1d3eb8946b077089cb92f102e2b7b917c0b7214bb66f372b77b3a",
+  "header_sha256": "2b44af851d5a7873a79e3dd1a6cf2f3d3925466fb829390a427d1072ae660a4e",
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "compiler_flags": [
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-shared",
+    "-fPIC"
+  ],
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "reference": "double-precision body-to-world quaternion propagation, compared with body gravity direction",
+  "seed": 1347174739,
+  "steps": 20000,
+  "rate_bound_dps": 250,
+  "dt_seconds": [
+    0.005,
+    0.04
+  ],
+  "false_2g_samples": 5000,
+  "error_limit_degrees": 0.03,
+  "max_gravity_direction_error_degrees": 6.972775170873973e-05,
+  "max_unit_norm_error": 1.0813083595184736e-07,
+  "scope": "Host numerical synthetic check only. No board axes, sensor accuracy, USB or thermal qualification."
+}
