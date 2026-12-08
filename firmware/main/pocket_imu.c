@@ -9,6 +9,38 @@ static float wrap(float value){
 }
 float pp_angle_delta(float target,float current){return wrap(target-current);}
 void pp_imu_reset(pp_imu_state_t *s){*s=(pp_imu_state_t){0};}
+static void correct_gravity(float *x,float *y,float *z,float ax,float ay,float az,float gain){
+    const float px=*x,py=*y,pz=*z;
+    const float dot=fmaxf(-1.f,fminf(1.f,px*ax+py*ay+pz*az));
+    const float cx=py*az-pz*ay,cy=pz*ax-px*az,cz=px*ay-py*ax;
+    const float sine=hypotf(hypotf(cx,cy),cz);
+    if(sine<1e-6f&&dot>=0.f){
+        // Nearly aligned vectors need no ill-conditioned tangent division.
+        *x+=(ax-px)*gain;*y+=(ay-py)*gain;*z+=(az-pz)*gain;
+        return;
+    }
+    float tx,ty,tz;
+    if(sine>=1e-6f){
+        // (predicted x measured) x predicted points along the shortest arc.
+        tx=cy*pz-cz*py;
+        ty=cz*px-cx*pz;
+        tz=cx*py-cy*px;
+    }else{
+        // Antipodes have no unique correction arc. Cross with the least-aligned
+        // basis axis for a deterministic, well-conditioned perpendicular path.
+        if(fabsf(px)<=fabsf(py)&&fabsf(px)<=fabsf(pz)){tx=0;ty=pz;tz=-py;}
+        else if(fabsf(py)<=fabsf(pz)){tx=-pz;ty=0;tz=px;}
+        else{tx=py;ty=-px;tz=0;}
+    }
+    // Normalize both paths: near-antipodal float cancellation can make the
+    // computed cross product slightly non-perpendicular to the prediction.
+    const float norm=hypotf(hypotf(tx,ty),tz);
+    tx/=norm;ty/=norm;tz/=norm;
+    // Apply the existing complementary gain to angular error. Normalized
+    // linear interpolation stalls forever at exactly opposite directions.
+    const float angle=atan2f(sine,dot)*gain,c=cosf(angle),sn=sinf(angle);
+    *x=px*c+tx*sn;*y=py*c+ty*sn;*z=pz*c+tz*sn;
+}
 bool pp_imu_update(pp_imu_state_t *s,float ax,float ay,float az,
                    float gx,float gy,float gz,float dt,float *gravity){
     if(!isfinite(ax)||!isfinite(ay)||!isfinite(az)||!isfinite(gx)||!isfinite(gy)||!isfinite(gz)||!isfinite(dt))
@@ -41,8 +73,11 @@ bool pp_imu_update(pp_imu_state_t *s,float ax,float ay,float az,
             const float next_z=z*c+(x*uy-y*ux)*sn+uz*dot*(1.f-c);
             x=next_x;y=next_y;z=next_z;
         }
+        const float predicted_norm=hypotf(hypotf(x,y),z);
+        if(!isfinite(predicted_norm)||predicted_norm<1e-6f)return false;
+        x/=predicted_norm;y/=predicted_norm;z/=predicted_norm;
         const float correction=(1.f-expf(-dt/.92f))*trust;
-        x+=(ax-x)*correction;y+=(ay-y)*correction;z+=(az-z)*correction;
+        if(correction>0.f)correct_gravity(&x,&y,&z,ax,ay,az,correction);
         const float norm=hypotf(hypotf(x,y),z);
         if(!isfinite(norm)||norm<1e-6f)return false;
         s->gravity_x=x/norm;s->gravity_y=y/norm;s->gravity_z=z/norm;
