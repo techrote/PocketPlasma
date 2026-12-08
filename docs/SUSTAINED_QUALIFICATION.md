@@ -8,12 +8,13 @@ the short default host and CI checks.
 
 ## Current campaign
 
-The three-hour campaign is in progress. The frozen application is published
+The current Firefox engine control requests **2 hours 40 minutes** of measured
+operation and is in progress. The frozen application is published
 source `1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811`, tree
 `4877042b8c9094934ce4fdba9f279770de57f33f`, with verified local runtime assets.
-The engine is Chromium headless shell **151.0.7922.34**, driven by Playwright
-1.62.0. [Browser runtime provenance](BROWSER_RUNTIME.md) records the official
-download identities and the full-browser startup restriction in this host.
+The control uses the installed **Firefox 137.0** with Playwright 1.52.0 after
+the Chromium 151 attempts below. [Browser runtime provenance](BROWSER_RUNTIME.md)
+records the Chromium download identities and full-browser startup restriction.
 This is neither native CEF nor physical device qualification.
 
 The campaign starts by recording ten real minutes of simulated orbit motion.
@@ -27,9 +28,11 @@ and screenshot completes the fixture.
 Application source is frozen independently of ongoing development. The
 measurement harness also records its own SHA-256. A later measurement-only
 revision adds host-visible memory and shared filesystem observations; those
-values must not be interpreted as memory owned only by PocketPlasma. Brief
-correctness tests in other processes may overlap this campaign, so its frame
-counts are observations, not a controlled performance comparison.
+values must not be interpreted as memory owned only by PocketPlasma. A browser
+startup overlapped one Chromium trial; the following Chromium retry and current
+Firefox control reserve the local PocketPlasma browser window exclusively.
+Other activity on this shared host remains uncontrolled. Frame counts are
+observations, not a controlled performance comparison.
 
 ## Rehearsals and interruptions
 
@@ -41,6 +44,8 @@ All attempts remain visible in the evidence record:
 | Chromium 136, source `79bd11f` | Target process crashed after 138.47 s, with no page exception | Cause is unestablished; no process stderr or storage samples were available for that attempt |
 | Chromium 151, source `1aa7a31` | **PASS, 171.55 s**; all twelve modes, fifteen exercise cycles, five resizes, four matrix expiries, three Stage entries and four take imports | A short rehearsal only; no multi-hour claim |
 | First three-hour attempt, same application source | Executor interruption after the last observation at 30.38 s | The command session and tool runtime state disappeared; no application failure or completed run was recorded |
+| Chromium 151 restart, same source | Failed after 743.96 s; completed the real ten-minute take and two exercise cycles before a page crash | A Chromium 136 startup began about four seconds before the failure; no preceding fatal/OOM stack diagnostic established the cause |
+| Exclusive Chromium 151 retry, identical staged bytes | Failed after 226.87 s during initial recording, before replay | CDP reported `killed`, code `9`; host-global OOM kills rose from 16 to 18 during the final 15.33 s observation interval |
 
 The passing newer-engine rehearsal includes additional application fixes, so
 it does not isolate the engine as the cause of the older target crash. A later
@@ -49,8 +54,23 @@ restriction are separately observed host conditions, not explanations of that
 earlier crash. The interrupted attempt is not counted as a pass or added to the
 elapsed time of its restart.
 
-The restart began at **2026-12-08 03:06 UTC**. Its final outcome and measured
-elapsed time will replace this in-progress status after execution completes.
+The 743.96-second trial exported **13,006 samples**, lasting **599,948.9 ms**
+and occupying **1,994,064 bytes**, with its initial mapper state intact. The
+exclusive retry's last sampled descendant RSS was about 717 MiB, below its
+earlier peak, while shared available memory fluctuated substantially. The
+recorded kill during OOM activity supports a resource-pressure explanation;
+the host-global counter cannot identify victims or prove an application leak,
+and the unsampled tail cannot exclude a brief allocation burst.
+
+Independent reviews retain the relevant samples and exact evidence identities:
+[replay-trial review](evidence/renderer-003-sustained-independent-review.json)
+and [exclusive-kill review](evidence/renderer-003-sustained-exclusive-review.json).
+The [archive index](evidence/sustained-003-archive-index.json) identifies original
+result files, the full ten-minute take and process logs preserved as gzip files.
+
+The Firefox control began at **2026-12-08 03:33 UTC**. Its final outcome and
+measured elapsed time will replace this in-progress status after execution
+completes. Failed and interrupted attempts are never added to that elapsed time.
 
 ## Reproduce the optional fixture
 
@@ -83,8 +103,11 @@ a pass; retain the original record and add an interruption note separately.
 Terminal counters measure completed xterm writes, not compositor refresh or
 physical terminal presentation. The RSS sum includes the Playwright driver
 and shared pages and can double-count physical memory. Chromium page heap
-counters exclude the Pyodide worker. Host-visible memory and filesystem space
-also reflect unrelated activity. These observations can expose a failure or
+counters exclude the Pyodide worker. Chromium's browser-level
+[`Target.targetCrashed`](https://chromedevtools.github.io/devtools-protocol/tot/Target/#event-targetCrashed)
+event retains raw termination status/code; it is unavailable in Firefox.
+Host-visible memory, kernel OOM-kill counts and filesystem space also reflect
+unrelated activity. These observations can expose a failure or
 growth pattern, but cannot establish that the application is leak-free.
 
 No connected board, actual serial chooser, Windows terminal input, thermal

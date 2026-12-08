@@ -1,0 +1,47 @@
+{
+  "schema": "pocketplasma-sustained-evidence-archive-v1",
+  "application_source": "1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811",
+  "scope": "Original failed-trial records and real ten-minute simulated take; no sustained pass is implied. Decompression reproduces the original bytes.",
+  "files": [
+    {
+      "file": "sustained-003-chromium151-replay-failure.json.gz",
+      "original_run_file": "sustained-chromium151-restart-1/result.json",
+      "uncompressed_bytes": 426805,
+      "uncompressed_sha256": "26fd8ef253f5e2e754d735c16c55eaa0c82d72327470fecd2a1bc995dc9edf80",
+      "gzip_bytes": 27560,
+      "gzip_sha256": "83baab1f1799004a589e29b70be3746112f3537288edec8c5c040fc8f6a9217d"
+    },
+    {
+      "file": "sustained-003-chromium151-exclusive-kill.json.gz",
+      "original_run_file": "sustained-chromium151-exclusive/result.json",
+      "uncompressed_bytes": 135963,
+      "uncompressed_sha256": "05510aba8f66df05ae7f96fe1c848de2b936185abfd5c0f85d5d2c33fff364a2",
+      "gzip_bytes": 11967,
+      "gzip_sha256": "1a1d32ee9ea5c4cbcd1a97064f25f4cbc64ab1783fa63560ae9decf7776270fe"
+    },
+    {
+      "file": "sustained-003-ten-minute-motion.json.gz",
+      "original_run_file": "sustained-chromium151-restart-1/simulated-motion-take.json",
+      "uncompressed_bytes": 1994064,
+      "uncompressed_sha256": "92450470a48e14a64ba57dff71ba12fac15e4f2ca406b71c8bc4ee1037ff1d15",
+      "gzip_bytes": 478920,
+      "gzip_sha256": "5f50ef228be00c2c208c4ad84aa012a1841042a1e4919e6255e83d1a77248a19"
+    },
+    {
+      "file": "sustained-003-chromium151-replay-process.log.gz",
+      "original_run_file": "sustained-chromium151-restart-1/browser-process.log",
+      "uncompressed_bytes": 11365,
+      "uncompressed_sha256": "e55a2e203fee090594ebc2608fece1d8c3d9e88c35b66734cecfa493080c3def",
+      "gzip_bytes": 2277,
+      "gzip_sha256": "d0396be1f09e62c985fa9fd93466c5409f24377f2efe9578191340a221d51192"
+    },
+    {
+      "file": "sustained-003-chromium151-exclusive-process.log.gz",
+      "original_run_file": "sustained-chromium151-exclusive/browser-process.log",
+      "uncompressed_bytes": 5863,
+      "uncompressed_sha256": "c9652311f43ff35e0afd8d1e67932a5081f29bda8ae620ee1e29e984a501b50d",
+      "gzip_bytes": 2082,
+      "gzip_sha256": "ca92ff0c2c9ac719a6293a01a1dbd636b28df47aa68f96437768d33463eb8083"
+    }
+  ]
+}
