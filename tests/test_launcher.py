@@ -3,6 +3,8 @@
 The separate Windows CEF campaign executes the actual pinned donor. This fixture
 checks launcher orchestration, quoting, origin selection and exit propagation.
 """
+import contextlib
+import io
 import json
 import os
 import signal
@@ -13,7 +15,9 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
+from tools import launch
 from tools.prepare import ROOT
 
 
@@ -48,6 +52,65 @@ while True:
 Path(os.environ['POCKET_LAUNCH_REPORT']).write_text(json.dumps({'args': vars(args), 'health': health}))
 sys.exit(int(os.environ['POCKET_LAUNCH_EXIT']))
 '''
+
+
+class LauncherStartupFailureTests(unittest.TestCase):
+    def exercise_watcher_failure(self, failure):
+        """Inject failure after child creation without starting a process/socket."""
+        events = []
+        server = MagicMock()
+        server.server_port = 8123
+        server.__enter__.return_value = server
+        server.__exit__.side_effect = lambda *args: events.append('server closed')
+        child = MagicMock()
+        child.returncode = None
+        child.poll.side_effect = lambda: child.returncode
+
+        def terminate():
+            events.append('owned child terminated')
+            child.returncode = -15
+
+        def wait(timeout=None):
+            if child.returncode is None:
+                raise subprocess.TimeoutExpired('owned child fixture', timeout)
+            events.append('owned child reaped')
+            return child.returncode
+
+        child.terminate.side_effect = terminate
+        child.wait.side_effect = wait
+        watcher = MagicMock()
+        watcher.start.side_effect = failure
+        argv = ['launch.py', '--port', '8123', '--asciiomium', sys.executable]
+        observed = None
+        with patch.object(sys, 'argv', argv), \
+                patch.object(launch, 'create_server', return_value=server), \
+                patch.object(launch.subprocess, 'Popen', return_value=child) as start, \
+                patch.object(launch.threading, 'Thread', return_value=watcher), \
+                contextlib.redirect_stdout(io.StringIO()):
+            try:
+                launch.main()
+            except BaseException as exc:
+                observed = exc
+
+        start.assert_called_once()
+        watcher.start.assert_called_once()
+        server.serve_forever.assert_not_called()
+        child.terminate.assert_called_once()
+        child.kill.assert_not_called()
+        self.assertEqual(events, ['owned child terminated', 'owned child reaped', 'server closed'])
+        return child, observed
+
+    def test_watcher_start_error_reaps_owned_child_and_preserves_error(self):
+        failure = RuntimeError("can't start new thread")
+        child, observed = self.exercise_watcher_failure(failure)
+        self.assertIs(observed, failure)
+        child.wait.assert_called_once_with(timeout=3)
+
+    def test_watcher_start_interrupt_reaps_owned_child_after_grace_period(self):
+        child, observed = self.exercise_watcher_failure(KeyboardInterrupt())
+        self.assertIsNone(observed)
+        self.assertEqual(child.wait.call_count, 2)
+        self.assertTrue(all(call.kwargs == {'timeout': 3} for call in child.wait.call_args_list))
 
 
 @unittest.skipUnless(os.name == 'posix', 'This subprocess fixture uses a POSIX shebang; actual CEF runs on Windows separately')

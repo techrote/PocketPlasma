@@ -1,0 +1,40 @@
+{
+  "schema": "pocket-launcher-startup-ownership-review-v1",
+  "scope": "Narrow native-child ownership repair around watcher-thread startup; no package-generation, workflow, native donor, server-path or renderer changes.",
+  "baseline": {
+    "commit": "42c9397e3440fac428b09e429178f4d9e8b77f08",
+    "launch_sha256": "1c3044011516d00b59bf82fbe427a983021f1135d5610441ca2b0d7eb8cb936e",
+    "launch_matches_audited_d10d508": true,
+    "command": "python -B -m unittest discover -s tests -p test_launcher.py -k LauncherStartupFailureTests -v",
+    "tests": 2,
+    "failures": 2,
+    "observed_failure": "Both injected watcher-start failures reached the server context exit without terminating or reaping the successfully created child; each failed with Expected 'terminate' to have been called once. Called 0 times."
+  },
+  "candidate": {
+    "identity": "Exact modified file hashes below, based on the baseline commit; these are the bytes executed before this evidence commit.",
+    "file_sha256": {
+      "tools/launch.py": "b4a5bb92519d1698cf57d551df6f670b59f896f06a7aa313bdbaef6720189c57",
+      "tests/test_launcher.py": "572f0a229820b7fb3548ae04b35885929af6a0607e6f1c28a3545cfaa293551f"
+    },
+    "change": "The existing child cleanup try/finally now encloses child creation and watcher startup as well as serving. It retains the current interrupt grace period, bounded termination and original startup exception.",
+    "command": "python -B -m unittest discover -s tests -p test_launcher.py -v",
+    "tests": 4,
+    "passed": 4,
+    "failures": 0,
+    "regressions": [
+      "Watcher RuntimeError terminates and reaps the owned child before the server context exits, then preserves the original error.",
+      "Watcher KeyboardInterrupt grants the existing three-second modeled grace period, then terminates and reaps the owned child before server context exit.",
+      "Existing actual POSIX fake-host fixture still fetches HTTP health/site, handles spaces and explicit arguments, stops its server and propagates native exit status.",
+      "Existing owned-process-group interrupt fixture still permits the fake native host to finish graceful cleanup before forced termination."
+    ]
+  },
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux"
+  },
+  "limits": [
+    "The two new startup failures are injected into an in-memory child/server fixture; they start no subprocess, thread or socket and do not reproduce actual operating-system thread exhaustion.",
+    "The two existing subprocess tests execute explicitly fake native hosts on POSIX. They do not establish Windows CEF startup-failure behavior or physical terminal/device acceptance.",
+    "The previous d10d508 package audit retains its original source identity. A package containing this repair needs its own source-specific CI and artifact evidence."
+  ]
+}

@@ -118,27 +118,28 @@ def main():
         else:
             print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         child = None
-        if exe:
-            profile = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'PocketPlasma' / 'ASCIIomiumProfile'
-            command = [
-                str(exe), '--url', url, '--width', '1280', '--height', '800',
-                '--fps', str(args.fps), '--cef-fps', str(args.cef_fps), '--colors', args.colors,
-                '--profile', str(profile),
-            ]
-            if args.downloads:
-                command += ['--downloads', str(args.downloads.resolve())]
-            try:
-                child = subprocess.Popen(command)
-            except OSError as exc:
-                cli.exit(1, f'Could not launch ASCIIomium: {exc}\n')
-            def wait_for_host():
-                child.wait()
-                server.shutdown()
-            threading.Thread(target=wait_for_host, daemon=True).start()
-        elif not args.no_open:
-            threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
         interrupted = False
         try:
+            # Own a created child even if watcher startup fails or is interrupted.
+            if exe:
+                profile = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'PocketPlasma' / 'ASCIIomiumProfile'
+                command = [
+                    str(exe), '--url', url, '--width', '1280', '--height', '800',
+                    '--fps', str(args.fps), '--cef-fps', str(args.cef_fps), '--colors', args.colors,
+                    '--profile', str(profile),
+                ]
+                if args.downloads:
+                    command += ['--downloads', str(args.downloads.resolve())]
+                try:
+                    child = subprocess.Popen(command)
+                except OSError as exc:
+                    cli.exit(1, f'Could not launch ASCIIomium: {exc}\n')
+                def wait_for_host():
+                    child.wait()
+                    server.shutdown()
+                threading.Thread(target=wait_for_host, daemon=True).start()
+            elif not args.no_open:
+                threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
             server.serve_forever()
         except KeyboardInterrupt:
             interrupted = True
