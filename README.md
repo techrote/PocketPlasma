@@ -31,11 +31,13 @@ The first command downloads and verifies the pinned dependencies. Later launches
 - **Twelve compositions** run through the real Python/ANSI/xterm pipeline: original plasma, travelling waves, cellular interference, vortices, kaleidoscope, Julia orbit, ripples, analytic gravity lenses, woven turbulence, echo lattice, solar filaments and aurora.
 - **Direct transient motion** reshapes frequency, hue rate, radius, speed and coordinates while preserving PlasmaTerm's saved configuration, palette editor, Keybed and Energy modulation. Gyro Z is a rate, never an absolute heading.
 - **A usable Studio workspace** fits desktop and narrow screens, retains the original movable windows, and keeps an explicit way out of Stage view. Manual sliders and smooth motion paths are always available without a board.
-- **Named local presets** support independent snapshots, explicit replacement, export/import, deletion undo and an in-memory fallback when browser storage is unavailable.
+- **Named local presets** support independent snapshots, explicit replacement, export, ordinary-browser file import, deletion undo and exportable local recovery when storage is unavailable or another tab changes the library.
 - **Motion recording and replay** preserve raw samples and calibration, with pause, seeking, loop, playback speed and bounded capacity. Source changes and interruptions finish the current take safely.
 - **Actual-frame capture and matrix sampling** read terminal background colours. Filtered 8×8 sampling and colour smoothing avoid checkerboard aliasing; stale or unavailable renderer data is labelled honestly.
 - **Bounded device transport** provides an explicit WebSerial chooser and an opt-in loopback bridge. Slow consumers retain the newest unsent state; stale input, source changes and disconnects neutralize motion.
 - **Independent candidate firmware** combines accelerometer and all three body-axis gyro rates into gravity-referenced tilt, accepts CRC-validated LED frames, recovers damaged framing, preserves complete telemetry lines under backpressure, and keeps conservative brightness/watchdog limits.
+
+The pinned native host requires `--downloads DIR` for exports and cancels local file pickers. Use the ordinary browser for **Import preset** and **Replay file**; native sessions can record and play a take in memory. [Quickstart](docs/QUICKSTART.md) explains completed export paths and recovery.
 
 Procedural compositions are analytic fields. They do not claim fluid, particle or persistent feedback simulation. A motion trace does not restore an entire artistic session.
 

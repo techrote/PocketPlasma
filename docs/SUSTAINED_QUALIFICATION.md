@@ -55,7 +55,7 @@ All attempts remain visible in the evidence record:
 |---|---|---|
 | Chromium 136, source `1c134d3` | Failed after 32.74 s with an unsupported fractional playback rate | Reproduced UI value mismatch; fixed and covered by actual replay controls |
 | Chromium 136, source `79bd11f` | Target process crashed after 138.47 s, with no page exception | Cause is unestablished; no process stderr or storage samples were available for that attempt |
-| Chromium 151, source `1aa7a31` | **PASS, 171.55 s**; all twelve modes, fifteen exercise cycles, five resizes, four matrix expiries, three Stage entries and four take imports | A short rehearsal only; no multi-hour claim |
+| Chromium 151, source `1aa7a31` | **PASS, 171.55 s**; all twelve modes, fifteen exercise cycles, five viewport-set requests, four matrix expiries, three Stage entries and four take imports | A short rehearsal only; no multi-hour claim |
 | First three-hour attempt, same application source | Executor interruption after the last observation at 30.38 s | The command session and tool runtime state disappeared; no application failure or completed run was recorded |
 | Chromium 151 restart, same source | Failed after 743.96 s; completed the real ten-minute take and two exercise cycles before a page crash | A Chromium 136 startup began about four seconds before the failure; no preceding fatal/OOM stack diagnostic established the cause |
 | Exclusive Chromium 151 retry, identical staged bytes | Failed after 226.87 s during initial recording, before replay | CDP reported `killed`, code `9`; host-global OOM kills rose from 16 to 18 during the final 15.33 s observation interval |
@@ -89,8 +89,8 @@ The Firefox control began at **2026-12-08 03:33 UTC** and its content process
 was reported killed at **04:20:10 UTC**. Its 182 observations include 61,898
 completed terminal writes at the last sample, one worker, and no recorded
 application, control or sampling errors. All 35 cycle captures were complete;
-the run exercised nine take imports, twelve viewport changes, seven Stage
-entries and nine matrix expirations. Its exported take has 10,943 samples over
+the run exercised nine take imports, twelve viewport-set requests (eleven size
+changes), seven Stage entries and nine matrix expirations. Its exported take has 10,943 samples over
 599,984 ms and occupies 1,573,385 bytes.
 
 At the last sample, summed descendant RSS was 953,256 KiB, below the earlier
