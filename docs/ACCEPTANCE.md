@@ -24,6 +24,12 @@ PASS only for the source, toolchain and environment that actually executed it.
 A newer draft commit does not inherit binary qualification merely because its
 tests look similar.
 
+Some host observations retain their original local worktree commit identifiers.
+The [source correspondence record](evidence/source-correspondence-003.json)
+maps them to published commits only when the complete Git trees are identical.
+Unmapped local revisions retain their original file hashes and limited evidence
+scope; another published revision is not silently substituted for them.
+
 ## Evidence available at this checkpoint
 
 | Gate | Executed evidence | Boundary |
