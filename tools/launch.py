@@ -113,7 +113,10 @@ def main():
         if args.stage:
             url += '?stage=1'
         print('PocketPlasma:', url, flush=True)
-        print('Keep this window open. Press Ctrl+C to stop.', flush=True)
+        if exe:
+            print('Press Ctrl+Alt+Q in ASCIIomium to close the host and its server. Ctrl+C goes to the page.', flush=True)
+        else:
+            print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         child = None
         if exe:
             profile = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'PocketPlasma' / 'ASCIIomiumProfile'
@@ -141,9 +144,9 @@ def main():
             interrupted = True
         finally:
             if child and interrupted and child.poll() is None:
-                # The native host shares this console and receives Ctrl+C too.
-                # Give its handler time to stop CEF and restore the terminal
-                # before escalating; immediate termination preempts cleanup.
+                # An externally delivered shared console interrupt can reach
+                # both processes. Give the child time to finish its cleanup
+                # before escalation. Native interactive Ctrl+C is page input.
                 try:
                     child.wait(timeout=3)
                 except (subprocess.TimeoutExpired, KeyboardInterrupt):
