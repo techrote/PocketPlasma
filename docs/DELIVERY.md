@@ -59,8 +59,11 @@ python -m tools.package_windows `
 
 CI includes these dependencies in both evaluator variants. `tools/bridge.lock.json`
 pins PySerial 3.5 and websockets 15.0.1 to the original PyPI universal wheels,
-totalling 260,328 bytes. The wheels remain intact, including their BSD notices;
-embedded Python imports them directly from fixed relative paths. No pip,
+totalling 260,328 bytes. The wheels remain intact; websockets carries its BSD
+notice inside the wheel. PySerial's wheel has SPDX identifiers, so its complete
+original BSD notice is also retained as `docs/licenses/pyserial-3.5-LICENSE.txt`,
+locked to the release's source commit and exact bytes. Embedded Python imports
+the wheels directly from fixed relative paths. No pip,
 system Python, native extension, user site packages or runtime network access is
 needed. The package's original embedded `python313._pth` gains only these two
 wheel paths, and `import site` remains disabled. `--verify` checks an existing

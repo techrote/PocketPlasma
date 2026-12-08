@@ -1,5 +1,13 @@
 {
   "schema": "pocketplasma-bridge-wheels-v1",
+  "notices": [
+    {
+      "path": "docs/licenses/pyserial-3.5-LICENSE.txt",
+      "source": "https://raw.githubusercontent.com/pyserial/pyserial/0e7634747568547b8a7f9fd0c48ed74f16af4b23/LICENSE.txt",
+      "sha256": "f91cb9813de6a5b142b8f7f2dede630b5134160aedaeaf55f4d6a7e2593ca3f3",
+      "bytes": 1885
+    }
+  ],
   "packages": {
     "pyserial": {
       "version": "3.5",

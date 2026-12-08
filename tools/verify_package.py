@@ -69,6 +69,10 @@ def _validate(read, measure, names, expected_source=None):
         pinned = json.loads(read('source/tools/bridge.lock.json'))
         if bridge != pinned or pinned.get('schema') != 'pocketplasma-bridge-wheels-v1':
             raise ValueError('portable bridge identity differs from the source lock')
+        for notice in pinned.get('notices', []):
+            expected = {'bytes': notice['bytes'], 'sha256': notice['sha256']}
+            if files.get(notice['path']) != expected or files.get('source/' + notice['path']) != expected:
+                raise ValueError('portable bridge notice differs from its source lock: ' + notice['path'])
         wheel_paths = []
         for row in pinned['packages'].values():
             name = 'runtime/wheels/' + row['filename']
