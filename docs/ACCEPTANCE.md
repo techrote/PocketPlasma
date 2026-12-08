@@ -1,23 +1,25 @@
 # PocketPlasma acceptance — evidence ladder
 
 Working status for the December 2026 Studio continuation. The latest completed
-[delivery checkpoint](evidence/delivery-2ec9901.json) records all four jobs passing
-for source `2ec99010920c6db257e893e8624829d5e71215d0` in
-[run 47977095093](https://github.com/techrote/PocketPlasma/actions/runs/47977095093).
-It includes the corrected browser smoothing fixture, actual Windows batch entry,
-and the generated firmware dependency lock and configuration. The
+[delivery checkpoint](evidence/delivery-6c424f3.json) records all four jobs passing
+for source `6c424f306d777c68e419e4a53e9f08b5b73efe14` in
+[run 47982727164](https://github.com/techrote/PocketPlasma/actions/runs/47982727164).
+It includes actual Windows batch entry, source-exact browser and native-host
+packages, the committed firmware dependency lock, the resolved USB console
+configuration, and the original SDK/component notice inventory. The
 [preceding checkpoint](evidence/delivery-1aa7a31.json) closed both packaging defects
 recorded in the [earlier artifact audit](evidence/checkpoint-eb34e02.json).
 
-The newer source `10047fc8ab0a0740959c7114c492e86620c02747`, including visibility,
+The preceding source `10047fc8ab0a0740959c7114c492e86620c02747`, including visibility,
 focus, protocol, IMU recovery and firmware notice changes, passed the host,
 browser and Windows jobs in
 [run 47982084424](https://github.com/techrote/PocketPlasma/actions/runs/47982084424).
 Firmware compiled and its committed dependency lock remained unchanged, but
 notice collection rejected IDF's empty optional component-list entry; no firmware
-artifact was uploaded. The collector now records and skips exact empty entries
-while still rejecting nonempty relative paths. Replacement artifact qualification
-remains pending. Mark a result
+artifact was uploaded. The corrected collector records and skips exact empty
+entries while still rejecting nonempty relative paths. The replacement artifact
+has now passed independent inspection; the earlier failure remains recorded in
+[its source-specific audit](evidence/delivery-10047fc.json). Mark a result
 PASS only for the source, toolchain and environment that actually executed it.
 A newer draft commit does not inherit binary qualification merely because its
 tests look similar.
@@ -28,12 +30,12 @@ tests look similar.
 |---|---|---|
 | Source ownership | Vendor snapshot compared against the inherited source; adapters remain outside `vendor/plasmaterm` | No upstream donor changes |
 | Protocol and motion | Node/Python tests; native C parser, IMU and CDC transmitter under address/undefined sanitizers | Synthetic host execution, not board accuracy |
-| Simulator | Genuine offline Pyodide/xterm: Chromium 136 smoke/renderer/interaction fixtures at `2ec9901`, plus the frozen `1aa7a31` Chromium 151 rehearsal through all twelve compositions | Headless browser evidence; each execution identifies its own source |
+| Simulator | Genuine offline Pyodide/xterm: Chromium 136 smoke/renderer/interaction fixtures at `6c424f3`, plus the frozen `1aa7a31` Chromium 151 rehearsal through all twelve compositions | Headless browser evidence; each execution identifies its own source |
 | Studio | Actual browser preset/file round trips, recording/replay/seek/loop, Stage exit and mobile pointer access | Hardware transport doubles are labelled synthetic |
 | Bridge | Real loopback WebSocket + pyserial pseudo-terminal, then browser-to-native-C LED frames | No physical COM port or USB device |
-| Windows browser package | Run `47977095093`, source `2ec9901`: all 119 corresponding-source files match raw Git blobs; 229-file base inventory, official Python 3.14.10 bytes and isolated wheel imports independently verified. The actual generated `000PLAY.bat` served source-matched health and Studio HTML from a path with spaces and unrelated working directory, then its owned process shut down | Batch-entry evidence proves package startup, not browser or device interaction |
-| Firmware compile | Source `2ec9901`: the seven-file artifact inventory and all six declared hashes match, including the actual lock and `sdkconfig`. Source `10047fc`: ESP-IDF 6.1 compiled the newer IMU/configuration and retained the committed lock; subsequent notice collection failed | Unflashed. There is no `10047fc` firmware artifact; original-notice packaging and the resolved console setting require the replacement artifact audit |
-| Native ASCIIomium | Same Windows run/source: all three actual CEF/Pyodide/xterm → serialized VT cases passed, including Stage; all nine evidence-file hashes and cleanup results independently verified. CI verified the 487-file complete bundle; this checkpoint's complete bundle was not independently downloaded again | Captured VT uses `--no-terminal`; physical terminal interaction and the CEF device picker remain separate |
+| Windows browser package | Run `47982727164`, source `6c424f3`: all 139 corresponding-source files match raw Git blobs; the 265-file base inventory, official Python 3.14.10 bytes and isolated wheel imports are independently verified. The generated `000PLAY.bat` served source-matched health and Studio HTML from a path with spaces and unrelated working directory, then its owned process shut down | Batch-entry evidence proves package startup, not browser or device interaction |
+| Firmware compile | Same run/source: exact 60-file artifact inventory and all 59 declared hashes verified. The committed component lock is byte-identical; `sdkconfig` confirms UART0 primary and no secondary USB Serial/JTAG console. The notice index accounts for 52 original files from the selected SDK and all three managed components | Unflashed. Compilation, configuration and notice custody do not establish physical USB or board behavior |
+| Native ASCIIomium | Same Windows run/source: all three actual CEF/Pyodide/xterm → serialized VT cases passed, including Stage; all nine evidence-file hashes and cleanup results independently verified. CI verified the 523-file complete bundle; this checkpoint's complete bundle was not independently downloaded again | Captured VT uses `--no-terminal`; physical terminal interaction and the CEF device picker remain separate |
 | Physical board | No execution in this session | USB enumeration, sensor axes/calibration, matrix order, watchdog timing and thermals remain unqualified |
 | Sustained operation | [171.55-second Chromium 151 rehearsal](SUSTAINED_QUALIFICATION.md) passed all twelve modes. Longer Chromium failures and an executor interruption are retained, including a renderer kill during recorded host OOM activity. A separate 2 h 40 min Firefox control is running against frozen source `1aa7a31` | No completed multi-hour or leak-free claim. Host-global OOM counters do not identify the victim or establish an application leak |
 
