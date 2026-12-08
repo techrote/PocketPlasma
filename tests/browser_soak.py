@@ -7,6 +7,7 @@ source identity and elapsed wall time. Memory observations do not prove that an
 application is leak-free, and no hardware or CEF is exercised here.
 """
 import argparse
+from contextlib import ExitStack
 import hashlib
 import json
 import os
@@ -119,7 +120,7 @@ def exercise_cycle(page, index, take, duration, result):
         page.locator('#pp-play-take').click()
     page.wait_for_function("window.__pocketDiagnostics().mode === 'replay'", timeout=10000)
     page.locator('#pp-loop').check()
-    page.locator('#pp-rate').select_option(('.25','.5','1','2')[index % 4])
+    page.locator('#pp-rate').select_option(('0.25','0.5','1','2')[index % 4])
     page.locator('#pp-seek').fill(str(round(duration * (.1,.3,.6,.85)[index % 4])))
     if not page.evaluate('window.__pocketDiagnostics().replay.playing'):
         page.locator('#pp-play').click()
@@ -129,6 +130,13 @@ def exercise_cycle(page, index, take, duration, result):
         before = page.evaluate('window.__plasmaMetrics.presentedFrames')
         page.wait_for_function('(value) => window.__plasmaMetrics.presentedFrames > value + 4', arg=before, timeout=20000)
         result['viewport_changes'] += 1
+    if index % 4 == 0:
+        open_section(page, 'pp-companion')
+        open_section(page, 'pp-matrix-setup')
+        page.locator('#pp-test-start').click()
+        page.wait_for_function('window.__pocketDiagnostics().companion.testing')
+        page.wait_for_function('!window.__pocketDiagnostics().companion.testing', timeout=10000)
+        result['matrix_expirations'] += 1
     if index % 5 == 0:
         page.locator('#pp-stage').click()
         page.wait_for_function("!document.getElementById('pp-stage-exit').hidden")
@@ -155,7 +163,7 @@ def run(args):
         'requested_seconds':args.duration, 'record_seconds':args.record_seconds,
         'browser':args.browser, 'physical_hardware_tested':False, 'cef_tested':False,
         'errors':[], 'external_requests':[], 'crashes':0, 'large_take_imports':0,
-        'viewport_changes':0, 'stage_entries':0, 'captures':[], 'gallery_modes':set(),
+        'viewport_changes':0, 'stage_entries':0, 'matrix_expirations':0, 'captures':[], 'gallery_modes':set(),
         'observations':[], 'started_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),
     }
     def save():
@@ -164,9 +172,10 @@ def run(args):
     save()
     started = None
     try:
-        with serve(args.site) as url, sync_playwright() as playwright:
+        with serve(args.site) as url, sync_playwright() as playwright, ExitStack() as cleanup:
             origin=urlsplit(url)
             browser=getattr(playwright,args.browser).launch(headless=True)
+            cleanup.callback(browser.close)
             result['browser_version']=browser.version
             context=browser.new_context(viewport={'width':1280,'height':800},service_workers='block',accept_downloads=True)
             def guard(route):
@@ -191,7 +200,6 @@ def run(args):
             cdp=context.new_cdp_session(page) if args.browser=='chromium' else None
             if cdp: cdp.send('Performance.enable')
             page.locator('#pp-demo').select_option('orbit')
-            page.locator('#pp-shake-action').select_option('off') if page.locator('#pp-shake-action').is_visible() else None
             open_section(page,'pp-recording')
             page.locator('#pp-record').click()
             page.wait_for_function('window.__pocketDiagnostics().recording.active')
@@ -217,7 +225,13 @@ def run(args):
                         page.locator('#pp-rate').select_option('2')
                         next_action=elapsed+args.action_interval
                     if take is not None and elapsed >= next_action:
-                        exercise_cycle(page,cycle,take,take_info['duration_ms'],result)
+                        result['active_cycle']=cycle
+                        try:
+                            exercise_cycle(page,cycle,take,take_info['duration_ms'],result)
+                        except Exception:
+                            try:result['failure_observation']=observe(page,started,cdp)
+                            except Exception:pass
+                            raise
                         cycle+=1;next_action=elapsed+args.action_interval
                     if elapsed >= next_sample:
                         item=observe(page,started,cdp)
@@ -260,7 +274,6 @@ def run(args):
                     'maximum_rss_sum_kib':max(memory),'median_rss_sum_kib':statistics.median(memory),
                     'interpretation':'Observed process RSS only; shared pages double-counted, no leak-free assertion.'}
             save()
-            browser.close()
     except Exception as error:
         result['status']='FAIL'
         result['failure']=str(error)
