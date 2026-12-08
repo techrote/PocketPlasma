@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import statistics
 import time
 from urllib.parse import urlsplit
@@ -61,6 +62,12 @@ def process_memory():
     rows = [{'pid': pid, **processes[pid]} for pid in sorted(descendants)]
     return {'descendant_rss_sum_kib': sum(row['rss_kib'] for row in rows), 'processes': rows,
             'note': 'RSS sum includes shared pages and the Playwright driver; not unique physical memory.'}
+
+
+def storage_observation(output):
+    usage = shutil.disk_usage(output)
+    return {'total_bytes': usage.total, 'used_bytes': usage.used, 'free_bytes': usage.free,
+            'scope': 'Filesystem containing evidence; shared activity can change usage independently of this run.'}
 
 
 def capture(page):
@@ -166,6 +173,7 @@ def run(args):
         'errors':[], 'external_requests':[], 'crashes':0, 'large_take_imports':0,
         'viewport_changes':0, 'stage_entries':0, 'matrix_expirations':0, 'captures':[], 'gallery_modes':set(),
         'observations':[], 'started_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),
+        'storage_at_start':storage_observation(output),
     }
     def save():
         document={**result,'gallery_modes':sorted(result['gallery_modes'])}
@@ -238,6 +246,7 @@ def run(args):
                         cycle+=1;next_action=elapsed+args.action_interval
                     if elapsed >= next_sample:
                         item=observe(page,started,cdp)
+                        item['storage']=storage_observation(output)
                         counts=item['metrics']
                         if last_presented != counts['presentedFrames']:
                             last_progress=elapsed;last_presented=counts['presentedFrames']
@@ -271,6 +280,7 @@ def run(args):
             result['cycles']=cycle
             result['status']='PASS'
             result['ended_utc']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())
+            result['storage_at_end']=storage_observation(output)
             if result['observations']:
                 memory=[row['memory']['descendant_rss_sum_kib'] for row in result['observations']]
                 result['memory_summary']={'first_rss_sum_kib':memory[0],'last_rss_sum_kib':memory[-1],
@@ -281,6 +291,7 @@ def run(args):
         result['status']='FAIL'
         result['failure']=str(error)
         result['elapsed_seconds']=time.monotonic()-started if started else None
+        result['storage_at_end']=storage_observation(output)
         save()
         raise
     print(json.dumps({key:result.get(key) for key in ('status','source','browser_version','elapsed_seconds','cycles','take','memory_summary')},indent=2))
