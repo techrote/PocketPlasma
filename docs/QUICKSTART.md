@@ -54,6 +54,8 @@ Use **My presets** to name, save, replace, export and import a Studio setup. Pre
 
 **Capture PNG** exports actual terminal cell colours. The 8×8 companion identifies whether it is sampling live terminal backgrounds or showing a procedural fallback.
 
+If **Renderer unavailable** appears, the panel shows the startup error while the simulator, motion recording and preset tools remain usable. Choose **Open diagnostics**, then **Export report** to retain the failure details. Export your motion take and presets before restoring the missing renderer files or connection and reloading the page. The application does not reload automatically.
+
 ## Connect an explicitly chosen board
 
 The independent firmware is a candidate for the Waveshare ESP32-S3-Matrix. Read [hardware commissioning](HARDWARE.md) before any separately authorized flashing. The application never flashes hardware or selects a serial device automatically.

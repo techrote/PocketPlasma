@@ -100,6 +100,12 @@ even if the ordinary outer manifest was regenerated. Windows CI performs this
 comparison before publishing either evaluator. The extracted package's default
 `Verify.cmd` continues to work without Git installed.
 
+The Windows startup gate invokes the generated `000PLAY.bat` from an extracted
+path containing spaces and an unrelated working directory. It checks that the
+actual loopback server serves the expected source and Studio HTML, then stops
+only the process tree it launched. This check uses `--no-open`; the separate
+native campaign below executes CEF.
+
 `BUILD.json` names the PocketPlasma commit/tree and Python runtime hash.
 `MANIFEST.json` records all packaged file sizes and hashes. ZIP entry order,
 permissions and timestamps are fixed; equivalent inputs under the same
