@@ -1,6 +1,10 @@
 """Optional real-Pyodide/xterm regression. No CEF, USB or hardware assertions."""
 import argparse
+import functools
+import http.server
 import json
+import threading
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
@@ -87,7 +91,7 @@ def run(url, offline=False):
         page.wait_for_function('window.__pocketPlasmaBridge.sampleLed() === null', timeout=5000)
         assert not errors, errors
         assert not external, external
-        result = {'browser': browser.version, 'offline': offline, 'capture': capture,
+        result = {'passed': True, 'browser': browser.version, 'offline': offline, 'capture': capture,
                   'live_sample_misses': missed, 'diagnostics': diagnostics, 'metrics': metrics,
                   'worker_expiry_verified': True, 'stopped_renderer_sample_expired': True,
                   'scope': 'Chromium/Pyodide/xterm only; no CEF, serial device or hardware test.'}
@@ -99,6 +103,32 @@ def run(url, offline=False):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--url', default='http://127.0.0.1:8000/web/')
+    cli.add_argument('--site', type=Path, help='Serve this staged site through a temporary loopback server')
+    cli.add_argument('--output', type=Path, help='Write the structured result, retaining a failure reason on error')
     cli.add_argument('--offline', action='store_true')
     args = cli.parse_args()
-    run(args.url, args.offline)
+    server = None
+    if args.site:
+        if not (args.site / 'web/index.html').is_file():
+            cli.error('--site must contain web/index.html')
+        class QuietHandler(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *values):
+                pass
+        handler = functools.partial(QuietHandler, directory=str(args.site.resolve()))
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        args.url = f'http://127.0.0.1:{server.server_port}/web/'
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        result = run(args.url, args.offline)
+        if args.output:
+            args.output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+    except Exception as error:
+        if args.output:
+            args.output.write_text(json.dumps({'passed': False, 'error': str(error)}, indent=2) + '\n', encoding='utf-8')
+        raise
+    finally:
+        if server:
+            server.shutdown(); server.server_close(); thread.join(timeout=5)
