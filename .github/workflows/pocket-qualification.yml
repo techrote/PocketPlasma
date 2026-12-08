@@ -97,6 +97,7 @@ jobs:
           python tools/local_assets.py --output build/assets
           python tools/prepare.py --assets build/assets
           python tests/browser_smoke.py --site build/site --offline --output build/browser-result.json --screenshot build/browser.png
+          python tests/browser_renderer.py --site build/site --offline --output build/browser-renderer-result.json
           python tests/browser_bridge.py --site build/site --output build/browser-bridge-result.json
           python tests/browser_interaction.py --site build/site --output build/browser-interaction-result.json --screenshot build/browser-mobile.png
       - uses: actions/upload-artifact@v4
@@ -105,6 +106,7 @@ jobs:
           name: PocketPlasma-browser-evidence
           path: |
             build/browser-result.json
+            build/browser-renderer-result.json
             build/browser-bridge-result.json
             build/browser-interaction-result.json
             build/browser.png
