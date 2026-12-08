@@ -80,7 +80,17 @@ def host_memory_observation():
                 values[name + '_kib'] = int(rest.split()[0])
     except (OSError, ValueError):
         return None
-    return {'values': values, 'scope': 'Host-visible /proc/meminfo; shared activity is included and cgroup limits may differ.'}
+    oom_kills = None
+    try:
+        for line in Path('/proc/vmstat').read_text().splitlines():
+            name, value = line.split()
+            if name == 'oom_kill':
+                oom_kills = int(value)
+                break
+    except (OSError, ValueError):
+        pass
+    return {'values': values, 'oom_kills_host_total': oom_kills,
+            'scope': 'Host-visible memory and kernel OOM-kill counter; shared activity is included, victims are not identified, and cgroup limits may differ.'}
 
 
 def capture(page):
@@ -183,7 +193,7 @@ def run(args):
         'requested_seconds':args.duration, 'record_seconds':args.record_seconds,
         'browser':args.browser, 'chromium_channel':args.chromium_channel if args.browser=='chromium' else None,
         'physical_hardware_tested':False, 'cef_tested':False,
-        'errors':[], 'external_requests':[], 'crashes':0, 'large_take_imports':0,
+        'errors':[], 'external_requests':[], 'crashes':0, 'browser_process_events':[], 'large_take_imports':0,
         'viewport_changes':0, 'stage_entries':0, 'matrix_expirations':0, 'captures':[], 'gallery_modes':set(),
         'observations':[], 'started_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),
         'storage_at_start':storage_observation(output),
@@ -202,6 +212,21 @@ def run(args):
             browser=getattr(playwright,args.browser).launch(**launch)
             cleanup.callback(browser.close)
             result['browser_version']=browser.version
+            if args.browser == 'chromium':
+                # Browser-level Target events retain the termination status and
+                # code that Playwright's page crash callback does not expose.
+                browser_cdp = browser.new_browser_cdp_session()
+                def target_crashed(event):
+                    result['browser_process_events'].append({
+                        'event': 'Target.targetCrashed', 'details': event,
+                        'utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                        'elapsed_seconds': time.monotonic()-started if started else None,
+                        'host_memory': host_memory_observation(),
+                    })
+                    result['browser_process_events'] = result['browser_process_events'][-16:]
+                    save()
+                browser_cdp.on('Target.targetCrashed', target_crashed)
+                browser_cdp.send('Target.setDiscoverTargets', {'discover': True})
             context=browser.new_context(viewport={'width':1280,'height':800},service_workers='block',accept_downloads=True)
             def guard(route):
                 requested=urlsplit(route.request.url)
