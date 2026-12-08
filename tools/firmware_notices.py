@@ -35,15 +35,22 @@ def collect_notices(idf, build, managed, destination):
     if bootloader.is_file():
         descriptions.append(bootloader)
     components = set()
+    empty_component_entries = {}
     for description in descriptions:
         metadata = json.loads(description.read_bytes())
         paths = metadata.get('build_component_paths') if isinstance(metadata, dict) else None
         if not isinstance(paths, list) or not paths or not all(isinstance(path, str) for path in paths):
             raise ValueError('IDF project description has no component paths')
+        # IDF 6.1 joins the build and optional test-component lists with a
+        # semicolon before make_json_list serializes them. With no test
+        # components that produces a trailing empty string, not a directory.
+        empty_component_entries[description.relative_to(build).as_posix()] = paths.count('')
         for raw_path in paths:
+            if raw_path == '':
+                continue
             path = Path(raw_path)
             if not path.is_absolute():
-                raise ValueError('IDF component paths must be absolute build inputs')
+                raise ValueError('IDF component paths must be absolute build inputs: ' + repr(raw_path))
             path = path.resolve()
             if path.is_relative_to(idf):
                 relative = path.relative_to(idf)
@@ -121,6 +128,7 @@ def collect_notices(idf, build, managed, destination):
         'sdk_root_notice_directories': [path.name for path in root_notice_directories],
         'managed_components': [path.name for path in managed_components],
         'project_descriptions': [path.relative_to(build).as_posix() for path in descriptions],
+        'empty_component_entries_ignored': empty_component_entries,
         'files': dict(sorted(entries.items())),
         'bytes': total_bytes,
     }

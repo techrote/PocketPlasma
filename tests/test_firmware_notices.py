@@ -24,7 +24,9 @@ class FirmwareNoticeTests(unittest.TestCase):
         (managed / 'owner__usb' / 'COPYING').write_bytes(b'Original managed notice\n')
         (managed / 'owner__usb' / 'LICENSES' / 'BSD.txt').write_bytes(b'Original nested notice\n')
         (build / 'bootloader').mkdir(parents=True)
-        metadata = json.dumps({'build_component_paths': [str(selected)]})
+        # IDF 6.1 appends the empty optional test-component list before JSON
+        # serialization, leaving an empty final element in normal builds.
+        metadata = json.dumps({'build_component_paths': [str(selected), '']})
         (build / 'project_description.json').write_text(metadata)
         (build / 'bootloader' / 'project_description.json').write_text(metadata)
         return idf, build, managed
@@ -50,7 +52,18 @@ class FirmwareNoticeTests(unittest.TestCase):
             self.assertEqual(index['managed_components'], ['owner__usb'])
             self.assertEqual(index['sdk_components'], ['components/selected'])
             self.assertEqual(index['project_descriptions'], ['project_description.json', 'bootloader/project_description.json'])
+            self.assertEqual(index['empty_component_entries_ignored'], {
+                'project_description.json': 1, 'bootloader/project_description.json': 1})
             self.assertEqual(set(index['files']), set(expected))
+
+    def test_nonempty_relative_component_path_is_still_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            idf, build, managed = self.inputs(root)
+            (build / 'project_description.json').write_text(json.dumps({
+                'build_component_paths': [str(idf / 'components' / 'selected'), '../other', '']}))
+            with self.assertRaisesRegex(ValueError, 'must be absolute'):
+                collect_notices(idf, build, managed, root / 'notices')
 
     def test_notice_symlink_cannot_copy_unrelated_files_outside_the_build_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
