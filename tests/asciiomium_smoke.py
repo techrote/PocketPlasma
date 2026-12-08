@@ -26,8 +26,8 @@ PROBE = r'''<!doctype html><meta charset="utf-8"><title>PocketPlasma CEF qualifi
 <style>html,body{margin:0;width:100%;height:100%;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
 <iframe id="app" src="/web/" title="Unchanged PocketPlasma application"></iframe>
 <script>
-const token=new URL(location.href).searchParams.get('token'), started=performance.now();
-const observed={schema:'pocketplasma-cef-app-v1',success:false,errors:[],captures:[],motion_seen:false,composition_seen:false,recenter_seen:false};
+const params=new URL(location.href).searchParams,token=params.get('token'), started=performance.now();
+const observed={schema:'pocketplasma-cef-app-v1',success:false,errors:[],captures:[],motion_seen:false,composition_seen:false,recenter_seen:false,stage_requested:params.get('stage')==='1',stage_visible:false};
 let done=false,phase=0,phaseFrame=0,hooked=false;
 async function finish(failure){
  if(done)return;done=true;
@@ -48,6 +48,8 @@ const interval=setInterval(()=>{
   }
   const d=w.__pocketDiagnostics?.(),m=w.__plasmaMetrics;
   if(!d?.plasmaReady||!m||m.presentedFrames<3)return;
+  observed.stage_visible=w.document.getElementById('pp-stage-exit')?.hidden===false;
+  if(observed.stage_requested&&!observed.stage_visible)return;
   const capture=w.__pocketPlasmaBridge?.capture();if(!capture)return;
   let hash=2166136261,lit=0;
   for(const value of capture.rgb){hash=Math.imul(hash^value,16777619);if(value)lit++;}
@@ -77,7 +79,10 @@ class ProbeHandler(SiteHandler):
             if token != self.server.probe_token:
                 self.send_error(403)
                 return None
-            body = PROBE.encode('utf-8')
+            document = PROBE
+            if parse_qs(parsed.query).get('stage', ['0'])[0] == '1':
+                document = document.replace('src="/web/"', 'src="/web/?stage=1"')
+            body = document.encode('utf-8')
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(body)))
@@ -159,14 +164,16 @@ def run(package, output):
             process = recorded([str(executable), '--version'], tmp, 20, version)
             if process.returncode or donor['source_revision'] not in process.stdout or 'CEF ABI/header match: yes' not in process.stdout:
                 raise ValueError('native donor version/source/ABI check failed')
-            for colors, fps, columns, rows in [('256', 10, 80, 30), ('1024', 15, 120, 40), ('true', 20, 160, 50)]:
-                label = f'{colors}-{fps}fps-{columns}x{rows}'
-                record = {'case': label, 'colors': colors, 'terminal_fps_cap': fps, 'columns': columns, 'rows': rows}
+            for colors, fps, columns, rows, stage in [('256', 10, 80, 30, False), ('1024', 15, 120, 40, True), ('true', 20, 160, 50, False)]:
+                label = f'{colors}-{fps}fps-{columns}x{rows}' + ('-stage' if stage else '')
+                record = {'case': label, 'colors': colors, 'terminal_fps_cap': fps, 'columns': columns, 'rows': rows, 'stage': stage}
                 summary['cases'].append(record)
                 with server.probe_lock:
                     server.probe_token = secrets.token_hex(16)
                     server.probe_result = None
                 url = f'http://127.0.0.1:{server.server_port}/__pocketplasma__/probe?token={server.probe_token}'
+                if stage:
+                    url += '&stage=1'
                 report = output / (label + '.json')
                 svg = output / (label + '.svg')
                 vt = output / (label + '.vt')
@@ -186,6 +193,8 @@ def run(package, output):
                 observation = record['application']
                 if not observation or observation.get('success') is not True:
                     raise ValueError('real PlasmaTerm app probe failed: ' + label)
+                if observation.get('stage_visible') is not stage:
+                    raise ValueError('native Stage entry did not match the requested presentation: ' + label)
                 if not (native.get('load', {}).get('complete') and native['load']['http_status'] == 200
                         and native.get('runtime', {}).get('closed_cleanly')
                         and native.get('browser', {}).get('profile_cleanup')

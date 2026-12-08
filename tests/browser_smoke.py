@@ -2,6 +2,7 @@
 import argparse
 import contextlib
 import json
+import math
 import struct
 import sys
 import threading
@@ -78,6 +79,10 @@ def exercise_studio(page):
     recording_bytes = Path(exported.value.path()).read_bytes()
     recording = json.loads(recording_bytes)
     assert recording['schema'] == 'pocket-motion-v1' and len(recording['frames']) > 25
+    initial_state = recording.get('initialState')
+    assert isinstance(initial_state, dict) and initial_state.get('schema') == 'pocket-mapper-state-v1'
+    assert all(type(initial_state['filtered'][key]) in (int, float) and math.isfinite(initial_state['filtered'][key])
+               for key in ('x', 'y', 'twist', 'magnitude'))
     assert all(a['ms'] <= b['ms'] for a, b in zip(recording['frames'], recording['frames'][1:]))
     page.locator('#pp-play-take').click()
     page.wait_for_function("window.__pocketDiagnostics().mode === 'replay' && window.__pocketDiagnostics().replay.playing")
@@ -114,6 +119,7 @@ def exercise_studio(page):
     return {'preset_id': selected, 'preset_name': preset['name'], 'recorded_samples': len(recording['frames']),
             'recorded_ms': recording['frames'][-1]['ms'], 'png_width': width, 'png_height': height,
             'preset_file_roundtrip': True, 'recording_file_roundtrip': True, 'replay_loop_seek_rate': True,
+            'mapper_initial_state_recorded': True,
             'stage_recovery': True}
 
 

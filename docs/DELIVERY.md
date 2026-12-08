@@ -70,11 +70,23 @@ wheel paths, and `import site` remains disabled. `--verify` checks an existing
 wheel cache without making network requests.
 
 Commit packaging tool changes before using `--source`: the tool refuses to label
-uncommitted build helpers with an earlier commit. It exports the full requested
-Git tree, invokes **that export's staging script**, and copies that source's
+uncommitted build helpers with an earlier commit. It reads the full requested
+Git tree as literal blobs, invokes **that export's staging script**, and copies that source's
 launcher. Untracked files and uncommitted renderer edits cannot enter the bundle
 under the requested identity. The complete corresponding source, firmware,
 tests, documentation and original licences are retained in `source/`.
+
+Literal blob export matters on Windows: ordinary `git archive` can apply
+`core.autocrlf`, changing documentation and build files to CRLF despite the
+recorded source commit. The packager verifies each exported blob's Git identity
+and ignores archive substitution/exclusion attributes, retaining all source
+files. Host regressions exercise an explicit `core.autocrlf=true` repository.
+For an independent comparison against a checked-out repository, add
+`--source-repo .` to the verification command. This checks the packaged source
+inventory and each actual Git blob identity, and catches rewritten newlines
+even if the ordinary outer manifest was regenerated. Windows CI performs this
+comparison before publishing either evaluator. The extracted package's default
+`Verify.cmd` continues to work without Git installed.
 
 `BUILD.json` names the PocketPlasma commit/tree and Python runtime hash.
 `MANIFEST.json` records all packaged file sizes and hashes. ZIP entry order,
@@ -211,7 +223,10 @@ the complete extracted package: 256 colours / 10 FPS / 80×30, 1024 / 15 / 120×
 and true colour / 20 / 160×50. Each uses the unchanged app in a same-origin,
 full-viewport observation fixture, genuine Pyodide/xterm frames, programmatic
 simulator tilt, composition changes and recentering. Reports retain actual CEF
-paints, serialized terminal frames, timing, SVG/VT snapshots and cleanup. These
+paints from the normal studio in the first/third cases and the explicitly
+requested Stage view in the middle case, checking the visible exit control.
+Reports retain serialized terminal
+frames, timing, SVG/VT snapshots and cleanup. These
 are measured runtime paths; `--no-terminal` deliberately does not claim console
 writes, physical Windows Terminal interaction, USB, a device picker or hardware
 acceptance. The basic browser evaluator is uploaded before this optional native
