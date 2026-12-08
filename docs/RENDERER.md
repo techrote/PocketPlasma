@@ -127,12 +127,13 @@ node --test tests/*.test.mjs
 python -m unittest discover -s tests -v
 ```
 
-The optional `tests/browser_renderer.py --offline` uses the genuine staged
-Pyodide worker and xterm with Playwright/Chromium. Serve an asset-localized
-`build/site` first. It checks focused-button commands, keyboard isolation,
+`python tests/browser_renderer.py --site build/site --offline` uses the genuine
+staged Pyodide worker and xterm with Playwright/Chromium and serves the localized
+site through its own temporary loopback server. It checks focused-button commands, keyboard isolation,
 complete-cell capture, cached LED reads during async writes, worker-owned motion
-expiry and LED sample expiry after stopping the renderer. This fixture is not
-part of lightweight CI and makes no CEF or physical-hardware claim.
+expiry and LED sample expiry after stopping the renderer. It runs in the browser
+qualification gate separately from lightweight host tests, and makes no CEF or
+physical-hardware claim.
 
 Compare the previous cumulative source with the current adapter:
 
@@ -151,3 +152,10 @@ and 1.81–1.86× with moving poses; individual cases ranged from 1.258× to 3.5
 These are native render-function measurements on the execution host, not
 Pyodide, whole-application, CEF or hardware frame-rate predictions. The exact
 hook hashes and individual measurements accompany the evidence JSON files.
+
+The native timing files preserve the bytes actually measured: their candidate
+had one additional final LF byte before whitespace cleanup. Appending that byte
+to the committed hook reproduces the measured hash exactly; each evidence file
+records this mapping and the committed hook hash. No executable text differs.
+The real browser comparison in [BROWSER_PERFORMANCE.md](BROWSER_PERFORMANCE.md)
+uses the exact committed hook and reports its distinct presentation bottleneck.

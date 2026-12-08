@@ -810,5 +810,11 @@
       "wall_speedup": 3.552,
       "cpu_speedup": 3.553
     }
-  ]
+  ],
+  "candidate_source_provenance": {
+    "committed_hook_sha256": "4deb6cf7468121fe250138b52633485b3d5e6b8bd58b4bf9a64788982050f494",
+    "measured_hook_sha256": "c7f3dcfae5754f0f58a5180c2995df46e836e61958377e44dcda7710d0ef9351",
+    "exact_byte_difference": "The measured file had one additional final LF byte. Appending b\"\\n\" to the committed hook reproduces its recorded SHA-256. No executable source text differs.",
+    "timings_preserved": true
+  }
 }
