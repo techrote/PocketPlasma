@@ -186,6 +186,16 @@ document.title = 'PocketPlasma · Motion colour studio';
 // viewport in this adapter without changing the pinned upstream snapshot.
 document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
 const $ = id => root.querySelector('#' + id);
+new ResizeObserver(() => {
+  const body = $('pp-body'), focused = document.activeElement;
+  if (!body.contains(focused)) return;
+  const bounds = body.getBoundingClientRect(), control = focused.getBoundingClientRect();
+  if (!bounds.height || !control.height) return;
+  // Resize or a wrapping status message can shrink the scroll area without
+  // changing focus. Keep that existing control visible; never move focus.
+  if (control.top < bounds.top + 4) body.scrollTop += control.top - bounds.top - 4;
+  else if (control.bottom > bounds.bottom - 4) body.scrollTop += control.bottom - bounds.bottom + 4;
+}).observe($('pp-body'));
 const roll = $('pp-roll'), pitch = $('pp-pitch'), twist = $('pp-twist');
 const sliders = [roll, pitch, twist];
 const storage = availableStorage(window), library = new PresetLibrary(storage);
@@ -202,6 +212,7 @@ let stageActive = false, collapsedBeforeStage = false, stageReturnFocus = null;
 let stageOnLoad = new URLSearchParams(location.search).get('stage') === '1';
 let runtimeWasReady = false;
 let diagnosticData = null, lastMeasurement = 0, provenance = null, provenancePromise = null;
+let diagnosticExportBusy = false;
 let connectionReason = '', previousConnection = null;
 let rendererState = {state: 'starting', error: null};
 const recording = new MotionRecording();
@@ -212,6 +223,12 @@ function zeroSample() { return {roll: 0, pitch: 0, yawRate: 0, boot: false, touc
 function status(message) {
   const text = String(message).slice(0, 240);
   if (text !== statusMessage) { statusMessage = text; $('pp-status').textContent = text; }
+}
+function setActionBusy(button, busy) {
+  // Keep asynchronous actions in the tab order while rejecting repeat clicks.
+  // Native disabled would drop keyboard focus to the document body.
+  button.setAttribute('aria-disabled', String(busy));
+  button.setAttribute('aria-busy', String(busy));
 }
 function persist() {
   storageAvailable = savePreset(storage, preset);
@@ -522,7 +539,7 @@ function fitWorkspace() {
 }
 $('pp-shot').addEventListener('click', async () => {
   if (captureBusy) return;
-  captureBusy = true; $('pp-shot').disabled = true;
+  captureBusy = true; setActionBusy($('pp-shot'), true);
   try {
     const bridge = plasma();
     const frame = bridge?.captureAsync ? await bridge.captureAsync() : bridge?.capture();
@@ -545,7 +562,7 @@ $('pp-shot').addEventListener('click', async () => {
     download(fileName(COMPOSITIONS[preset.composition].name) + '.png', blob);
     status(`Captured ${frame.width} × ${frame.height} terminal cell colours as a ${canvas.width} × ${canvas.height} PNG.`);
   } catch (error) { status('Capture: ' + error.message); }
-  finally { captureBusy = false; $('pp-shot').disabled = false; }
+  finally { captureBusy = false; setActionBusy($('pp-shot'), false); }
 });
 function fileName(name) { return 'pocket-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60); }
 
@@ -591,14 +608,20 @@ $('pp-load-preset').addEventListener('click', () => {
   if (entry) { applyPreset(entry.preset); status(`Loaded “${entry.name}”.`); }
 });
 $('pp-delete-preset').addEventListener('click', () => {
+  const refocus = document.activeElement === $('pp-delete-preset');
   deletedPreset = library.remove($('pp-saved').value);
   syncLibrary('');
-  if (deletedPreset) status(`Deleted “${deletedPreset.name}”. Undo is available until the next deletion.`);
+  if (deletedPreset) {
+    if (refocus) $('pp-undo-delete').focus();
+    status(`Deleted “${deletedPreset.name}”. Undo is available until the next deletion.`);
+  }
 });
 $('pp-undo-delete').addEventListener('click', () => {
   if (!deletedPreset) return;
+  const refocus = document.activeElement === $('pp-undo-delete');
   try {
     library.restore(deletedPreset); const entry = deletedPreset; deletedPreset = null; syncLibrary(entry.id);
+    if (refocus) $('pp-saved').focus();
     status(`Restored “${entry.name}”.`);
   } catch (error) { status(error.message); }
 });
@@ -644,8 +667,11 @@ function syncTestIndex() {
   $('pp-test-index-name').textContent = `${label} · 0–${pattern.maxIndex}`;
 }
 function syncMatrixTestControls(now = performance.now()) {
-  $('pp-test-start').disabled = suspended || companion.active;
-  $('pp-test-stop').disabled = !companion.active;
+  const start = $('pp-test-start'), stop = $('pp-test-stop'), focused = document.activeElement;
+  start.disabled = suspended || companion.active;
+  stop.disabled = !companion.active;
+  if (focused === start && start.disabled && !stop.disabled) stop.focus();
+  else if (focused === stop && stop.disabled && !start.disabled) start.focus();
   if (companion.test) {
     const sending = Boolean(device && hasSample && !stale && !suspended);
     $('pp-test-state').textContent = `${Math.max(0, (companion.test.deadline - now) / 1000).toFixed(1)} s remaining · ${sending ? 'capped output to the connected device' : 'preview only; no device output'}.`;
@@ -893,7 +919,8 @@ $('pp-restart-metrics').addEventListener('click', () => {
   measurement.reset(); updateDiagnostics(performance.now(), true); status('New measurement window started.');
 });
 $('pp-export-diagnostics').addEventListener('click', async () => {
-  $('pp-export-diagnostics').disabled = true;
+  if (diagnosticExportBusy) return;
+  diagnosticExportBusy = true; setActionBusy($('pp-export-diagnostics'), true);
   try {
     const source = await readProvenance(), measured = updateDiagnostics(performance.now(), true);
     const capturedAt = new Date().toISOString();
@@ -908,7 +935,7 @@ $('pp-export-diagnostics').addEventListener('click', async () => {
     download('pocket-diagnostics-' + capturedAt.replace(/[:.]/g, '-') + '.json', new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'}));
     status('Diagnostics exported with this browser’s measurements and current setup.');
   } catch (error) { status('Diagnostics: ' + error.message); }
-  finally { $('pp-export-diagnostics').disabled = false; }
+  finally { diagnosticExportBusy = false; setActionBusy($('pp-export-diagnostics'), false); }
 });
 
 function refreshUi(now) {

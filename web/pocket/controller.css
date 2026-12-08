@@ -57,10 +57,11 @@ body.pocket-studio-layout #plasma-window:not(.is-maximized) .toolbar-drag-region
   background: #1b2d39; min-height: 33px;
 }
 #pocket-controller button { padding: 5px 9px; cursor: pointer; line-height: 1.25; touch-action: manipulation; }
-#pocket-controller button:hover:not(:disabled) { background: #2a4552; border-color: #6b929f; }
+#pocket-controller button:hover:not(:disabled):not([aria-disabled="true"]) { background: #2a4552; border-color: #6b929f; }
 #pocket-controller button[aria-pressed="true"] { border-color: var(--pp-accent); background: #263d3f; color: #e4fff3; }
-#pocket-controller button:active:not(:disabled) { background: #355866; }
+#pocket-controller button:active:not(:disabled):not([aria-disabled="true"]) { background: #355866; }
 #pocket-controller button:disabled, #pocket-controller select:disabled { opacity: .45; cursor: not-allowed; }
+#pocket-controller button[aria-disabled="true"] { opacity: .65; cursor: progress; }
 #pocket-controller :is(button, input, select, summary):focus-visible { outline: 2px solid var(--pp-accent); outline-offset: 3px; }
 #pocket-controller .pp-icon { flex: 0 0 33px; min-width: 33px; padding: 1px 7px; font-size: 19px; }
 #pocket-controller #pp-collapse { align-self: center; }

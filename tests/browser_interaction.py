@@ -6,6 +6,7 @@ axis orientation, LED wiring or thermal qualification.
 """
 import argparse
 import contextlib
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -71,6 +72,17 @@ def wait_ready(page, url):
         'window.__pocketDiagnostics?.().plasmaReady && window.__plasmaMetrics?.presentedFrames >= 3',
         timeout=120000,
     )
+
+
+def failure_observation(page):
+    """A crashed/unresponsive page must not swallow the original failure log."""
+    try:
+        return page.wait_for_function('''() => ({
+          last_state: window.__pocketDiagnostics?.() ?? null,
+          recent_synthetic_samples: window.__pocketFixture?.lastSamples ?? [],
+        })''', timeout=2000).json_value()
+    except Exception as error:
+        return {'state_unavailable': str(error)[:500]}
 
 
 def synthetic_device_cases(page):
@@ -287,8 +299,10 @@ def matrix_preview_cases(page):
     assert page.evaluate('__pocketDiagnostics().companion.layout.rotation') == 90
     page.locator('#pp-test-pattern').select_option('pixel')
     page.locator('#pp-test-index').fill('0')
-    page.locator('#pp-test-start').click()
+    page.locator('#pp-test-start').focus()
+    page.keyboard.press('Enter')
     page.wait_for_function('__pocketDiagnostics().ledSource === "test-pixel"')
+    assert page.evaluate('document.activeElement.id') == 'pp-test-stop'
     occupied = page.evaluate('''() => {
       const lit = id => {
         const data = document.getElementById(id).getContext('2d').getImageData(0, 0, 8, 8).data;
@@ -297,19 +311,74 @@ def matrix_preview_cases(page):
       return {logical: lit('pp-led'), wire: lit('pp-wire')};
     }''')
     assert occupied == {'logical': [0], 'wire': [7]}, occupied
+    page.keyboard.press('Enter')
+    assert not page.evaluate('__pocketDiagnostics().companion.testing')
+    assert page.evaluate('document.activeElement.id') == 'pp-test-start'
+    page.keyboard.press('Enter')
+    assert page.evaluate('__pocketDiagnostics().companion.testing')
     # Layout changes cancel the running test rather than leaving a misleading
     # smoothed pixel trail or silently extending the five-second bound.
     page.locator('#pp-mirror-x').check()
     assert not page.evaluate('__pocketDiagnostics().companion.testing')
+    assert page.evaluate('document.activeElement.id') == 'pp-mirror-x'
     page.locator('#pp-test-start').click()
     page.wait_for_function('__pocketDiagnostics().companion.testing')
     page.wait_for_function('!__pocketDiagnostics().companion.testing', timeout=7500)
     page.wait_for_function('__pocketDiagnostics().ledSource !== "test-pixel"')
+    assert page.evaluate('document.activeElement.id') == 'pp-test-start'
+    # Automatic expiry returns focus only if Stop still owns it. It must not
+    # interrupt a user who has continued into another control.
+    page.keyboard.press('Enter')
+    page.locator('#pp-composition').focus()
+    page.wait_for_function('!__pocketDiagnostics().companion.testing', timeout=7500)
+    assert page.evaluate('document.activeElement.id') == 'pp-composition'
     page.locator('#pp-test-start').click()
     page.wait_for_function('__pocketDiagnostics().companion.testing')
     page.locator('#pp-sim').click()
     assert not page.evaluate('__pocketDiagnostics().companion.testing')
-    return {'logical_pixel': occupied['logical'], 'rotated_wire_pixel': occupied['wire'], 'five_second_expiry': True, 'source_change_cancels': True}
+    return {'logical_pixel': occupied['logical'], 'rotated_wire_pixel': occupied['wire'], 'five_second_expiry': True,
+            'source_change_cancels': True, 'start_stop_keyboard_focus': True,
+            'expiry_preserves_current_focus': True}
+
+
+def action_focus_cases(page):
+    page.locator('#pp-presets > summary').click()
+    page.locator('#pp-preset-name').fill('Keyboard recovery fixture')
+    page.locator('#pp-save-new').click()
+    page.locator('#pp-delete-preset').focus()
+    page.keyboard.press('Enter')
+    assert page.evaluate('document.activeElement.id') == 'pp-undo-delete'
+    page.keyboard.press('Enter')
+    assert page.evaluate('document.activeElement.id') == 'pp-saved'
+    assert page.locator('#pp-saved option:checked').text_content() == 'Keyboard recovery fixture'
+
+    # Delay only PNG encoding completion, using the real captured frame, to
+    # observe the busy state deterministically and exercise duplicate Enter.
+    page.evaluate('''() => {
+      const encode = HTMLCanvasElement.prototype.toBlob;
+      window.__captureEncodingCalls = 0;
+      HTMLCanvasElement.prototype.toBlob = function(...args) {
+        window.__captureEncodingCalls++;
+        window.__completeCaptureEncoding = () => {
+          HTMLCanvasElement.prototype.toBlob = encode;
+          encode.apply(this, args);
+        };
+      };
+    }''')
+    page.locator('#pp-shot').focus()
+    page.keyboard.press('Enter')
+    page.wait_for_function('typeof __completeCaptureEncoding === "function"')
+    assert page.locator('#pp-shot').get_attribute('aria-disabled') == 'true'
+    assert page.evaluate('document.activeElement.id') == 'pp-shot'
+    page.keyboard.press('Enter')
+    assert page.evaluate('__captureEncodingCalls') == 1
+    with page.expect_download() as capture:
+        page.evaluate('__completeCaptureEncoding()')
+    assert Path(capture.value.path()).read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+    page.wait_for_function('document.querySelector("#pp-shot").getAttribute("aria-disabled") === "false"')
+    assert page.evaluate('document.activeElement.id') == 'pp-shot'
+    return {'delete_undo_keyboard_focus': True, 'async_capture_focus': True,
+            'busy_capture_ignores_repeat_enter': True, 'capture_encoding_fixture': 'completion delayed; genuine terminal frame'}
 
 
 def mobile_donor_cases(page, screenshot=None):
@@ -386,14 +455,15 @@ def mobile_donor_cases(page, screenshot=None):
           return field.bottom + 7 <= studio.top;
         }''')
         page.locator('#pp-composition').focus()
-        bounds = page.evaluate('''() => {
+        bounds = page.wait_for_function('''() => {
           const body = document.querySelector('#pp-body').getBoundingClientRect();
           const control = document.querySelector('#pp-composition').getBoundingClientRect();
-          return {width: innerWidth, height: innerHeight, bodyHeight: body.height,
+          const measured = {width: innerWidth, height: innerHeight, bodyHeight: body.height,
             horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
             focusedControlVisible: control.top >= body.top - 1 && control.bottom <= body.bottom + 1
               && document.elementFromPoint(control.x + control.width / 2, control.y + control.height / 2)?.id === 'pp-composition'};
-        }''')
+          return measured.focusedControlVisible ? measured : false;
+        }''', timeout=5000).json_value()
         assert not bounds['horizontalOverflow'], bounds
         assert bounds['bodyHeight'] >= 40 and bounds['focusedControlVisible'], bounds
         compact.append(bounds)
@@ -421,8 +491,10 @@ def diagnostics_export_case(page):
       return measured?.browserWindow?.ready && measured.workerWindow.durationMs > 0;
     }''')
     before = page.evaluate('__plasmaMetrics.presentedFrames')
+    page.locator('#pp-export-diagnostics').focus()
     with page.expect_download() as exported:
-        page.locator('#pp-export-diagnostics').click()
+        page.keyboard.press('Enter')
+    assert page.evaluate('document.activeElement.id') == 'pp-export-diagnostics'
     report = json.loads(Path(exported.value.path()).read_text(encoding='utf-8'))
     assert report['schema'] == 'pocket-diagnostics-v1'
     assert report['controller']['mode'] == 'sim'
@@ -458,6 +530,7 @@ def diagnostics_export_case(page):
         'browser_window_ms': measured['browserWindow']['durationMs'],
         'presented_frames': measured['browserWindow']['counts']['presentedFrames'],
         'measurement_restart': True,
+        'keyboard_focus_after_export': True,
     }
 
 
@@ -504,7 +577,7 @@ def denied_storage_case(page):
     return page.evaluate('__pocketDiagnostics()')
 
 
-def startup_failure_cases(browser, url, external, screenshot=None):
+def startup_failure_cases(browser, url, external, screenshot=None, observe_crashes=None):
     results = {}
     for fault in ('terminal_asset_404', 'python_loader_rejected'):
         context = guarded_context(browser, url, external)
@@ -520,6 +593,8 @@ def startup_failure_cases(browser, url, external, screenshot=None):
                 body='export async function loadPyodide() { throw new Error("Synthetic Python startup failure"); }',
             ))
         page = context.new_page()
+        if observe_crashes:
+            observe_crashes(page)
         observed_errors = []
         page.on('pageerror', lambda error: observed_errors.append(str(error)))
         try:
@@ -571,7 +646,7 @@ def startup_failure_cases(browser, url, external, screenshot=None):
                               'expected_import_errors': observed_errors}
         except Exception:
             print(json.dumps({'fault': fault, 'page_errors': observed_errors,
-                              'state': page.evaluate('window.__pocketDiagnostics?.()')}, indent=2), flush=True)
+                              **failure_observation(page)}, indent=2), flush=True)
             raise
         finally:
             context.close()
@@ -579,18 +654,35 @@ def startup_failure_cases(browser, url, external, screenshot=None):
 
 
 def run(url, browser_name='chromium', screenshot=None):
-    external, errors = [], []
+    external, errors, crashes, disconnects = [], [], [], []
+    closing = False
     def page_error(error):
         errors.append(str(error))
         print('PAGE ERROR: ' + str(error), flush=True)
 
+    def lifecycle_event(kind, target):
+        observed = {'event': kind, 'at': datetime.now(timezone.utc).isoformat()}
+        if kind == 'page_crash':
+            observed['url'] = target.url
+            crashes.append(observed)
+        elif not closing:
+            disconnects.append(observed)
+        else:
+            return
+        print('BROWSER LIFECYCLE: ' + json.dumps(observed), flush=True)
+
+    def observe_crashes(page):
+        page.on('crash', lambda crashed: lifecycle_event('page_crash', crashed))
+
     with sync_playwright() as playwright:
         browser = getattr(playwright, browser_name).launch(headless=True)
+        browser.on('disconnected', lambda disconnected: lifecycle_event('browser_disconnected', disconnected))
         try:
             context = guarded_context(browser, url, external)
             context.add_init_script('(' + FAKE_USB + ')()')
             page = context.new_page()
             page.on('pageerror', page_error)
+            observe_crashes(page)
             wait_ready(page, url)
             assert not page.evaluate('document.body.classList.contains("pocket-stage-active")')
             device = synthetic_device_cases(page)
@@ -600,6 +692,7 @@ def run(url, browser_name='chromium', screenshot=None):
             print('PASS imports and all four playback speeds', flush=True)
             matrix = matrix_preview_cases(page)
             diagnostics = diagnostics_export_case(page)
+            action_focus = action_focus_cases(page)
             print('PASS matrix commissioning and source-aware export', flush=True)
             mobile = mobile_donor_cases(page, screenshot)
             context.close()
@@ -610,6 +703,7 @@ def run(url, browser_name='chromium', screenshot=None):
             ''')
             page = context.new_page()
             page.on('pageerror', page_error)
+            observe_crashes(page)
             target = urlsplit(url)
             query = [(key, value) for key, value in parse_qsl(target.query) if key != 'stage']
             stage_url = urlunsplit(target._replace(query=urlencode([*query, ('stage', '1')])))
@@ -618,9 +712,10 @@ def run(url, browser_name='chromium', screenshot=None):
             denied_storage = denied_storage_case(page)
             print('PASS Stage keyboard recovery and unavailable-storage fallback', flush=True)
             context.close()
-            startup = startup_failure_cases(browser, url, external, screenshot)
+            startup = startup_failure_cases(browser, url, external, screenshot, observe_crashes)
             print('PASS failed-start recovery with usable motion, presets and exports', flush=True)
             assert not errors, errors
+            assert not crashes and not disconnects, [crashes, disconnects]
             assert not external, external
             return {
                 'browser': browser_name + ' headless', 'browser_version': browser.version,
@@ -629,20 +724,24 @@ def run(url, browser_name='chromium', screenshot=None):
                 'playback_speeds': speeds,
                 'matrix_preview': matrix,
                 'diagnostics_export': diagnostics,
+                'action_focus': action_focus,
                 'stage_entry': stage,
                 'startup_failures': startup,
                 'mobile_donor_controls': mobile, 'denied_storage': denied_storage,
                 'page_errors': errors, 'external_requests': external,
+                'page_crashes': crashes, 'unexpected_browser_disconnects': disconnects,
             }
         except Exception:
+            print(json.dumps({'page_errors': errors, 'page_crashes': crashes,
+                              'unexpected_browser_disconnects': disconnects,
+                              **failure_observation(page)}, indent=2), flush=True)
             with contextlib.suppress(Exception):
-                print(json.dumps({'page_errors': errors, 'last_state': page.evaluate('window.__pocketDiagnostics?.()'),
-                                  'recent_synthetic_samples': page.evaluate('window.__pocketFixture?.lastSamples ?? []')}, indent=2), flush=True)
                 if screenshot:
                     screenshot.parent.mkdir(parents=True, exist_ok=True)
-                    page.screenshot(path=str(screenshot.with_name(screenshot.stem + '-failure.png')))
+                    page.screenshot(path=str(screenshot.with_name(screenshot.stem + '-failure.png')), timeout=2000)
             raise
         finally:
+            closing = True
             browser.close()
 
 
