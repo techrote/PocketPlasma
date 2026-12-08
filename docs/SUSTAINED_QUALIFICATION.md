@@ -117,6 +117,9 @@ crash. Preserve `result.json`, the flushed `observations.jsonl`, exported take,
 process log and final screenshot. The fixture checkpoints every minute. A
 `running` file left behind by a lost execution environment is incomplete, not
 a pass; retain the original record and add an interruption note separately.
+Choose a fresh output directory for each attempt: the fixture refuses to
+overwrite an existing result, journal, take or final screenshot. A PASS also
+requires a complete final capture after the return to neutral simulator input.
 
 ## Interpretation limits
 

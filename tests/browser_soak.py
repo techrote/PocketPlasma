@@ -10,6 +10,7 @@ import argparse
 from contextlib import ExitStack
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -183,6 +184,8 @@ def exercise_cycle(page, index, take, duration, result):
 def run(args):
     output = args.output.resolve()
     output.mkdir(parents=True,exist_ok=True)
+    if any((output / name).exists() for name in ('result.json', 'observations.jsonl', 'simulated-motion-take.json', 'final.png')):
+        raise ValueError('Choose a new output directory; existing sustained evidence is retained')
     identity = stage_identity(args.site)
     source = identity['manifest'].get('integration_sha')
     if args.expected_source and source != args.expected_source:
@@ -313,9 +316,17 @@ def run(args):
             for selector in ('#pp-roll','#pp-pitch','#pp-twist'):page.locator(selector).fill('0')
             page.locator('#pp-center').click()
             page.wait_for_function('Object.values(window.__pocketDiagnostics().motion).every(value=>Math.abs(value)<.01)',timeout=10000)
+            before = page.evaluate('window.__plasmaMetrics.presentedFrames')
+            page.wait_for_function('(value) => window.__plasmaMetrics.presentedFrames > value + 3',arg=before,timeout=10000)
             result['final_capture']=capture(page)
+            frame = result['final_capture']
+            assert frame and frame['valid'] == frame['width'] * frame['height'], frame
+            assert frame['bytes'] == frame['width'] * frame['height'] * 3
             result['final_observation']=observe(page,started,cdp)
             page.screenshot(path=str(output/'final.png'),full_page=True)
+            assert not result['errors'],result['errors']
+            assert not result['external_requests'],result['external_requests']
+            assert not result['crashes']
             result['elapsed_seconds']=time.monotonic()-started
             result['cycles']=cycle
             result['status']='PASS'
@@ -354,8 +365,8 @@ def main():
     cli.add_argument('--sample-interval',type=float,default=15)
     args=cli.parse_args()
     if args.browser!='chromium' and args.chromium_channel!='headless-shell':cli.error('--chromium-channel requires Chromium')
-    if not 5 <= args.record_seconds < args.duration or not 5 <= args.action_interval <= 600 or not 1 <= args.sample_interval <= 60:
-        cli.error('Use a take of at least 5 seconds shorter than duration, action interval 5…600, sample interval 1…60')
+    if not math.isfinite(args.duration) or not 5 <= args.record_seconds < args.duration or not 5 <= args.action_interval <= 600 or not 1 <= args.sample_interval <= 60:
+        cli.error('Use a finite duration, a take of at least 5 seconds shorter than duration, action interval 5…600, sample interval 1…60')
     run(args)
 
 
