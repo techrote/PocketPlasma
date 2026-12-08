@@ -253,6 +253,12 @@ server-stop shortcut for an ordinary-browser launch in its separate server windo
 HTTP request logging is quiet unless `--verbose` is requested, so server logs do
 not overwrite the terminal picture.
 
+The launcher owns a created native process through watcher startup as well as
+the serving loop. A watcher-start failure or interrupt still reaps that child
+before closing the server. The [startup ownership regression](evidence/launcher-003-startup-ownership.json)
+records injected failure cases separately from the actual fake-host process
+checks and Windows CEF qualification.
+
 `ASCIIOMIUM.json` and `BUILD.json` identify the donor separately from the
 PocketPlasma source. The integrated verifier checks the donor's exact inventory
 and locked manifest in addition to the outer package manifest. It rejects a

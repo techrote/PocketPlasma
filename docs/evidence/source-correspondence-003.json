@@ -1,6 +1,6 @@
 {
   "schema": "pocketplasma-source-correspondence-v1",
-  "published_history_through": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+  "published_history_through": "42c9397e3440fac428b09e429178f4d9e8b77f08",
   "scope": "Integration commit identifiers referenced by the retained documentation/evidence and available in the local project history. External donor/SDK identities are outside this mapping.",
   "method": "Compare full Git tree identities, then independently require an empty git diff between each recorded and mapped published commit.",
   "interpretation": "Some host observations retain local worktree commit IDs. Publication reproduced their file trees with different commit metadata. An identical-tree mapping preserves source bytes; it does not create a new test execution or qualify later changes. Unmapped local revisions have no asserted whole-repository public equivalent.",
@@ -92,6 +92,17 @@
         "docs/evidence/bridge-003-owned-cancellation.json"
       ],
       "published_commit_with_identical_tree": "38522b27e25327b416a1df4cff2ca9ee700b0776",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "42c9397e3440fac428b09e429178f4d9e8b77f08",
+      "tree": "862812d702344c9c5c9a5564162b5043262d5aff",
+      "references": [
+        "docs/evidence/launcher-003-startup-ownership.json",
+        "docs/evidence/studio-003-keybed-pointer-review.json",
+        "docs/evidence/studio-003-preset-load-ownership.json"
+      ],
+      "published_commit_with_identical_tree": "42c9397e3440fac428b09e429178f4d9e8b77f08",
       "equivalence": "identical complete Git tree"
     },
     {

@@ -46,7 +46,12 @@ dispatcher once per request. They work while Studio owns keyboard focus, do
 not manufacture held keys, preserve real held keys, and retain LUT persistence,
 randomize history and undo behavior. Studio controls suppress the donor's held-key
 parameter controls while focused. Clicking back into the terminal restores its
-normal keyboard ownership. Escape exits Stage through its explicit restore path;
+normal keyboard ownership. A primary pointer press on an already-open Keybed
+button also transfers focus out of Studio before the donor claims the key;
+typing in Studio and secondary or unrelated pointer presses retain their guard.
+The [Keybed regression record](evidence/studio-003-keybed-pointer-review.json)
+separates deterministic donor-handler tests from actual-browser qualification.
+Escape exits Stage through its explicit restore path;
 outside Stage, the donor's workspace-reset and palette-editor shortcuts remain.
 
 After worker startup the adapter commits the actual terminal dimensions. This

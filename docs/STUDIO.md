@@ -37,6 +37,11 @@ File imports (**Import preset** and **Replay file**) use an ordinary browser; th
 
 Selecting a saved name chooses the library entry; **Load** applies it to the controls. **Export preset** saves the current controls using the name field, so select and load a saved entry before exporting it. **Import preset** applies the file to the current controls; choose **Save new** to add that setup to the named library.
 
+**Load** also cancels older pending preset and motion imports. Their later
+completion or read error cannot replace the chosen setup, its saved current
+state, retained take or status. The [named-load ownership record](evidence/studio-003-preset-load-ownership.json)
+identifies the reproduced races and focused regression scope.
+
 Browser profiles and URL origins have separate preset libraries. Changing between `localhost` and `127.0.0.1`, or changing the server port, selects another store. Files transfer presets between ordinary-browser profiles and origins; native sessions can export outward. [Quickstart](QUICKSTART.md) identifies the persistent profile used by normal native launch; the native qualification fixture uses temporary isolated profiles instead.
 
 Before changing the stored library, a tab checks that it still matches the library that tab loaded or last saved. If another document changed it, this tab keeps its edits in memory and leaves the stored library untouched. The count and storage note identify presets kept only in this tab. Export any current unsaved setup with **Export preset**, and stop/export any motion take first. Then select each local entry, choose **Load**, and **Export preset**; use **Export deleted preset** for a retained deletion. Confirm the completed files before reloading to read the stored library. There is no automatic merge or reload.

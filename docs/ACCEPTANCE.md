@@ -1,6 +1,6 @@
 # PocketPlasma acceptance — evidence ladder
 
-Working status for the December 2026 Studio continuation. The fully audited
+Working status for the December 2026 Studio continuation. The most recent fully audited
 [delivery checkpoint](evidence/delivery-d10d508.json) is source
 `d10d5089ce5b3454c8b717ebd2fc03e8b698437c`, tree
 `d2bd80247ebb9a6b41953b72c9bbd7a7bc90a634`, in
@@ -28,9 +28,11 @@ Earlier packaging failures and repairs remain in the
 [replacement audit](evidence/delivery-1aa7a31.json); the separate
 [firmware notice-collection failure](evidence/delivery-10047fc.json) is retained too.
 A result applies only to the source, toolchain, environment and case that ran.
-Later documentation/evidence commits do not relabel the audited binary packages.
-The final handoff changes README/documentation/evidence only after this checkpoint;
-application, test, firmware, dependency and workflow inputs retain the audited bytes.
+Later commits do not relabel the audited binary packages. Final targeted review
+reproduced additional named-preset import, Keybed pointer-focus and native watcher
+startup ownership defects. Their narrow corrections have focused regression
+evidence and require a new combined workflow and package audit. The downloads
+below retain their original `d10d508` identity and do not contain those corrections.
 
 Some host observations retain their original local worktree commit identifiers.
 The [source correspondence record](evidence/source-correspondence-003.json)
