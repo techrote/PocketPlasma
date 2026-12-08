@@ -1,0 +1,159 @@
+{
+  "schema": "pocket-renderer-visibility-evidence-v1",
+  "source": {
+    "commit": "03006642706fbd49d1784a2f3fbb237820a76b7b",
+    "tree": "613bb1db9a5ecd7a64f028c38a2c2d1f429872a0",
+    "dirty": false,
+    "harness_sha256": "4052e00a2170316de640441da9b757a2de1cfc634247d3f436b1016702feff55",
+    "staged_sha256": {
+      "POCKETPLASMA_PROVENANCE.json": "1b5c4d0451edd6f35f7a0338999df137b5f3014967ee6f9cae2cd56967b03ac1",
+      "plasma.py": "62110ff39b101a3006f3948882ab42c073204af7097b4e4bb5894533f348c34f",
+      "web/plasma-browser.js": "07cd258e01ebf1d16e182ac88e251be4a39c06f0b574e43c610ff8168a1d5118",
+      "web/plasma-worker.js": "6519815ea9962a18cc71cbd6101a27b7ea26f9fb9210882463ec562822dc1bf5",
+      "web/pocket/controller.mjs": "d279c5e43c01523c3b0957456c15f2726f36aa9cb398cd19a963b1c936effff3",
+      "web/pocket/render-contract.mjs": "5b2b5c6b31f58c254fa52135f290b62a681920198d39841a6e5211c51d75b3a2",
+      "web/pocket/terminal-sampling.mjs": "aa2fc3375922669867a3bc9223f67d7f8eca0b049d6fc91abe348387d37f019a",
+      "web/assets/MANIFEST.json": "4a69fed5ccb17e83bf741824e7a6ee202854d2aff8419788b01fb97cefb0bc6a"
+    }
+  },
+  "browser_runtime": "Verified Chrome for Testing151.0.7922.34 headless shell revision1234, Playwright1.62.0; see runtime-003-chromium151-shell.json.",
+  "visibility_driver": "Synthetic Document.visibilityState/hidden getters plus visibilitychange; actual Pyodide worker, message queue, motion lease, xterm and captures.",
+  "result": {
+    "passed": true,
+    "browser": "151.0.7922.34",
+    "chromium_channel": "headless-shell",
+    "offline": true,
+    "capture": {
+      "width": 70,
+      "height": 32,
+      "bytes": 6720,
+      "valid": 2240
+    },
+    "resize_capture": {
+      "immediateUnavailable": true,
+      "frame": {
+        "width": 42,
+        "height": 32,
+        "valid": 1344,
+        "bytes": 4032
+      }
+    },
+    "visibility_pause": {
+      "driver": "synthetic Document.visibilityState/hidden and visibilitychange",
+      "paused": {
+        "visible": false,
+        "resizePaused": false,
+        "paused": true,
+        "producedFramesAtChange": 748
+      },
+      "resumed": {
+        "visible": true,
+        "resizePaused": false,
+        "paused": false,
+        "producedFramesAtChange": 748
+      },
+      "hiddenDurationMs": 761.3000000007451,
+      "motionRejected": true,
+      "immediateUnavailable": true,
+      "hiddenCaptureUnavailable": true,
+      "hiddenSampleUnavailable": true,
+      "frame": {
+        "width": 70,
+        "height": 32,
+        "valid": 2240,
+        "bytes": 6720
+      }
+    },
+    "live_sample_misses": 0,
+    "diagnostics": {
+      "ready": true,
+      "lifecycle": {
+        "state": "ready",
+        "error": null
+      },
+      "fatalError": null,
+      "scheduling": {
+        "visible": true,
+        "resizePaused": false,
+        "paused": false,
+        "producedFramesAtChange": 748
+      },
+      "presentedFrames": 253,
+      "terminalWriteMs": 1.699999999254942,
+      "renderer": {
+        "mode": 0,
+        "target": 0,
+        "blend": 1,
+        "scale": 1,
+        "geometryCells": 2240,
+        "cacheCellLimit": 65536
+      },
+      "expiredMotionCount": 2,
+      "controlErrors": 0,
+      "lastControlError": null,
+      "ledSample": {
+        "source": "live-xterm-background",
+        "ageMs": 4.099999999627471,
+        "frame": 253,
+        "inspectedCells": 1024,
+        "filtered": true,
+        "errors": 0
+      }
+    },
+    "metrics": {
+      "receivedFrames": 258,
+      "presentedFrames": 253,
+      "droppedFrames": 4,
+      "terminalWriteMs": 1.699999999254942,
+      "worker": {
+        "producedFps": 30.085022890778287,
+        "averageComputeMs": 2.189130434928381,
+        "coalescedFrames": 490,
+        "lastRandomSlot": null,
+        "freqY": 0.32,
+        "activeLut": "0",
+        "fps": 60,
+        "resizeCommits": 3,
+        "undoDepth": 0,
+        "keyboardOwned": true,
+        "keyUpdates": 0,
+        "pressedPolls": 0,
+        "lastAction": "",
+        "energyEnabled": false,
+        "energyOutput": 0,
+        "energyPhase": 0,
+        "energyPosition": 0,
+        "energyWave": "sine",
+        "energyTargets": [
+          "speed"
+        ],
+        "energyTargetMask": 4,
+        "keybedLatchMask": 0,
+        "lutSlot": "0",
+        "lutRevision": 2,
+        "pocket": {
+          "mode": 0,
+          "target": 0,
+          "blend": 1,
+          "scale": 1,
+          "geometryCells": 2240,
+          "cacheCellLimit": 65536
+        },
+        "metricsWindowMs": 1529,
+        "metricsWindowFrames": 46,
+        "producedFramesTotal": 749
+      },
+      "lastRandomSlot": null,
+      "dimensions": {
+        "columns": 70,
+        "lines": 32
+      }
+    },
+    "worker_expiry_verified": true,
+    "stopped_renderer_sample_expired": true,
+    "scope": "Chromium/Pyodide/xterm only; no CEF, serial device or hardware test."
+  },
+  "raw_result_sha256": "43b6356eb7972ce783f454d3f381fa62596164a4d11a9529e451a0bec5547405",
+  "stderr_sha256": "239f47d9b53e959b45c0aa16621a163d5682b3b314ed2b634c2bf0cabacc2b51",
+  "scope": "One brief offline Chromium regression. No native CEF, USB/device, GPU hardware or long-run stability qualification."
+}

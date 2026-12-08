@@ -139,6 +139,16 @@ simulated event/terminal host: pause-before-ack ordering, pending capture
 cancellation, stale write completion, page lifecycle and retained fatal state.
 These are scheduling invariants, not browser timing or GPU measurements.
 
+The integrated adapter was also checked in genuine offline Pyodide/xterm using
+Chrome for Testing 151.0.7922.34 headless shell. Its explicitly synthetic hidden
+interval lasted 761.3 ms: the worker acknowledged cumulative frame 748 at both
+pause and resume, its motion lease expired while paused, and full 70×32 capture
+recovered afterwards. The same run checked complete 42×32 capture after resize
+and had zero misses in 100 cached live-matrix reads. Exact source/tree, staged
+hashes, driver scope and raw measurements are retained in
+[`renderer-003-visibility.json`](evidence/renderer-003-visibility.json). This is
+one correctness observation, not sustained-runtime or native CEF qualification.
+
 Frame work remains proportional to the requested terminal grid. The geometry
 cache limit controls retained cache allocations; it does not cap field size or
 promise a frame-time bound for an arbitrarily large viewport. Julia's per-cell
