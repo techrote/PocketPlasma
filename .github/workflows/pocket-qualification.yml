@@ -62,6 +62,17 @@ jobs:
           /tmp/pocket-protocol
           gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined firmware/main/pocket_imu.c tests/test_pocket_imu.c -lm -o /tmp/pocket-imu
           /tmp/pocket-imu
+          gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined firmware/main/pocket_tx.c tests/test_pocket_tx.c -o /tmp/pocket-tx
+          /tmp/pocket-tx
+      - name: Exercise the real loopback serial bridge without hardware
+        run: |
+          python -m pip install pyserial==3.5 websockets==15.0.1
+          python tests/bridge_loopback.py --output build/bridge-result.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketPlasma-bridge-evidence
+          path: build/bridge-result.json
+          if-no-files-found: error
   browser:
     needs: host
     runs-on: ubuntu-24.04

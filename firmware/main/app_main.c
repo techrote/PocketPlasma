@@ -24,6 +24,7 @@
 #include "tinyusb_cdc_acm.h"
 #include "pocket_protocol.h"
 #include "pocket_imu.h"
+#include "pocket_tx.h"
 
 #define PP_SDA 11
 #define PP_SCL 12
@@ -46,6 +47,7 @@ static bool imu_fresh=false;
 static int64_t last_valid_imu_us=0;
 static uint32_t last_sensor_ms=0,last_shake_ms=0;
 static uint16_t motion_seq=0;
+static pp_text_tx_t telemetry_tx;
 
 static esp_err_t qread(uint8_t reg,uint8_t *out,size_t n){
   if(!qmi)return ESP_ERR_INVALID_STATE;
@@ -61,7 +63,8 @@ static esp_err_t imu_start(void){
     .i2c_port=I2C_NUM_0,.sda_io_num=PP_SDA,.scl_io_num=PP_SCL,
     .glitch_ignore_cnt=7,.flags.enable_internal_pullup=true
   };
-  ESP_RETURN_ON_ERROR(i2c_new_master_bus(&config,&bus),TAG,"I2C bus");
+  if(!bus)ESP_RETURN_ON_ERROR(i2c_new_master_bus(&config,&bus),TAG,"I2C bus");
+  if(qmi){i2c_master_bus_rm_device(qmi);qmi=NULL;}
   for(int n=0;n<2;n++){
     const i2c_device_config_t spec={
       .dev_addr_length=I2C_ADDR_BIT_LEN_7,
@@ -132,20 +135,26 @@ static void leds_show(const uint8_t rgb[PP_RGB_BYTES]){
   }
   if(led_strip_refresh(leds)==ESP_OK)led_on=true;
 }
-static bool cdc_text(const char *message){
-  if(!tud_mounted()||!tud_cdc_n_connected(0))return false;
-  const size_t size=strlen(message);
-  if(tinyusb_cdcacm_write_queue(TINYUSB_CDC_ACM_0,(const uint8_t*)message,size)==size){
-    (void)tinyusb_cdcacm_write_flush(TINYUSB_CDC_ACM_0,0);return true;
+static void cdc_output(void){
+  if(!tud_mounted()||!tud_cdc_n_connected(0))return;
+  const uint8_t *bytes=NULL;
+  const size_t size=pp_text_tx_peek(&telemetry_tx,&bytes);
+  if(size){
+    const size_t written=tinyusb_cdcacm_write_queue(TINYUSB_CDC_ACM_0,bytes,size);
+    (void)pp_text_tx_consume(&telemetry_tx,written);
   }
-  return false;
+  (void)tinyusb_cdcacm_write_flush(TINYUSB_CDC_ACM_0,0);
 }
 static void cdc_input(void){
-  uint8_t bytes[256];size_t count=0;
-  if(tinyusb_cdcacm_read(TINYUSB_CDC_ACM_0,bytes,sizeof(bytes),&count)!=ESP_OK)return;
-  for(size_t i=0;i<count;i++)if(pp_parser_byte(&parser,bytes[i],led_pixels)){
-    if(imu_fresh&&esp_timer_get_time()-last_valid_imu_us<=750000LL){last_led_us=esp_timer_get_time();leds_show(led_pixels);}
+  uint8_t bytes[256];bool updated=false;
+  /* Drain a bounded burst, then present only its newest accepted frame. */
+  for(unsigned batch=0;batch<4;batch++){
+    size_t count=0;
+    if(tinyusb_cdcacm_read(TINYUSB_CDC_ACM_0,bytes,sizeof(bytes),&count)!=ESP_OK)break;
+    for(size_t i=0;i<count;i++)updated|=pp_parser_byte(&parser,bytes[i],led_pixels);
+    if(count<sizeof(bytes))break;
   }
+  if(updated&&imu_fresh&&esp_timer_get_time()-last_valid_imu_us<=750000LL){last_led_us=esp_timer_get_time();leds_show(led_pixels);}
 }
 void app_main(void){
   pp_parser_init(&parser);
@@ -160,27 +169,37 @@ void app_main(void){
   ESP_ERROR_CHECK(tinyusb_driver_install(&usb));
   const tinyusb_config_cdcacm_t acm={.cdc_port=TINYUSB_CDC_ACM_0};
   ESP_ERROR_CHECK(tinyusb_cdcacm_init(&acm));
-  const bool imu_ok=imu_start()==ESP_OK;
+  bool imu_ok=imu_start()==ESP_OK;
   if(!imu_ok)ESP_LOGE(TAG,"QMI unavailable. No invented motion will be sent.");
-  int64_t next_imu=0;
-  bool connected=false,hello_sent=false;
+  int64_t next_imu=0,next_probe=esp_timer_get_time()+2000000LL;
+  bool connected=false,hello_queued=false;
+  pp_text_tx_init(&telemetry_tx);
   char outgoing[256];
   while(true){
     const int64_t now=esp_timer_get_time();
     const bool attached=tud_mounted()&&tud_cdc_n_connected(0);
     if(attached!=connected){
-      connected=attached;hello_sent=false;pp_parser_init(&parser);last_led_us=0;
+      connected=attached;hello_queued=false;pp_parser_init(&parser);last_led_us=0;
+      pp_text_tx_init(&telemetry_tx);
       imu_fresh=false;pp_imu_reset(&orientation);last_sensor_ms=0;
       if(leds){(void)led_strip_clear(leds);}
       led_on=false;
     }
-    if(connected&&!hello_sent)hello_sent=cdc_text("{\"v\":1,\"type\":\"hello\",\"device\":\"PocketPlasma-S3\",\"leds\":64}\n");
-    if(connected&&hello_sent)cdc_input();
+    if(connected&&!hello_queued){
+      const char *hello="{\"v\":1,\"type\":\"hello\",\"device\":\"PocketPlasma-S3\",\"leds\":64}\n";
+      hello_queued=pp_text_tx_offer(&telemetry_tx,hello,strlen(hello),true);
+    }
+    if(connected&&hello_queued)cdc_input();
     if(led_on&&(!connected||!imu_fresh||now-last_valid_imu_us>750000LL||now-last_led_us>PP_LED_WATCHDOG_US)){
       (void)led_strip_clear(leds);led_on=false;
     }
-    if(last_led_us&&now-last_led_us>2000000&&parser.have_sequence)
-      parser.have_sequence=false; // accept a new browser session after silence
+    if(last_led_us&&now-last_led_us>2000000&&parser.have_sequence){
+      parser.have_sequence=false;parser.length=0; // new session, no partial historic packet
+    }
+    if(!imu_ok&&now>=next_probe){
+      imu_ok=imu_start()==ESP_OK;next_probe=esp_timer_get_time()+2000000LL;
+      pp_imu_reset(&orientation);last_sensor_ms=0;imu_fresh=false;
+    }
     if(imu_ok&&now>=next_imu){
       next_imu=now+PP_IMU_PERIOD_US;
       float pitch=0,roll=0,z=0;bool shake=false;
@@ -190,12 +209,16 @@ void app_main(void){
           "{\"v\":1,\"type\":\"imu\",\"seq\":%u,\"ms\":%lu,"
           "\"pitch\":%.2f,\"roll\":%.2f,\"yawRate\":%.2f,"
           "\"shake\":%s,\"touch\":0,\"boot\":%s}\n",
-          (unsigned)motion_seq++,(unsigned long)(now/1000),
+          (unsigned)motion_seq++,(unsigned long)(uint32_t)(now/1000),
           pitch,roll,z,shake?"true":"false",
           gpio_get_level(PP_BOOT)==0?"true":"false");
-        if(connected&&hello_sent&&n>0&&(size_t)n<sizeof(outgoing))(void)cdc_text(outgoing);
+        if(connected&&hello_queued&&n>0&&(size_t)n<sizeof(outgoing))
+          (void)pp_text_tx_offer(&telemetry_tx,outgoing,(size_t)n,false);
+      }else if(now-last_valid_imu_us>2000000LL){
+        imu_ok=false;imu_fresh=false;next_probe=now+2000000LL;
       }
     }
+    if(connected&&hello_queued)cdc_output();
     vTaskDelay(pdMS_TO_TICKS(5));
   }
 }
