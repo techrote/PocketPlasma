@@ -120,5 +120,8 @@ if __name__=='__main__':
     stage(args.output,args.assets)
     print('Staged source-exact web renderer + PocketPlasma adapters in',args.output)
     command=[sys.executable,str(ROOT/'tools'/'launch.py'),'--site',str(args.output.resolve())]
-    print('Launch:',subprocess.list2cmdline(command) if os.name=='nt' else shlex.join(command))
+    if os.name=='nt':
+        print('Launch (PowerShell): & '+' '.join("'"+value.replace("'","''")+"'" for value in command))
+    else:
+        print('Launch (POSIX shell):',shlex.join(command))
     print('Add --asciiomium PATH to select an existing terminal host.')
