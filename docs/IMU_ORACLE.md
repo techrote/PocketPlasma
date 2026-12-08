@@ -71,3 +71,12 @@ maximum direction error was 0.000067675 degrees, below its unchanged 0.03-degree
 gate. Before/after source hashes, sample observations, strict C host-test output,
 sanitizer scope and the complete oracle result are preserved in
 [`imu-003-antipodal-recovery.json`](evidence/imu-003-antipodal-recovery.json).
+
+A separate specialist checked 2,000 partial-trust direction pairs, 300 arbitrary
+antipodes and 3,000 non-axis cases around the antipodal fallback threshold against
+a double-precision angular-contraction reference. That review exposed the need
+to normalize the computed tangent even outside the fallback branch. With the
+final exact C source, the largest boundary discrepancy was 0.000121595 degrees
+and unit-norm error was below 0.000000101. The comparison, deterministic seed,
+source hashes and worst-case vectors are retained in
+[`imu-003-independent-step-review.json`](evidence/imu-003-independent-step-review.json).
