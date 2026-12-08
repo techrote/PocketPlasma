@@ -1,6 +1,6 @@
 # PocketPlasma acceptance — evidence ladder
 
-Working status for the December 2026 Studio continuation. The [first full integrated checkpoint](evidence/checkpoint-eb34e02.json) records executed results and the two packaging defects found by independent artifact inspection. Mark a result PASS only for the source, toolchain and environment that actually executed it. A newer draft commit does not inherit a binary qualification merely because its tests look similar. The final checkpoint report will identify its exact published source and artifact run.
+Working status for the December 2026 Studio continuation. The [replacement delivery checkpoint](evidence/delivery-1aa7a31.json) independently verifies actual artifacts for source `1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811`; it closes both packaging defects recorded at the [earlier checkpoint](evidence/checkpoint-eb34e02.json). Its host, Windows and firmware jobs passed, while one browser fixture failed on a single-sample smoothing assumption; the fixture correction is awaiting the next hosted run. Mark a result PASS only for the source, toolchain and environment that actually executed it. A newer draft commit does not inherit binary qualification merely because its tests look similar.
 
 ## Evidence available at this checkpoint
 
@@ -8,14 +8,14 @@ Working status for the December 2026 Studio continuation. The [first full integr
 |---|---|---|
 | Source ownership | Vendor snapshot compared against the inherited source; adapters remain outside `vendor/plasmaterm` | No upstream donor changes |
 | Protocol and motion | Node/Python tests; native C parser, IMU and CDC transmitter under address/undefined sanitizers | Synthetic host execution, not board accuracy |
-| Simulator | Genuine offline Pyodide/xterm in Chromium 136 and Firefox 137; all twelve compositions, real completed-cell capture | Headless browser evidence |
+| Simulator | Genuine offline Pyodide/xterm: Chromium 136 smoke/renderer fixtures at `1aa7a31`, plus the Chromium 151 rehearsal through all twelve compositions | Headless browser evidence; historical Firefox checks do not qualify every later revision |
 | Studio | Actual browser preset/file round trips, recording/replay/seek/loop, Stage exit and mobile pointer access | Hardware transport doubles are labelled synthetic |
 | Bridge | Real loopback WebSocket + pyserial pseudo-terminal, then browser-to-native-C LED frames | No physical COM port or USB device |
-| Windows browser package | Actions run [47969621141](https://github.com/techrote/PocketPlasma/actions/runs/47969621141), source `eb34e02d0b7933eb79e2cf6541ba9f05f4333c00`: archive, embedded-Python startup and application execution PASS | Independent comparison found CRLF conversion in 15 corresponding-source files; raw-blob export correction is awaiting a replacement artifact |
-| Firmware compile | Same run/source: ESP-IDF 6.1 compiled and linked the complete current firmware, including CDC TX and sensor retries; all three flash payload hashes independently matched | Unflashed. Manifest included unshipped compiler probes; selected-payload manifest correction is queued |
-| Native ASCIIomium | Same Windows run/source: all three real CEF/Pyodide/xterm → serialized VT cases passed, with clean shutdown/profile cleanup and unchanged package | Captured VT uses `--no-terminal`; physical terminal interaction and the CEF device picker remain separate |
+| Windows browser package | Actions run [47974855865](https://github.com/techrote/PocketPlasma/actions/runs/47974855865), source `1aa7a31`: all 98 corresponding-source files match raw Git blobs; both package inventories, official Python 3.14.10 bytes, isolated wheel imports and HTTP startup independently verified | Actual generated batch-entry execution is the next targeted Windows check |
+| Firmware compile | Same run/source: ESP-IDF 6.1 compiled and linked the firmware, including the minimum-tick scheduling correction; the exact five-file artifact inventory and all four declared file hashes match | Unflashed. Capturing the generated component lock/configuration is queued for the next build |
+| Native ASCIIomium | Same Windows run/source: all three actual CEF/Pyodide/xterm → serialized VT cases passed, including the explicit Stage case; all nine evidence-file hashes, clean shutdown/profile cleanup and unchanged package verified | Captured VT uses `--no-terminal`; physical terminal interaction and the CEF device picker remain separate |
 | Physical board | No execution in this session | USB enumeration, sensor axes/calibration, matrix order, watchdog timing and thermals remain unqualified |
-| Sustained operation | Short browser and backpressure exercises executed | Multi-hour run is pending; no leak-free or long-run claim |
+| Sustained operation | [171.55-second Chromium 151 rehearsal](SUSTAINED_QUALIFICATION.md) passed all twelve modes and repeated replay/layout/matrix cycles; earlier failures and executor interruption retained | Three-hour restart is running; no completed multi-hour or leak-free claim |
 
 The tests and run results are cumulative engineering evidence, not a claim that physical acceptance is complete. Keep the feature PR **Draft/HOLD**; no auto-merge or automated flashing.
 

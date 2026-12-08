@@ -41,6 +41,9 @@ Procedural compositions are analytic fields. They do not claim fluid, particle o
 | [Studio](docs/STUDIO.md) | Compositions, mapping, presets, replay and matrix commissioning |
 | [Architecture](docs/ARCHITECTURE.md) | Ownership, staged adapters, frame clocks and failure behavior |
 | [Renderer](docs/RENDERER.md) | Optimizations, numerical preservation and measured performance scope |
+| [Browser measurements](docs/BROWSER_PERFORMANCE.md) | Matched-source compute and terminal-write evidence |
+| [Sustained qualification](docs/SUSTAINED_QUALIFICATION.md) | Real-time recording/replay campaign, completed rehearsals and interruptions |
+| [Graphics experiment](docs/GRAPHICS_EXPERIMENT.md) | Isolated opt-in WebGL prototype and its negative software-renderer result |
 | [Delivery](docs/DELIVERY.md) | Exact-source offline packages, locked assets, donor provenance and verification |
 | [Protocol](docs/PROTOCOL.md) | Typed telemetry and fixed RGB/CRC binary framing |
 | [Hardware](docs/HARDWARE.md) | Board pins, candidate firmware and manual acceptance |
