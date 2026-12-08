@@ -229,6 +229,8 @@ jobs:
           idf.py --version
           idf.py set-target esp32s3
           idf.py build
+          # The captured registry resolution is now a committed build input.
+          git diff --exit-code -- dependencies.lock
           python - <<'PY'
           import hashlib, json, os, pathlib, shutil, subprocess, sys
           sys.path.insert(0, str(pathlib.Path('../tools').resolve()))
