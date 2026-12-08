@@ -161,7 +161,8 @@ def run(args):
         'schema':'pocket-browser-soak-v1', 'status':'starting', 'source':source,
         'identity':identity, 'harness_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         'requested_seconds':args.duration, 'record_seconds':args.record_seconds,
-        'browser':args.browser, 'physical_hardware_tested':False, 'cef_tested':False,
+        'browser':args.browser, 'chromium_channel':args.chromium_channel if args.browser=='chromium' else None,
+        'physical_hardware_tested':False, 'cef_tested':False,
         'errors':[], 'external_requests':[], 'crashes':0, 'large_take_imports':0,
         'viewport_changes':0, 'stage_entries':0, 'matrix_expirations':0, 'captures':[], 'gallery_modes':set(),
         'observations':[], 'started_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),
@@ -174,7 +175,9 @@ def run(args):
     try:
         with serve(args.site) as url, sync_playwright() as playwright, ExitStack() as cleanup:
             origin=urlsplit(url)
-            browser=getattr(playwright,args.browser).launch(headless=True)
+            launch={'headless':True}
+            if args.browser=='chromium' and args.chromium_channel=='chromium':launch['channel']='chromium'
+            browser=getattr(playwright,args.browser).launch(**launch)
             cleanup.callback(browser.close)
             result['browser_version']=browser.version
             context=browser.new_context(viewport={'width':1280,'height':800},service_workers='block',accept_downloads=True)
@@ -290,11 +293,14 @@ def main():
     cli.add_argument('--output',type=Path,required=True)
     cli.add_argument('--expected-source')
     cli.add_argument('--browser',choices=('chromium','firefox'),default='chromium')
+    cli.add_argument('--chromium-channel',choices=('headless-shell','chromium'),default='headless-shell',
+                     help='Compare the packaged headless shell with Chromium\'s full-browser headless implementation')
     cli.add_argument('--duration',type=float,default=10800,help='Measured wall seconds after genuine renderer startup')
     cli.add_argument('--record-seconds',type=float,default=600,help='600 exercises the real ten-minute recording limit')
     cli.add_argument('--action-interval',type=float,default=60)
     cli.add_argument('--sample-interval',type=float,default=15)
     args=cli.parse_args()
+    if args.browser!='chromium' and args.chromium_channel!='headless-shell':cli.error('--chromium-channel requires Chromium')
     if not 5 <= args.record_seconds < args.duration or not 5 <= args.action_interval <= 600 or not 1 <= args.sample_interval <= 60:
         cli.error('Use a take of at least 5 seconds shorter than duration, action interval 5…600, sample interval 1…60')
     run(args)
