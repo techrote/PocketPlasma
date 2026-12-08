@@ -55,15 +55,17 @@ replaces the snapshot. Recovery outcome / evidence: __________
 
 ### Native presentation comparison
 
-Use the configurations already requested in Acceptance. Record interval, CPU/RAM,
-visible issues, and separate rates for worker generation, completed xterm writes,
-CEF paints and terminal output where available. Missing measurements stay unknown;
-an FPS cap is not a measured rate.
+Record the configurations exercised under Acceptance. The starting rows below
+match the automated capture fixture's grid, colour and cap choices; they do not
+cover every combination. Add rows for other combinations tested. Record interval,
+CPU/RAM, visible issues, and separate rates for worker generation, completed xterm
+writes, CEF paints and terminal output where available. Missing measurements stay
+unknown; an FPS cap is not a measured rate.
 
 | Terminal grid / colours / FPS cap | Result | Interval, measurements and evidence |
 |---|---|---|
 | 80×30 / 256 / 10 | NOT RUN | |
-| 120×40 / 1024 / 15 | NOT RUN | |
+| 120×40 / 1024 / 15; Stage | NOT RUN | |
 | 160×50 / true colour / 20 | NOT RUN | |
 
 ## Physical board observations
