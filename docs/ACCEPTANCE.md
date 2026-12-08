@@ -1,11 +1,11 @@
 # PocketPlasma acceptance — evidence ladder
 
 Working status for the December 2026 Studio continuation. The most recent fully audited
-[delivery checkpoint](evidence/delivery-d10d508.json) is source
-`d10d5089ce5b3454c8b717ebd2fc03e8b698437c`, tree
-`d2bd80247ebb9a6b41953b72c9bbd7a7bc90a634`, in
-[run 47996447416](https://github.com/techrote/PocketPlasma/actions/runs/47996447416).
-Host, browser and Windows jobs passed, including **107 Node and 71 Python tests**,
+[delivery checkpoint](evidence/delivery-e3423d6.json) is source
+`e3423d65f6399e7d628eac0c0fd0eaa20eb84374`, tree
+`474b61f78f57bd220dae4cc07cc40b5340962877`, in
+[run 48000992561](https://github.com/techrote/PocketPlasma/actions/runs/48000992561).
+Host, browser and Windows jobs passed, including **116 Node and 73 Python tests**,
 actual Windows batch entry, and all three native CEF cases. Both evaluator ZIPs
 were independently downloaded and verified against their manifests, raw Git
 source and runtime/dependency pins.
@@ -18,6 +18,15 @@ could release a serial-port owner before its I/O thread finished; the
 baseline failure, bounded regressions and independent shutdown observations.
 Export statuses describe a request and require confirmation of the completed file.
 
+Final targeted review also corrected [named Load ownership over older file reads](evidence/studio-003-preset-load-ownership.json),
+[Keybed pointer focus from Studio controls](evidence/studio-003-keybed-pointer-review.json)
+and [native child ownership during watcher startup](evidence/launcher-003-startup-ownership.json).
+Their focused regressions fail on the prior implementation. The final actual-browser
+cases preserve the newer named setup, persisted state and status, and observe a
+direct Keybed click change worker frequency from 0.32 to 0.39 followed by its key-up
+acknowledgement. Deferred file completion and host failure injection retain their
+explicitly synthetic scope; no physical device or terminal input is inferred.
+
 The unchanged firmware job was skipped. Its last independently audited build is
 source `6c424f306d777c68e419e4a53e9f08b5b73efe14` in
 [run 47982727164](https://github.com/techrote/PocketPlasma/actions/runs/47982727164),
@@ -28,11 +37,11 @@ Earlier packaging failures and repairs remain in the
 [replacement audit](evidence/delivery-1aa7a31.json); the separate
 [firmware notice-collection failure](evidence/delivery-10047fc.json) is retained too.
 A result applies only to the source, toolchain, environment and case that ran.
-Later commits do not relabel the audited binary packages. Final targeted review
-reproduced additional named-preset import, Keybed pointer-focus and native watcher
-startup ownership defects. Their narrow corrections have focused regression
-evidence and require a new combined workflow and package audit. The downloads
-below retain their original `d10d508` identity and do not contain those corrections.
+The [preceding complete delivery audit](evidence/delivery-d10d508.json) retains its
+original source and packages. Later documentation/evidence commits do not relabel
+audited binaries. The final handoff after `e3423d6` changes documentation/evidence
+only; application, test, firmware, dependency and workflow inputs retain the
+audited bytes.
 
 Some host observations retain their original local worktree commit identifiers.
 The [source correspondence record](evidence/source-correspondence-003.json)
@@ -42,7 +51,7 @@ scope; another published revision is not silently substituted for them.
 
 ## Audited Windows downloads
 
-These packages belong to the audited `d10d508` source above. GitHub downloads an
+These packages belong to the audited `e3423d6` source above. GitHub downloads an
 outer artifact ZIP containing the evaluator ZIP and its `.sha256` sidecar.
 Extract that wrapper, then extract the entire evaluator ZIP. The checksums below
 identify the inner evaluator ZIPs; the audit also records the different outer
@@ -50,8 +59,8 @@ GitHub digests.
 
 | Evaluator | Download | Inner evaluator SHA256 |
 |---|---|---|
-| Ordinary-browser package | [Windows browser evaluator](https://github.com/techrote/PocketPlasma/actions/runs/47996447416/artifacts/16139153573) | `a4ec6c9072ce591b9a0e36be252785557609eae0eb8e652bd48c92d5e955f957` |
-| Browser plus unchanged native host | [Complete ASCIIomium evaluator](https://github.com/techrote/PocketPlasma/actions/runs/47996447416/artifacts/16138959520) | `f0caa2fc343a408112f3e2f2863eeaf49952aa65b482573e2a2f457baf9aab6a` |
+| Ordinary-browser package | [Windows browser evaluator](https://github.com/techrote/PocketPlasma/actions/runs/48000992561/artifacts/16141057206) | `f46a3f249354085e838e3fb2033e894db54ac454ddd1301487e5977d5533aa04` |
+| Browser plus unchanged native host | [Complete ASCIIomium evaluator](https://github.com/techrote/PocketPlasma/actions/runs/48000992561/artifacts/16142115088) | `de3d007654beb04dc6884ba2c7d4e22a52dc2c365cf7b247005af76263ac330f` |
 
 Run `Verify.cmd`, then `000PLAY.bat` for the ordinary browser. The complete
 package also has `Launch-ASCIIomium.cmd`; see [Quickstart](QUICKSTART.md) for
@@ -64,13 +73,13 @@ Actions artifacts are temporary downloads, not permanent releases.
 |---|---|---|
 | Source ownership | Vendor snapshot compared against the inherited source; adapters remain outside `vendor/plasmaterm` | No upstream donor changes |
 | Protocol and motion | Node/Python tests; native C parser, IMU and CDC transmitter under address/undefined sanitizers | Synthetic host execution, not board accuracy |
-| Simulator | Genuine offline Pyodide/xterm: Chromium 136 smoke/renderer/interaction fixtures at `d10d508`, plus the frozen `1aa7a31` Chromium 151 rehearsal through all twelve compositions | Headless browser evidence; each execution identifies its own source |
-| Studio | Actual browser preset/file round trips, recording/replay/seek/loop, Stage exit, mobile pointer access, and sequential stale-library recovery with a real same-origin storage peer | Hardware/lifecycle drivers are labelled synthetic; the library comparison/write pair is not atomic |
+| Simulator | Genuine offline Pyodide/xterm: Chromium 136 smoke/renderer/interaction fixtures at `e3423d6`, plus the frozen `1aa7a31` Chromium 151 rehearsal through all twelve compositions | Headless browser evidence; each execution identifies its own source |
+| Studio | Actual browser preset/file round trips, recording/replay/seek/loop, Stage exit, mobile pointer access, sequential stale-library recovery with a real same-origin storage peer, newer named-Load preservation and direct Studio-to-Keybed pointer response | Hardware/lifecycle and delayed-file drivers are labelled synthetic; the library comparison/write pair is not atomic |
 | Bridge ownership | Real loopback WebSocket + pyserial pseudo-terminal, then browser-to-native-C LED frames. Five focused ownership regressions cover repeated/global cancellation, first-cancellation propagation, context/result handling and normal completion inside a handled caller exception | No physical COM port or USB device. Focused cancellation proofs are separate from the reconnect campaign |
-| Bridge sustained reconnects | The [independently reconciled final campaign](evidence/bridge-reconnect-d10d508.json), on clean frozen `d10d508`, passed **900.23 seconds / 898 cycles**, with 770 byte-exact LED forwarding checks and 128 directly observed blocked writes. Every completed cycle returned to 11 descriptors and two tasks; cached executor workers were idle, all shut down at the end, and no unhandled event-loop error was recorded. Original result, journal, context and console are archived with hashes | One TCP abort per blocked-write cycle; repeated/global task cancellation has separate focused proofs. Resource samples do not establish leak freedom. The [earlier 900.27-second run](evidence/bridge-reconnect-10047fc.json) retains its original `10047fc` source; durations are not combined |
-| Windows browser package | Run `47996447416`, source `d10d508`: all 178 source files match raw Git blobs. The 336-file base inventory, 36 official Python 3.14.10 files, 11 locked renderer assets and locked bridge wheels/notices are independently verified. Actual Windows isolated imports and generated `000PLAY.bat` entry passed from a path with spaces and unrelated working directory, with source-matched HTTP health/HTML and owned cleanup | Batch-entry evidence proves package startup, not browser or device interaction |
-| Firmware compile | Run `47982727164`, source `6c424f3`: exact 60-file artifact inventory and all 59 declared hashes verified. The committed component lock is byte-identical; `sdkconfig` confirms UART0 primary and no secondary USB Serial/JTAG console. The notice index accounts for 52 original files from the selected SDK and all three managed components. Firmware source, notice collector and workflow are unchanged at `d10d508` | Unflashed. Compilation, configuration and notice custody do not establish physical USB or board behavior |
-| Native ASCIIomium | Windows run `47996447416`, source `d10d508`: all three actual CEF/Pyodide/xterm → serialized VT cases passed, including Stage; all nine evidence-file hashes and cleanup results independently verified. The downloaded 594-file complete bundle contains the exact 256-file pinned donor and all 178 corresponding-source files | Captured VT uses `--no-terminal`; physical terminal interaction and the CEF device picker remain separate. The pinned host deliberately disables local file pickers |
+| Bridge sustained reconnects | The [independently reconciled final campaign](evidence/bridge-reconnect-d10d508.json), on clean frozen `d10d508`, passed **900.23 seconds / 898 cycles**, with 770 byte-exact LED forwarding checks and 128 directly observed blocked writes. Every completed cycle returned to 11 descriptors and two tasks; cached executor workers were idle, all shut down at the end, and no unhandled event-loop error was recorded. Original result, journal, context and console are archived with hashes. Bridge implementation and campaign/loopback fixtures remain byte-identical at `e3423d6` | One TCP abort per blocked-write cycle; repeated/global task cancellation has separate focused proofs. Resource samples do not establish leak freedom. The [earlier 900.27-second run](evidence/bridge-reconnect-10047fc.json) retains its original `10047fc` source; durations are not combined |
+| Windows browser package | Run `48000992561`, source `e3423d6`: all 188 source files match raw Git blobs. The 355 manifested base payloads, 36 official Python 3.14.10 files, 11 locked renderer assets and locked bridge wheels/notices are independently verified. Actual Windows isolated imports and generated `000PLAY.bat` entry passed from a path with spaces and unrelated working directory, with source-matched HTTP health/HTML and owned cleanup | Batch-entry evidence proves package startup, not browser or device interaction. `MANIFEST.json` is one additional archive entry |
+| Firmware compile | Run `47982727164`, source `6c424f3`: exact 60-file artifact inventory and all 59 declared hashes verified. The committed component lock is byte-identical; `sdkconfig` confirms UART0 primary and no secondary USB Serial/JTAG console. The notice index accounts for 52 original files from the selected SDK and all three managed components. Firmware source, notice collector and workflow are unchanged at `e3423d6` | Unflashed. Compilation, configuration and notice custody do not establish physical USB or board behavior |
+| Native ASCIIomium | Windows run `48000992561`, source `e3423d6`: all three actual CEF/Pyodide/xterm → serialized VT cases passed, including Stage; all nine evidence-file hashes and cleanup results independently verified. The complete bundle has 613 manifested payloads, including the exact 256-file pinned donor and all 188 corresponding-source files | `MANIFEST.json` is one additional archive entry. Captured VT uses `--no-terminal`; physical terminal interaction and the CEF device picker remain separate. The pinned host deliberately disables local file pickers |
 | Physical board | No execution in this session | USB enumeration, sensor axes/calibration, matrix order, watchdog timing and thermals remain unqualified |
 | Sustained operation | [171.55-second Chromium 151 rehearsal](SUSTAINED_QUALIFICATION.md) passed all twelve modes. Longer Chromium failures and an executor interruption are retained. The Firefox control on frozen `1aa7a31` failed after 2,769.29 s and 35 cycles. The newer frozen `1dbfe122` trial failed after 1,051.50 s and seven cycles; both retain content-process signal 9 reports and host-global OOM-counter observations | No completed multi-hour or leak-free claim. Host-global OOM counters do not identify their victims or establish an application leak; later source changes need separate checks |
 

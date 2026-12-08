@@ -1,6 +1,6 @@
 {
   "schema": "pocketplasma-source-correspondence-v1",
-  "published_history_through": "42c9397e3440fac428b09e429178f4d9e8b77f08",
+  "published_history_through": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
   "scope": "Integration commit identifiers referenced by the retained documentation/evidence and available in the local project history. External donor/SDK identities are outside this mapping.",
   "method": "Compare full Git tree identities, then independently require an empty git diff between each recorded and mapped published commit.",
   "interpretation": "Some host observations retain local worktree commit IDs. Publication reproduced their file trees with different commit metadata. An identical-tree mapping preserves source bytes; it does not create a new test execution or qualify later changes. Unmapped local revisions have no asserted whole-repository public equivalent.",
@@ -247,6 +247,16 @@
         "docs/evidence/renderer-003-presentation-lifecycle.json"
       ],
       "published_commit_with_identical_tree": "10047fc8ab0a0740959c7114c492e86620c02747",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+      "tree": "474b61f78f57bd220dae4cc07cc40b5340962877",
+      "references": [
+        "docs/ACCEPTANCE.md",
+        "docs/evidence/delivery-e3423d6.json"
+      ],
+      "published_commit_with_identical_tree": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
       "equivalence": "identical complete Git tree"
     },
     {
