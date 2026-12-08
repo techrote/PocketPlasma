@@ -73,10 +73,16 @@ export class TelemetryDecoder{
       try{value=validateTelemetry(JSON.parse(this.decoder.decode(this.buffer.subarray(0,this.length))));}catch{}
       this.length=0;
       if(!value){this.invalid++;continue;}
-      if(value.type==='hello'){this.seq=null;this.accepted++;out.push(value);continue;}
+      if(value.type==='hello'){
+        this.seq=null;this.accepted++;
+        // A reboot supersedes earlier delivery items in this read. Preserve
+        // its announcement even if following IMUs exceed the output budget.
+        out.length=0;out.push(value);continue;
+      }
       if(!newerSequence(value.seq,this.seq)){this.stale++;continue;}
       this.seq=value.seq;this.accepted++;out.push(value);
     }
+    if(out.length>64&&out[0].type==='hello')return [out[0],...out.slice(-63)];
     return out.slice(-64);
   }
 }

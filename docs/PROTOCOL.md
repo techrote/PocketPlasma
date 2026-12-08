@@ -27,6 +27,8 @@ Framing is byte-based: an oversized or malformed UTF-8 line is discarded through
 
 Firmware retains one active JSON record and one newest unsent record in fixed 256-byte slots. Partial CDC writes advance within the active record; they never splice the start of a newer sample into an unfinished line. Hello takes priority. The bridge separately preserves one pending Hello and the newest IMU sample while a slow WebSocket drains.
 
+Browser decoder delivery is capped at 64 records per input chunk. Its most recent valid Hello supersedes earlier delivery items in that chunk and is retained with up to 63 newest following IMUs; without a Hello, the newest 64 IMUs are delivered. Validation and sequence tracking still process every complete record in the permitted chunk. The Python decoder returns its validated records to the bridge's separate Hello/newest-IMU slot; that delivery policy does not change the shared validation contract.
+
 No valid device sample for 750 ms neutralises transient motion and ends an active take. The worker independently expires its motion lease after 750 ms. Reconnection requires a new explicit transport instance; old callbacks cannot reanimate a discarded source.
 
 ## Host to device: fixed binary LED packet

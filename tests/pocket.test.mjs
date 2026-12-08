@@ -101,6 +101,39 @@ test('8192-byte reads retain following valid lines and oversized chunks resynchr
   assert.equal(d.invalid,1);
 });
 
+test('the latest Hello survives a full telemetry delivery budget with the newest following IMUs',()=>{
+  const d=new TelemetryDecoder(),enc=new TextEncoder();
+  const hello='{"v":1,"type":"hello","device":"PocketPlasma-S3","leds":64}\n';
+  const wire=enc.encode(hello+Array.from({length:66},(_,seq)=>imu(seq)).join(''));
+  assert.ok(wire.length<=8192,'exercise delivery coalescing within the valid chunk limit');
+  const frames=d.push(wire);
+  assert.equal(frames.length,64);assert.equal(frames[0].type,'hello');
+  assert.deepEqual(frames.slice(1).map(frame=>frame.seq),Array.from({length:63},(_,index)=>index+3));
+  assert.equal(d.accepted,67);assert.equal(d.invalid,0);assert.equal(d.stale,0);
+});
+
+test('a later Hello supersedes earlier session delivery items in the same read',()=>{
+  const d=new TelemetryDecoder(),enc=new TextEncoder();
+  const hello='{"v":1,"type":"hello","device":"PocketPlasma-S3","leds":64}\n';
+  const frames=d.push(enc.encode(imu(400)+hello+imu(1)+imu(2)+hello+imu(0)+imu(1)));
+  assert.deepEqual(frames.map(frame=>frame.type),['hello','imu','imu']);
+  assert.deepEqual(frames.slice(1).map(frame=>frame.seq),[0,1]);
+  assert.equal(d.accepted,7);assert.equal(d.stale,0);
+  assert.deepEqual(d.push(enc.encode(imu(2))).map(frame=>frame.seq),[2]);
+});
+
+test('the bounded IMU-only delivery keeps wraparound ordering and sequence validation',()=>{
+  const d=new TelemetryDecoder(),enc=new TextEncoder();
+  const sequences=Array.from({length:66},(_,index)=>(65520+index)&65535);
+  const wire=enc.encode(sequences.map(seq=>imu(seq,{ms:0})).join(''));
+  assert.ok(wire.length<=8192);
+  assert.deepEqual(d.push(wire).map(frame=>frame.seq),sequences.slice(-64));
+  assert.equal(d.accepted,66);assert.equal(d.stale,0);
+  const last=sequences.at(-1);
+  assert.deepEqual(d.push(enc.encode(imu(last)+imu(65535)+imu(last+1))).map(frame=>frame.seq),[last+1]);
+  assert.equal(d.stale,2);
+});
+
 test('telemetry rejects oversized byte-lines, resumes at delimiters, and resets sequence only on valid Hello',()=>{
   const d=new TelemetryDecoder(),enc=new TextEncoder();
   assert.equal(d.push(enc.encode(imu(500))).length,1);
