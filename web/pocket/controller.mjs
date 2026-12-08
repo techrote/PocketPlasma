@@ -619,7 +619,8 @@ $('pp-test-stop').addEventListener('click', () => stopMatrixTest('Light test sto
 
 $('pp-record').addEventListener('click', () => {
   if (recordingOpen) { finishRecording(); return; }
-  recording.start(performance.now(), mapper.neutral, preset.mapping); recordingOpen = true;
+  const now = performance.now();
+  recording.start(now, mapper.neutral, mapper.mapping, mapper.snapshot(now)); recordingOpen = true;
   updateMode(); status('Recording motion. Changing source or mapping ends this take.');
 });
 $('pp-export').addEventListener('click', () => {
@@ -629,7 +630,7 @@ function startReplay(data) {
   const timeline = new ReplayTimeline(data, {rate: Number($('pp-rate').value), loop: $('pp-loop').checked});
   release(); mode = 'replay'; resetInput(); replay = timeline; replaySkipped = 0;
   captured = timeline.recording; replay.play(performance.now());
-  $('pp-recording').open = true; updateMode(); syncControls();
+  $('pp-recording').open = true; updateMode(); syncControls(); showNeutral(timeline.recording.neutral);
   status('Motion replay running. Pause, scrub or loop this take without a device.');
 }
 $('pp-play-take').addEventListener('click', () => { if (captured) startReplay(captured); });
@@ -688,6 +689,7 @@ $('pp-seek').addEventListener('input', () => {
   if (!replay) return;
   const entry = replay.seek(Number($('pp-seek').value), performance.now());
   if (entry) { raw = entry.sample; showNeutral(entry.neutral); }
+  else showNeutral(replay.recording.neutral);
   move(replay.motion()); syncReplayControls();
 });
 $('pp-loop').addEventListener('change', () => { if (replay) replay.loop = $('pp-loop').checked; });
@@ -797,7 +799,7 @@ $('pp-export-diagnostics').addEventListener('click', async () => {
     const report = {
       schema: 'pocket-diagnostics-v1', capturedAt, source,
       browser: {userAgent: navigator.userAgent, viewport: {width: innerWidth, height: innerHeight, pixelRatio: devicePixelRatio}, secureContext: isSecureContext},
-      controller: {mode, connectionState, suspended, stale, validImuSamples: count, motion: {...lastMotion}, neutral: {...(replay?.current()?.neutral ?? mapper.neutral)}},
+      controller: {mode, connectionState, suspended, stale, validImuSamples: count, motion: {...lastMotion}, neutral: {...(replay ? replay.current()?.neutral ?? replay.recording.neutral : mapper.neutral)}},
       setup: {preset: validatePreset(preset), matrix: {...companion.layout}},
       measurements: measured,
       hardwareAcceptance: 'Not established by this host snapshot',

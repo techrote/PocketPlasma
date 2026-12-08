@@ -1,4 +1,4 @@
-import {MotionMapper, validateMapping} from './motion.mjs';
+import {MotionMapper, validateMapping, validateMapperState} from './motion.mjs';
 
 export const MAX_RECORDING_FRAMES = 18000;
 export const MAX_RECORDING_MS = 600000;
@@ -38,7 +38,8 @@ export function validateRecording(value) {
     previous = frame.ms;
     return {ms: frame.ms, sample: recordedSample(frame.sample)};
   });
-  return {schema: 'pocket-motion-v1', neutral, mapping, frames};
+  const initialState = Object.hasOwn(value, 'initialState') ? validateMapperState(value.initialState) : undefined;
+  return {schema: 'pocket-motion-v1', neutral, mapping, frames, ...(initialState ? {initialState} : {})};
 }
 
 export function parseRecording(text) {
@@ -51,10 +52,11 @@ export function parseRecording(text) {
 export class MotionRecording {
   constructor() { this.frames = []; this.started = null; this.active = false; this.stopReason = null; }
 
-  start(now, neutral, mapping) {
+  start(now, neutral, mapping, initialState) {
     if (!Number.isFinite(now) || now < 0) throw new RangeError('Invalid recording start time');
-    this.neutral = neutralPose(neutral);
-    this.mapping = validateMapping(mapping);
+    const nextNeutral = neutralPose(neutral), nextMapping = validateMapping(mapping);
+    const nextState = initialState === undefined ? undefined : validateMapperState(initialState);
+    this.neutral = nextNeutral; this.mapping = nextMapping; this.initialState = nextState;
     this.frames = []; this.started = now; this.last = now;
     this.active = true; this.stopReason = null;
   }
@@ -75,6 +77,7 @@ export class MotionRecording {
     return {
       schema: 'pocket-motion-v1', neutral: {...this.neutral}, mapping: {...this.mapping},
       frames: this.frames.map(frame => ({ms: frame.ms, sample: {...frame.sample}})),
+      ...(this.initialState ? {initialState: validateMapperState(this.initialState)} : {}),
     };
   }
 }
@@ -96,6 +99,7 @@ export class ReplayTimeline {
     this.recording = validateRecording(value);
     const mapper = new MotionMapper(this.recording.mapping);
     mapper.center(this.recording.neutral);
+    if (this.recording.initialState) mapper.restoreState(this.recording.initialState);
     this.frames = this.recording.frames.map(frame => ({
       ...frame, result: mapper.update(frame.sample, frame.ms), neutral: {...mapper.neutral},
     }));
@@ -137,7 +141,7 @@ export class ReplayTimeline {
     return index < 0 ? null : this.frames[index];
   }
 
-  motion() { return this.playing ? {...(this.current()?.result.motion ?? idleMotion())} : idleMotion(); }
+  motion() { return this.playing ? {...(this.current()?.result.motion ?? this.recording.initialState?.filtered ?? idleMotion())} : idleMotion(); }
 
   update(now) {
     this.checkTime(now);
