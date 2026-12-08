@@ -259,7 +259,7 @@ async def serve(device_port, web_port=8000):
         import serial
         from websockets.asyncio.server import serve as websocket_server
     except ImportError as error:
-        raise SystemExit('Install pyserial and websockets as listed in docs/QUICKSTART.md') from error
+        raise RuntimeError('Install pyserial and websockets as listed in docs/QUICKSTART.md') from error
     origins = web_origins(web_port)
     occupied = asyncio.Lock()
 
@@ -294,5 +294,5 @@ if __name__ == '__main__':
         asyncio.run(serve(opts.port, opts.web_port))
     except KeyboardInterrupt:
         pass
-    except OSError as error:
+    except (OSError, RuntimeError) as error:
         cli.exit(1, f'PocketPlasma bridge: {error}\n')
