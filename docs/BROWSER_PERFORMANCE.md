@@ -8,6 +8,13 @@ The full source identities, hook hashes, asset manifest, measurement adapter,
 configuration, individual samples and resource observations are in
 [`evidence/renderer-003-browser.json`](evidence/renderer-003-browser.json).
 
+The [current-source correspondence](evidence/renderer-003-current-source-correspondence.json)
+independently verifies that the complete staged Python renderer and locked
+asset manifest at `1dbfe122` are byte-identical to that measured candidate.
+The worker/browser adapters have since gained lifecycle and capture fixes.
+The measurements below therefore retain their original source and environment;
+they are not a newly measured current-pipeline or Firefox speedup.
+
 ## What was held constant
 
 Both exact revisions were archived into temporary directories and staged with
