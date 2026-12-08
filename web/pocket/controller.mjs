@@ -1,7 +1,8 @@
 /* PocketPlasma Studio: transient controls around the pinned PlasmaTerm runtime. */
 import {MotionMapper, validateMapping} from './motion.mjs';
-import {dimRgb, matrixFrame, smoothRgb, paintPreview} from './led.mjs';
+import {dimRgb, matrixFrame, smoothRgb, paintPreview, mapMatrixFrame, COMMISSIONING_PATTERNS, DEFAULT_MATRIX_LAYOUT} from './led.mjs';
 import {WebSerialTransport, LocalBridgeTransport} from './transport.mjs';
+import {MatrixCompanion} from './companion.mjs';
 import {
   COMPOSITIONS, availableStorage, loadPreset, savePreset, validatePreset, PresetLibrary,
   presetFile, parsePreset, MAX_PRESET_BYTES, MotionRecording, ReplayTimeline, parseRecording,
@@ -113,14 +114,34 @@ root.innerHTML = `
 
     <details id="pp-companion" class="pp-section" open>
       <summary><span>Matrix companion</span><span class="pp-summary-note">8 × 8</span></summary>
-      <div class="pp-detail-body pp-preview">
-        <canvas id="pp-led" width="8" height="8" role="img" aria-label="Live 8 by 8 companion colour preview"></canvas>
-        <div class="pp-preview-controls">
-          <label class="pp-sr-only" for="pp-led-mode">Matrix companion mode</label>
-          <select id="pp-led-mode"><option value="live">Live terminal mirror</option><option value="motion">Motion field</option><option value="palette">Palette animation</option><option value="status">Connection status</option></select>
-          <p id="pp-led-source" class="pp-help" aria-live="off">Waiting for a terminal frame</p>
-          <p id="pp-runtime-info" class="pp-help" aria-live="off"></p>
+      <div class="pp-detail-body">
+        <div class="pp-preview">
+          <figure><canvas id="pp-led" width="8" height="8" role="img" aria-label="Logical 8 by 8 source colour preview"></canvas><figcaption>Logical source</figcaption></figure>
+          <div class="pp-preview-controls">
+            <label class="pp-sr-only" for="pp-led-mode">Matrix companion mode</label>
+            <select id="pp-led-mode"><option value="live">Live terminal mirror</option><option value="motion">Motion field</option><option value="palette">Palette animation</option><option value="status">Connection status</option></select>
+            <p id="pp-led-source" class="pp-help" aria-live="off">Waiting for a terminal frame</p>
+            <p id="pp-runtime-info" class="pp-help" aria-live="off"></p>
+          </div>
         </div>
+        <details id="pp-matrix-setup" class="pp-nested">
+          <summary>Board layout &amp; light test</summary>
+          <p class="pp-help">Layout stays on this browser, separate from creative presets. Confirm orientation on your own board; the preview cannot establish physical wiring.</p>
+          <div class="pp-preview">
+            <figure><canvas id="pp-wire" width="8" height="8" role="img" aria-label="Wire order preview, indexes zero to sixty-three"></canvas><figcaption>Wire order</figcaption></figure>
+            <div class="pp-preview-controls">
+              <label for="pp-rotation">Clockwise rotation<select id="pp-rotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+              <label class="pp-check" for="pp-mirror-x"><input id="pp-mirror-x" type="checkbox"> Mirror horizontally</label>
+              <label class="pp-check" for="pp-mirror-y"><input id="pp-mirror-y" type="checkbox"> Mirror vertically</label>
+            </div>
+          </div>
+          <label class="pp-check" for="pp-serpentine"><input id="pp-serpentine" type="checkbox"> Reverse every other wire row</label>
+          <button id="pp-reset-layout">Reset board layout</button>
+          <label for="pp-test-pattern">Test pattern<select id="pp-test-pattern"></select></label>
+          <label id="pp-test-index-label" for="pp-test-index"><span id="pp-test-index-name">Pixel index</span> <output id="pp-test-index-o" for="pp-test-index">0</output><input id="pp-test-index" type="range" min="0" max="63" step="1" value="0"></label>
+          <div class="pp-row"><button id="pp-test-start">Start 5 s test</button><button id="pp-test-stop" disabled>Stop test</button></div>
+          <p id="pp-test-state" class="pp-help" aria-live="off">Preview only until a device is connected and sending fresh motion. Brightness limits stay unchanged.</p>
+        </details>
       </div>
     </details>
     <p id="pp-storage-note" class="pp-storage-note" hidden>Local saving is unavailable. Export presets and motion files to keep them.</p>
@@ -137,6 +158,7 @@ const $ = id => root.querySelector('#' + id);
 const roll = $('pp-roll'), pitch = $('pp-pitch'), twist = $('pp-twist');
 const sliders = [roll, pitch, twist];
 const storage = availableStorage(window), library = new PresetLibrary(storage);
+const companion = new MatrixCompanion(storage);
 let preset = loadPreset(storage), mode = 'sim', device = null, generation = 0, importGeneration = 0;
 let mapper = new MotionMapper(preset.mapping), raw = zeroSample();
 let stale = false, hasSample = false, lastSample = 0, lastSim = 0, lastLed = 0, lastUi = 0, lastReplayMove = 0;
@@ -157,8 +179,9 @@ function status(message) {
 }
 function persist() {
   storageAvailable = savePreset(storage, preset);
-  $('pp-storage-note').hidden = storageAvailable && library.persisted;
+  updateStorageNote();
 }
+function updateStorageNote() { $('pp-storage-note').hidden = storageAvailable && library.persisted && companion.persisted; }
 function move(motion) {
   lastMotion = suspended ? idleMotion() : {...motion};
   plasma()?.motion(lastMotion);
@@ -207,6 +230,7 @@ function resetInput() {
 }
 function onFrame(frame) {
   if (frame.type === 'hello') {
+    stopMatrixTest('Light test stopped because the device announced a fresh session.');
     finishRecording('The device restarted. The current take was saved.');
     resetInput(); status(`Connected: ${frame.device}. Waiting for fresh motion.`); updateMode();
   } else if (frame.type === 'imu' && !suspended) {
@@ -218,6 +242,7 @@ function onFrame(frame) {
 function onDeviceState(state) {
   connectionState = state.state;
   if (['closed', 'disconnected', 'error', 'failed'].includes(state.state)) {
+    stopMatrixTest('Light test stopped because the device disconnected.');
     finishRecording('Connection ended. The current take was saved.');
     hasSample = false; stale = true; move(mapper.idle()); device?.clearPending?.();
   }
@@ -231,6 +256,7 @@ function callbacks(token) {
   ];
 }
 function release() {
+  stopMatrixTest('Light test stopped before changing motion source.');
   finishRecording('Take saved before changing motion source.');
   const old = device; device = null; generation++; replay = null; connectionState = 'idle';
   old?.clearPending?.();
@@ -281,6 +307,7 @@ function updateMode() {
   $('pp-bridge').textContent = mode === 'bridge' ? 'Reconnect bridge' : 'Local bridge';
   $('pp-source-help').textContent = suspended ? 'Motion is neutral while this page is inactive.'
     : mode === 'sim' ? 'No hardware needed. Move the sliders or choose a motion path.'
+      + (WebSerialTransport.supported() ? '' : ' USB selection is unavailable in this browser; the local bridge remains available.')
     : mode === 'replay' ? 'Replaying a motion file with its recorded calibration. No hardware output.'
     : mode === 'bridge' ? 'Opt-in bridge at 127.0.0.1:8765. Fresh device samples are required for LED output.'
     : 'USB CDC device selected explicitly. Fresh motion is required for LED output.';
@@ -295,6 +322,7 @@ function updateMode() {
   $('pp-export').disabled = !captured || recordingOpen;
   $('pp-play-take').disabled = !captured || recordingOpen;
   $('pp-playback').hidden = !replay;
+  syncMatrixTestControls();
   if (replay) syncReplayControls();
   if (!recordingOpen) {
     $('pp-record-summary').textContent = captured ? `${formatDuration(captured.frames.at(-1).ms)} saved take` : 'Motion only';
@@ -348,7 +376,7 @@ for (const [key, id] of [['intensity', 'pp-intensity'], ['scale', 'pp-scale']]) 
     preset = {...preset, [key]: Number($(id).value)}; $(id + '-o').value = preset[key].toFixed(2) + '×'; persist(); applied = '';
   });
 }
-$('pp-led-mode').addEventListener('change', () => { preset = {...preset, led: $('pp-led-mode').value}; lastRgb = null; persist(); });
+$('pp-led-mode').addEventListener('change', () => { stopMatrixTest(); preset = {...preset, led: $('pp-led-mode').value}; lastRgb = null; persist(); });
 $('pp-shake-action').addEventListener('change', () => { preset = {...preset, shake: $('pp-shake-action').value}; persist(); });
 $('pp-default-map').addEventListener('click', () => { setComposition(preset.composition, true); status('Composition mapping restored.'); });
 $('pp-usb').addEventListener('click', () => { void connectUsb(); });
@@ -385,6 +413,14 @@ $('pp-fit').addEventListener('click', () => {
   status(fitted ? 'Renderer fitted beside the studio. Donor controls remain available.' : 'Free window layout. Move and resize the PlasmaTerm windows.');
 });
 $('pp-palette').addEventListener('click', () => { document.querySelector('#restore-lut')?.click(); setCollapsed(true); });
+for (const id of ['restore-controls', 'restore-energy', 'restore-lut']) {
+  document.getElementById(id)?.addEventListener('click', () => {
+    setCollapsed(true);
+    // The donor's own listener may run after ours; wait until it has made the
+    // panel visible before fitting it around the collapsed Studio header.
+    requestAnimationFrame(fitWorkspace);
+  });
+}
 function setCollapsed(collapsed) {
   root.classList.toggle('collapsed', collapsed);
   document.body.classList.toggle('pocket-studio-collapsed', collapsed);
@@ -435,10 +471,11 @@ function syncLibrary(selected = $('pp-saved').value) {
   for (const id of ['pp-load-preset', 'pp-delete-preset', 'pp-replace-preset']) $(id).disabled = !hasSelection;
   $('pp-preset-count').textContent = `${library.entries.length} saved`;
   $('pp-undo-delete').hidden = !deletedPreset;
-  $('pp-storage-note').hidden = storageAvailable && library.persisted;
+  updateStorageNote();
 }
 function applyPreset(value) {
   const next = validatePreset(value);
+  stopMatrixTest();
   finishRecording('Take saved before loading a preset.');
   if (mode === 'replay') simulate();
   preset = next; mapper.configure(preset.mapping); applied = ''; lastRgb = null;
@@ -495,6 +532,64 @@ $('pp-preset-file').addEventListener('change', async () => {
   } catch (error) { status('Preset: ' + error.message); }
   finally { $('pp-preset-file').value = ''; }
 });
+
+for (const pattern of COMMISSIONING_PATTERNS) {
+  const option = document.createElement('option'); option.value = pattern.id; option.textContent = pattern.label;
+  $('pp-test-pattern').append(option);
+}
+$('pp-test-pattern').value = 'pixel';
+function syncMatrixLayout() {
+  $('pp-rotation').value = String(companion.layout.rotation);
+  $('pp-mirror-x').checked = companion.layout.mirrorX;
+  $('pp-mirror-y').checked = companion.layout.mirrorY;
+  $('pp-serpentine').checked = companion.layout.serpentine;
+}
+function syncTestIndex() {
+  const pattern = COMMISSIONING_PATTERNS.find(item => item.id === $('pp-test-pattern').value);
+  $('pp-test-index').max = pattern.maxIndex;
+  $('pp-test-index').value = Math.min(Number($('pp-test-index').value), pattern.maxIndex);
+  $('pp-test-index-o').value = $('pp-test-index').value;
+  $('pp-test-index-label').hidden = pattern.maxIndex === 0;
+  const label = {pixel: 'Pixel index', rows: 'Row index', columns: 'Column index', rgb: 'Channel (R / G / B)', checker: 'Checker parity'}[pattern.id] || 'Index';
+  $('pp-test-index-name').textContent = `${label} · 0–${pattern.maxIndex}`;
+}
+function syncMatrixTestControls(now = performance.now()) {
+  $('pp-test-start').disabled = suspended || companion.active;
+  $('pp-test-stop').disabled = !companion.active;
+  if (companion.test) {
+    const sending = Boolean(device && hasSample && !stale && !suspended);
+    $('pp-test-state').textContent = `${Math.max(0, (companion.test.deadline - now) / 1000).toFixed(1)} s remaining · ${sending ? 'capped output to the connected device' : 'preview only; no device output'}.`;
+  } else {
+    $('pp-test-state').textContent = 'Preview only until a device is connected and sending fresh motion. Brightness limits stay unchanged.';
+  }
+}
+function stopMatrixTest(message = '') {
+  if (!companion.stop()) return;
+  lastRgb = null; syncMatrixTestControls();
+  if (message) status(message);
+}
+function changeMatrixLayout() {
+  try {
+    stopMatrixTest();
+    companion.setLayout({rotation: Number($('pp-rotation').value), mirrorX: $('pp-mirror-x').checked, mirrorY: $('pp-mirror-y').checked, serpentine: $('pp-serpentine').checked});
+    lastRgb = null; updateStorageNote();
+    status(companion.persisted ? 'Board layout saved on this browser. Use a short light test to verify it.' : 'Board layout changed for this session. Local saving is unavailable.');
+  } catch (error) { status('Board layout: ' + error.message); syncMatrixLayout(); }
+}
+for (const id of ['pp-rotation', 'pp-mirror-x', 'pp-mirror-y', 'pp-serpentine']) $(id).addEventListener('change', changeMatrixLayout);
+$('pp-reset-layout').addEventListener('click', () => {
+  stopMatrixTest(); companion.setLayout(DEFAULT_MATRIX_LAYOUT); lastRgb = null; syncMatrixLayout(); updateStorageNote();
+  status('Board layout reset to row-major, with no rotation or mirroring.');
+});
+$('pp-test-pattern').addEventListener('change', () => { stopMatrixTest('Pattern changed. Press Start to run a new five-second test.'); syncTestIndex(); });
+$('pp-test-index').addEventListener('input', () => { stopMatrixTest('Index changed. Press Start to run a new five-second test.'); syncTestIndex(); });
+$('pp-test-start').addEventListener('click', () => {
+  if (suspended) return;
+  companion.start($('pp-test-pattern').value, Number($('pp-test-index').value), performance.now());
+  lastRgb = null; syncMatrixTestControls();
+  status(device && hasSample && !stale ? 'Five-second light test started at the existing brightness cap.' : 'Five-second matrix preview started. No device output.');
+});
+$('pp-test-stop').addEventListener('click', () => stopMatrixTest('Light test stopped. Normal companion mode restored.'));
 
 $('pp-record').addEventListener('click', () => {
   if (recordingOpen) { finishRecording(); return; }
@@ -577,6 +672,7 @@ $('pp-rate').addEventListener('change', () => {
 function suspendMotion(reason) {
   if (suspended) return;
   suspended = true; finishRecording('Take saved because the page became inactive.');
+  stopMatrixTest();
   if (replay?.playing) replay.pause(performance.now());
   hasSample = false; stale = hardwareMode(); move(mapper.idle()); device?.clearPending?.(); lastTick = 0;
   updateMode(); status(reason + ' Motion is neutral.' + (replay ? ' Replay is paused.' : ''));
@@ -609,6 +705,7 @@ function refreshUi(now) {
     $('pp-take-info').textContent = `${formatDuration(elapsed)} · ${recording.frames.length.toLocaleString()} samples · recording`;
   }
   syncStageButton(); if (replay) syncReplayControls();
+  syncMatrixTestControls(now);
 }
 function frame() {
   // DOM controls use performance.now(). A RAF timestamp can be slightly earlier
@@ -640,27 +737,35 @@ function frame() {
     }
     if (hardwareMode() && (!hasSample || now - lastSample > 750) && !stale) {
       stale = true; move(mapper.idle()); device?.clearPending?.();
+      stopMatrixTest();
       finishRecording('Take saved because device motion stopped.');
       updateMode(); status('Device motion is stale. Controls are neutral and LED output is inhibited.');
     }
     if (recordingOpen && !recording.active) finishRecording('Recording limit reached. The take is ready to play or export.');
     if (now - lastLed >= 100) {
       lastLed = now;
-      const result = matrixFrame(preset.led, lastMotion, now / 700, plasma()?.sampleLed?.(), stale);
-      ledSource = result.source; lastRgb = smoothRgb(lastRgb, result.rgb); paintPreview($('pp-led'), lastRgb);
+      const testWasActive = companion.active, test = companion.sample(now);
+      if (testWasActive && !test) { lastRgb = null; syncMatrixTestControls(now); status('Five-second light test finished. Normal companion mode restored.'); }
+      const result = test ? {rgb: test.rgb, source: 'test-' + test.pattern} : matrixFrame(preset.led, lastMotion, now / 700, plasma()?.sampleLed?.(), stale);
+      ledSource = result.source;
+      // A diagnostic pixel/row must never inherit ghost pixels from smoothing.
+      lastRgb = test ? result.rgb : smoothRgb(lastRgb, result.rgb);
+      const wire = mapMatrixFrame(lastRgb, companion.layout);
+      paintPreview($('pp-led'), lastRgb); paintPreview($('pp-wire'), wire);
       $('pp-led-source').textContent = result.source + (stale ? ' · device output inhibited' : '');
-      if (device && hasSample && !stale) device.sendLed(dimRgb(lastRgb), seq++ & 65535);
+      if (device && hasSample && !stale) device.sendLed(dimRgb(wire), seq++ & 65535);
     }
   }
   if (now - lastUi >= 150) { lastUi = now; refreshUi(now); }
   requestAnimationFrame(frame);
 }
-syncControls(); syncLibrary(); updateMode();
+syncControls(); syncLibrary(); syncMatrixLayout(); syncTestIndex(); updateMode();
 window.__pocketDiagnostics = () => ({
   mode, stale, count, ledSource, composition: preset.composition, plasmaReady: Boolean(plasma()?.ready),
   motion: {...lastMotion}, suspended, connectionState, presetCount: library.entries.length,
   recording: {active: recordingOpen, samples: recording.frames.length, duration: recording.frames.at(-1)?.ms ?? 0},
   replay: replay ? {playing: replay.playing, position: replay.position, duration: replay.duration, loop: replay.loop, rate: replay.rate, skipped: replaySkipped} : null,
+  companion: {layout: {...companion.layout}, testing: companion.active, pattern: companion.test?.pattern ?? null, index: companion.test?.index ?? null},
   transport: device?.stats ?? null,
 });
 requestAnimationFrame(frame);

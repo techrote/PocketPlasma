@@ -8,7 +8,7 @@ body.pocket-studio-layout #plasma-window:not(.is-maximized) {
 }
 body.pocket-studio-layout #plasma-window:not(.is-maximized) .resize-handle { display: none; }
 body.pocket-studio-layout #plasma-window .plasma-toolbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
-body.pocket-studio-layout #plasma-window:not(.is-maximized) .toolbar-drag-region { cursor: default; }
+body.pocket-studio-layout #plasma-window:not(.is-maximized) .toolbar-drag-region { cursor: default; pointer-events: none; }
 
 #pocket-controller, #pocket-controller * { box-sizing: border-box; }
 #pocket-controller {
@@ -97,7 +97,10 @@ body.pocket-studio-layout #plasma-window:not(.is-maximized) .toolbar-drag-region
 #pocket-controller .pp-rate-label select { width: 56px; margin: 0; }
 #pocket-controller #pp-playback { margin-top: 10px; padding-top: 5px; border-top: 1px solid var(--pp-line); }
 #pocket-controller .pp-preview { display: flex; align-items: flex-start; gap: 11px; }
-#pocket-controller #pp-led { display: block; flex: 0 0 80px; width: 80px; height: 80px; image-rendering: pixelated; background: #050a0f; border: 2px solid #425f6c; border-radius: 4px; }
+#pocket-controller .pp-preview figure { flex: 0 0 80px; width: 80px; margin: 0; }
+#pocket-controller .pp-preview figcaption { font-size: 9px; color: var(--pp-muted); text-align: center; margin-top: 4px; }
+#pocket-controller :is(#pp-led, #pp-wire) { display: block; width: 80px; height: 80px; image-rendering: pixelated; background: #050a0f; border: 2px solid #425f6c; border-radius: 4px; }
+#pocket-controller #pp-matrix-setup .pp-preview-controls .pp-check { min-height: 26px; font-size: 10px; }
 #pocket-controller .pp-preview-controls { min-width: 0; flex: 1; }
 #pocket-controller .pp-preview-controls select { font-size: 11px; }
 #pocket-controller .pp-storage-note { margin: 10px 12px; padding: 8px; border: 1px solid #82764b; border-radius: 4px; background: #302a18; color: #f0dc9f; font-size: 11px; }
@@ -122,6 +125,7 @@ body.pocket-studio-layout #plasma-window:not(.is-maximized) .toolbar-drag-region
   #pocket-controller .pp-description { min-height: 0; }
   body.pocket-studio-layout #plasma-window:not(.is-maximized) { inset: 8px 8px auto !important; width: calc(100vw - 16px) !important; height: calc(45dvh - 24px) !important; min-height: 100px; border: 1px solid #36505c; }
   body.pocket-studio-layout.pocket-studio-collapsed #plasma-window:not(.is-maximized) { height: calc(100dvh - 76px) !important; }
+  body.pocket-studio-layout.pocket-studio-collapsed :is(.controls-window, .energy-window, .lut-window) { max-height: calc(100dvh - 88px); }
   #pocket-controller.collapsed { max-height: 70px; }
   #pocket-controller .pp-selector { gap: 6px; }
 }
