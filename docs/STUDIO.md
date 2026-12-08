@@ -33,6 +33,8 @@ Motion changes transient effective values; it does not write the donor's saved c
 
 Named presets save artistic controls and mapping. **Save new** creates a preset, **Replace selected** updates the selected one, and **Delete** offers **Undo delete**. Import/export use the versioned `pocket-studio-preset-v1` format. Preset names and imported settings are validated. If browser storage is unavailable/full, the current session remains usable and files provide an explicit way to retain work. Matrix wiring settings are independent of artistic presets.
 
+Selecting a saved name chooses the library entry; **Load** applies it to the controls. **Export preset** saves the current controls using the name field, so select and load a saved entry before exporting it. **Import preset** applies the file to the current controls; choose **Save new** to add that setup to the named library.
+
 Browser profiles and URL origins have separate preset libraries. Changing between `localhost` and `127.0.0.1`, or changing the server port, selects another store. Export/import transfers presets between them. [Quickstart](QUICKSTART.md) identifies the persistent profile used by normal native launch; the native qualification fixture uses temporary isolated profiles instead.
 
 The library holds 24 presets. Delete retains one preset for **Undo delete** or **Export deleted preset** until the next deletion or page reload. If saving a new preset fills the freed slot, Undo is disabled and the capacity note identifies the retained preset. Export it before deleting another item; the file can be imported after making space. Exporting the retained preset leaves the current composition and saved library intact.
