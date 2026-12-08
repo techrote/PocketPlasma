@@ -60,6 +60,8 @@ Choose a composition, then move **Roll**, **Pitch**, and **Twist rate**, or choo
 
 Use **My presets** to name, save, replace, export and import a Studio setup. Presets store PocketPlasma's composition, field controls, mapping and companion mode. PlasmaTerm's palettes remain in its own editor. If local browser storage is unavailable, the simulator and in-memory presets still work; export anything you want to retain.
 
+Saved presets belong to the browser profile and exact page origin. `localhost` and `127.0.0.1`, or different server ports, have separate stores. Use preset files to move a setup between them. Normal native launch uses the persistent `%LOCALAPPDATA%\PocketPlasma\ASCIIomiumProfile`; native qualification uses isolated temporary profiles.
+
 **Record & replay** captures raw motion and its calibration. Play the take, pause it, use **Rewind**, scrub the timeline, loop it, or choose ¼× through 2× speed. Recording stops at ten minutes or 18,000 samples, whichever comes first. A source or mapping change, manual **Re-centre**, or page inactivity finishes the current take. A BOOT re-centre event within the raw samples is retained for replay. Export a take before reloading or leaving the page; it is held in memory. These files are motion traces, not complete palette/creative-session recordings.
 
 Returning after the page became inactive leaves replay paused; choose **Play** to resume. Choose **Simulator** to leave replay and restore the live sliders. Mapping controls show the recorded mapping during replay.
