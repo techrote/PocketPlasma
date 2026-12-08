@@ -276,4 +276,5 @@ jobs:
         with:
           name: PocketPlasma-ESP32S3-unflashed-build
           path: firmware/build/qualified-artifact/
+          include-hidden-files: true
           if-no-files-found: error
