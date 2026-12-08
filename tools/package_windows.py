@@ -158,8 +158,10 @@ def package(embedded, output, source, assets=None, asciiomium=None, bridge_wheel
             'For a matching serial bridge, start it separately with --web-port 8001.\n' +
             ('Offline serial fallback is included: Bridge.cmd --port COM5\n'
              'Choose the actual CDC port, then select Local bridge in the application.\n' if bridge else '') +
-            ('Optional included terminal host: Launch-ASCIIomium.cmd\n' if donor else
+            ('Optional included terminal host: Launch-ASCIIomium.cmd\n'
+             'For a plasma presentation: Launch-ASCIIomium.cmd --stage\n' if donor else
              'Optional external ASCIIomium: Launch.cmd --asciiomium "C:\\path\\asciiomium_live.exe"\n') +
+            'Presentation view also works with Launch.cmd --stage. Use Exit stage or Escape to return.\n' +
             'Verify.cmd checks every file. BUILD.json identifies the exact source commit.\n'
             'Complete corresponding source and licences are in source/.\n\n'
             'Draft/HOLD: this package is not proof of physical hardware, CEF permissions,\n'

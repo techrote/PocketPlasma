@@ -88,6 +88,7 @@ def main():
     cli.add_argument('--asciiomium', type=Path)
     cli.add_argument('--downloads', type=Path, help='Explicitly allow native-host exports into this directory')
     cli.add_argument('--no-open', action='store_true')
+    cli.add_argument('--stage', action='store_true', help='Open the presentation view with an explicit Exit stage control')
     cli.add_argument('--verbose', action='store_true', help='Log individual HTTP requests')
     cli.add_argument('--fps', type=int, default=15, help='ASCIIomium terminal FPS cap')
     cli.add_argument('--cef-fps', type=int, default=30, help='ASCIIomium source FPS cap')
@@ -109,6 +110,8 @@ def main():
     with server:
         server.pocket_verbose = args.verbose
         url = f'http://127.0.0.1:{server.server_port}/web/'
+        if args.stage:
+            url += '?stage=1'
         print('PocketPlasma:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         child = None

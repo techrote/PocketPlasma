@@ -181,6 +181,11 @@ The standard `000PLAY.bat` / `Launch.cmd` still opens the ordinary browser.
 `Launch-ASCIIomium.cmd` explicitly selects the included terminal host. For manual
 comparisons, pass `--colors 256`, `--colors 1024` or `--colors true`, and `--fps 10`,
 `--fps 15` or `--fps 20`. `--cef-fps` controls the separate CEF source cap. The
+explicit `--stage` option opens the plasma presentation view, which makes better
+use of a terminal's limited character grid. Use **Exit stage** or Escape to
+return to the controls. For example: `Launch-ASCIIomium.cmd --stage`. The ordinary
+browser launcher also accepts `--stage`; its default still opens the studio.
+The
 host uses a PocketPlasma profile under `%LOCALAPPDATA%`, away from the package and
 other ASCIIomium profiles. To explicitly enable PNG, motion or preset exports,
 pass `--downloads "C:\path\PocketPlasma-exports"`; without this opt-in the donor
