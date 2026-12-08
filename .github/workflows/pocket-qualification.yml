@@ -243,19 +243,34 @@ jobs:
           idf.py set-target esp32s3
           idf.py build
           python - <<'PY'
-          import hashlib, json, pathlib, subprocess
+          import hashlib, json, pathlib, shutil, subprocess
           root = pathlib.Path('build')
-          binaries = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*.bin')}
+          output = root / 'qualified-artifact'
+          output.mkdir()
+          flash = json.loads((root / 'flasher_args.json').read_text())
+          # IDF also emits compiler-ABI probe .bin files. Package only the
+          # actual selected flash payloads, together with their argument map.
+          files = set(flash['flash_files'].values()) | {'flasher_args.json'}
+          hashes = {}
+          for name in sorted(files):
+              path = pathlib.PurePosixPath(name)
+              if path.is_absolute() or '..' in path.parts or not (root / path).resolve().is_relative_to(root.resolve()):
+                  raise ValueError('Unexpected flash payload path: ' + name)
+              payload = root / path
+              target = output / path
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(payload, target)
+              hashes[name] = hashlib.sha256(target.read_bytes()).hexdigest()
           source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-          (root / 'SOURCE.json').write_text(json.dumps({'source': source, 'flashed': False, 'sha256': binaries}, indent=2) + '\n')
+          tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip()
+          idf = subprocess.check_output(['idf.py', '--version'], text=True).strip()
+          (output / 'SOURCE.json').write_text(json.dumps({
+              'schema': 'pocketplasma-firmware-artifact-v1', 'source': source, 'source_tree': tree,
+              'idf_version': idf, 'chip': flash['extra_esptool_args']['chip'],
+              'flashed': False, 'sha256': hashes}, indent=2) + '\n')
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: PocketPlasma-ESP32S3-unflashed-build
-          path: |
-            firmware/build/*.bin
-            firmware/build/bootloader/bootloader.bin
-            firmware/build/partition_table/partition-table.bin
-            firmware/build/flasher_args.json
-            firmware/build/SOURCE.json
+          path: firmware/build/qualified-artifact/
           if-no-files-found: error
