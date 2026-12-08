@@ -14,7 +14,7 @@ An actual local-browser Studio session with simulated motion. [Stage view and ca
 
 For an extracted Windows evaluator, run **`000PLAY.bat`**. The complete terminal-host evaluator also provides **`Launch-ASCIIomium.cmd`**. Packages include their runtime assets, source, licence notices and a file verifier.
 
-Get candidate packages from a successful [bounded qualification run](https://github.com/techrote/PocketPlasma/actions/workflows/pocket-qualification.yml), under **Artifacts**. Choose `PocketPlasma-Windows-x64-local-assets-evaluator` for the browser evaluator or `PocketPlasma-ASCIIomium-Windows-x64-complete-evaluator` for the package with the terminal host. Check that run's source commit and evidence; a later branch head may have different qualification results.
+Get candidate packages from a successful [bounded qualification run](https://github.com/techrote/PocketPlasma/actions/workflows/pocket-qualification.yml), under **Artifacts**. Choose `PocketPlasma-Windows-x64-local-assets-evaluator` for the browser evaluator or `PocketPlasma-ASCIIomium-Windows-x64-complete-evaluator` for the package with the terminal host. Check that run's source commit and evidence; a later branch head may have different qualification results. GitHub downloads an artifact ZIP containing the evaluator ZIP and its `.sha256` file. Extract that wrapper, then extract the entire enclosed evaluator ZIP to obtain the `PocketPlasma/` folder and its launchers.
 
 From source:
 

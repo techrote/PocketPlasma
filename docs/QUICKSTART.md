@@ -4,7 +4,7 @@ PocketPlasma runs the genuine pinned PlasmaTerm Python/WASM renderer through xte
 
 ## Portable Windows evaluator
 
-Extract the **whole** evaluator ZIP to a writable directory. Run `Verify.cmd` to check its file inventory, then open `000PLAY.bat` or `Launch.cmd`. A local server opens the Studio in your ordinary browser. Keep the server window open while using the application; Ctrl+C in that window stops it.
+If downloading from GitHub Actions, first extract its artifact ZIP to obtain the enclosed evaluator ZIP and `.sha256` file. Then extract the **whole** evaluator ZIP to a writable directory; the resulting `PocketPlasma/` folder contains `START-HERE.txt` and the launchers. The sidecar checksum identifies the enclosed evaluator ZIP, while GitHub's artifact digest identifies the outer download. Run `Verify.cmd` to check its file inventory, then open `000PLAY.bat` or `Launch.cmd`. A local server opens the Studio in your ordinary browser. Keep the server window open while using the application; Ctrl+C in that window stops it.
 
 The complete evaluator also includes `Launch-ASCIIomium.cmd`. Run that in Windows Terminal for the terminal-host presentation. The original donor remains unchanged; its version, source, hashes and notices are recorded in `ASCIIOMIUM.json` and `asciiomium/`. Direct CEF WebSerial selection and physical terminal interaction still need owner acceptance.
 
