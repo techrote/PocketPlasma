@@ -181,5 +181,120 @@
     "event_loop_errors": [],
     "persistent_service_stopped": true
   },
-  "pilot_scope": "15-second fixture qualification only; the sustained 900-second campaign is a separate result."
+  "pilot_scope": "15-second fixture qualification only; the sustained 900-second campaign is a separate result.",
+  "second_incomplete_attempt": {
+    "status": "FAIL",
+    "completed": false,
+    "requested_seconds": 900,
+    "started_utc": "2026-12-08T04:05:42.640574+00:00",
+    "finished_utc": "2026-12-08T04:07:01.220607+00:00",
+    "harness_sha256": "0aa7d7977bdd5153de0e0f5d4f35ac1dd99bfde89a6e5da3f286f99173dda560",
+    "source": {
+      "commit": "10047fc8ab0a0740959c7114c492e86620c02747",
+      "tree": "ea01e61ddf92caa6f1a568c806b3451b7224c24f",
+      "dirty": false,
+      "files": {
+        "tools/serial_bridge.py": "aac55dfaf1de79d5a6abe5322512e339849480b2d00277d5abb876cc2b4959ca",
+        "tests/bridge_loopback.py": "d23a5002141c61564fec2ee8b7d3778a8fee5e89d458831c8a7afbe785fd39ef"
+      }
+    },
+    "dependencies": {
+      "pyserial": "3.5",
+      "websockets": "15.0.1"
+    },
+    "cycles": 78,
+    "elapsed_seconds": 78.3260745080006,
+    "cycles_by_mode": {
+      "normal": 12,
+      "abrupt_tcp": 12,
+      "invalid_packet": 11,
+      "busy_client": 11,
+      "missing_device": 11,
+      "pty_hangup": 11,
+      "cancel_blocked_write": 11
+    },
+    "blocked_write_observations": 11,
+    "baseline": {
+      "descriptors": 13,
+      "tasks": 2,
+      "threads": 2,
+      "rss_bytes": 23539712
+    },
+    "resources_last": {
+      "descriptors": 13,
+      "tasks": 2,
+      "threads": 6,
+      "rss_bytes": 24059904
+    },
+    "resources_max": {
+      "descriptors": 13,
+      "tasks": 2,
+      "threads": 7,
+      "rss_bytes": 24080384
+    },
+    "event_loop_errors": [],
+    "persistent_service_stopped": true,
+    "failure": "AssertionError: worker threads exceeded the bounded concurrent I/O allowance",
+    "in_progress_cycle": {
+      "number": 79,
+      "mode": "abrupt_tcp"
+    },
+    "report_sha256": "5334dccea375f258399cf98864467504e0fcb08b657ef4f781b6abf50f880cc9",
+    "journal_sha256": "be709a5ced7b739977939a0d4c10997da0365eea1ae230b25f3925b74e06d88d"
+  },
+  "executor_bound_review": {
+    "reason": "The initial-thread-count + 4 ceiling was an arbitrary fixture assumption, not the configured capacity of CPython's reusable default executor.",
+    "original_observation_limit": "The failed report recorded 7 total threads and stable descriptors/tasks but no thread stacks. It does not establish that those threads were leaked or idle. Its mode counters include the I/O-complete round that then failed the resource gate; cycles counts the 78 fully qualified rounds.",
+    "installed_runtime": "CPython 3.12.16",
+    "reviewed_implementation": "concurrent.futures.thread.ThreadPoolExecutor._adjust_thread_count and _worker: worker creation is bounded by _max_workers, while idle workers remain cached.",
+    "correction": "Record actual unmodified executor capacity; after each connection require all pool stacks back in the idle worker loop, no pending session tasks, unchanged descriptor count, and no extra non-pool threads. Also require all executor workers gone after asyncio.run shutdown.",
+    "production_executor_resized": false
+  },
+  "executor_observation_setup_pilot": {
+    "status": "PASS",
+    "completed": true,
+    "requested_seconds": 15,
+    "elapsed_seconds": 15.113437281999722,
+    "cycles": 15,
+    "blocked_write_observations": 2,
+    "harness_sha256": "1abe4354ea1c8b7b77924c04c89ac81650fe64b10f9d014d83e14ac00a133516",
+    "executor_capacity": 13,
+    "executor_peak_workers": 3,
+    "executor_last": {
+      "capacity": 13,
+      "workers": [
+        {
+          "name": "asyncio_0",
+          "ident": 140250311325376,
+          "idle": true,
+          "stack": []
+        },
+        {
+          "name": "asyncio_1",
+          "ident": 140250302932672,
+          "idle": true,
+          "stack": []
+        },
+        {
+          "name": "asyncio_2",
+          "ident": 140250294539968,
+          "idle": true,
+          "stack": []
+        }
+      ],
+      "other_threads": [
+        {
+          "name": "MainThread",
+          "ident": 140250323003200
+        }
+      ]
+    },
+    "resources_last": {
+      "descriptors": 13,
+      "tasks": 2,
+      "threads": 4,
+      "rss_bytes": 23912448
+    },
+    "scope": "Short setup check; independent sustained replacement evidence follows separately."
+  }
 }

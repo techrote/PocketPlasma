@@ -12,6 +12,7 @@ This is an optional Linux campaign, not a regular CI job.
 """
 import argparse
 import asyncio
+import concurrent.futures.thread
 import contextlib
 import datetime
 import hashlib
@@ -110,6 +111,31 @@ def resources():
             'tasks': len(asyncio.all_tasks()), 'threads': threading.active_count(), 'rss_bytes': rss}
 
 
+def executor_state(loop):
+    """Observe CPython's real executor; do not replace or resize its pool."""
+    executor = loop._default_executor
+    if not isinstance(executor, concurrent.futures.ThreadPoolExecutor):
+        raise RuntimeError('this campaign expects CPython\'s default ThreadPoolExecutor')
+    frames = sys._current_frames()
+    workers = []
+    for thread in sorted(executor._threads, key=lambda item: item.name):
+        if not thread.is_alive():
+            continue
+        frame = frames.get(thread.ident)
+        idle = frame is not None and frame.f_code is concurrent.futures.thread._worker.__code__
+        stack = []
+        while frame is not None and len(stack) < 12:
+            stack.append({'function': frame.f_code.co_name,
+                          'file': Path(frame.f_code.co_filename).name, 'line': frame.f_lineno})
+            frame = frame.f_back
+        workers.append({'name': thread.name, 'ident': thread.ident, 'idle': idle,
+                        'stack': [] if idle else stack})
+    worker_ids = {row['ident'] for row in workers}
+    return {'capacity': executor._max_workers, 'workers': workers,
+            'other_threads': [{'name': thread.name, 'ident': thread.ident}
+                              for thread in threading.enumerate() if thread.ident not in worker_ids]}
+
+
 async def campaign(args, result, journal, save, real_stdout):
     import serial
     from websockets.asyncio.client import connect
@@ -171,10 +197,15 @@ async def campaign(args, result, journal, save, real_stdout):
                     raise AssertionError('persistent bridge stopped unexpectedly')
                 pending = [task for task in asyncio.all_tasks()
                            if task not in (main_task, service) and not task.done()]
-                if not pending:
+                state = executor_state(loop)
+                result['executor_last'] = state
+                busy = [row for row in state['workers'] if not row['idle']]
+                if not pending and not busy:
                     return
                 if time.monotonic() >= deadline:
-                    raise AssertionError('connection tasks survived cleanup: ' + ', '.join(str(task.get_coro()) for task in pending))
+                    raise AssertionError('session tasks or executor I/O survived cleanup: '
+                                         + ', '.join(str(task.get_coro()) for task in pending)
+                                         + '; workers=' + json.dumps(busy))
                 await asyncio.sleep(.01)
 
         async def cycle(mode, number):
@@ -239,6 +270,9 @@ async def campaign(args, result, journal, save, real_stdout):
             await quiesce()
             baseline = resources()
             result['baseline'] = baseline
+            initial_executor = executor_state(loop)
+            result['executor_capacity'] = initial_executor['capacity']
+            result['executor_peak_workers'] = len(initial_executor['workers'])
             peaks = dict(baseline)
             minima = dict(baseline)
             number, last_save = 0, -30
@@ -255,19 +289,28 @@ async def campaign(args, result, journal, save, real_stdout):
                     # has joined its worker and released the serial handle.
                     device.resume_output()
                 observation = resources()
-                counts[mode] += 1
-                number += 1
+                state = executor_state(loop)
+                result['executor_last'] = state
+                result['executor_peak_workers'] = max(result['executor_peak_workers'], len(state['workers']))
                 for key, value in observation.items():
                     peaks[key] = max(peaks[key], value)
                     minima[key] = min(minima[key], value)
-                event({'cycle': number, 'mode': mode, 'cycle_seconds': time.monotonic() - cycle_start,
-                       'resources_after_cleanup': observation})
+                result.update(resources_last=observation, resources_min=minima, resources_max=peaks)
                 if observation['descriptors'] != baseline['descriptors'] or observation['tasks'] != baseline['tasks']:
                     raise AssertionError('descriptors or live tasks grew after connection cleanup')
-                if observation['threads'] > baseline['threads'] + 4:
-                    raise AssertionError('worker threads exceeded the bounded concurrent I/O allowance')
+                if (state['capacity'] != initial_executor['capacity']
+                        or len(state['workers']) > state['capacity']
+                        or state['other_threads'] != initial_executor['other_threads']
+                        or any(not row['idle'] for row in state['workers'])):
+                    raise AssertionError('executor capacity changed, unowned threads grew, or session I/O survived')
                 if errors:
                     raise AssertionError('unhandled event-loop exception: ' + errors[-1])
+                counts[mode] += 1
+                number += 1
+                event({'cycle': number, 'mode': mode, 'cycle_seconds': time.monotonic() - cycle_start,
+                       'resources_after_cleanup': observation,
+                       'executor_idle_workers': sum(row['idle'] for row in state['workers']),
+                       'executor_capacity': state['capacity']})
                 result.update(cycles=number, elapsed_seconds=time.monotonic() - started,
                               resources_last=observation, resources_min=minima, resources_max=peaks,
                               event_loop_errors=errors)
@@ -316,6 +359,7 @@ def main():
               'python': sys.version, 'platform': sys.platform, 'pid': os.getpid(),
               'harness_sha256': checksum(__file__), 'physical_hardware_tested': False,
               'backpressure_fixture': 'Owned PTY TCOOFF, directly observed real pyserial write, TCOON only after session cleanup',
+              'thread_scope': 'Actual default executor capacity; cached idle workers are retained, every session must release all I/O and create no unowned thread',
               'scope': 'One persistent production bridge; real localhost WebSockets and owned POSIX PTYs only'}
     tail, real_stdout = Tail(), sys.stdout
 
@@ -330,6 +374,10 @@ def main():
         try:
             with contextlib.redirect_stdout(tail), contextlib.redirect_stderr(tail):
                 asyncio.run(campaign(args, result, journal, save, real_stdout))
+            result['threads_after_executor_shutdown'] = [
+                {'name': thread.name, 'ident': thread.ident} for thread in threading.enumerate()]
+            if result['threads_after_executor_shutdown'] != result['executor_last']['other_threads']:
+                raise AssertionError('executor workers survived asyncio.run shutdown')
         except (Exception, KeyboardInterrupt) as error:
             result.update(status='FAIL', completed=False, failure=f'{type(error).__name__}: {error}')
         finally:
