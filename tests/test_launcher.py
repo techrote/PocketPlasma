@@ -1,0 +1,91 @@
+"""Real process/HTTP launcher integration with an explicitly fake native host.
+
+The separate Windows CEF campaign executes the actual pinned donor. This fixture
+checks launcher orchestration, quoting, origin selection and exit propagation.
+"""
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools.prepare import ROOT
+
+
+HOST_FIXTURE = r'''
+import argparse, http.client, json, os, sys, time
+from pathlib import Path
+from urllib.parse import urlsplit
+cli = argparse.ArgumentParser(description='Fake native host for launcher qualification only')
+for name in ('url', 'width', 'height', 'fps', 'cef-fps', 'colors', 'profile', 'downloads'):
+    cli.add_argument('--' + name, required=True)
+args = cli.parse_args()
+url = urlsplit(args.url)
+deadline = time.monotonic() + 4
+while True:
+    connection = http.client.HTTPConnection(url.hostname, url.port, timeout=1)
+    try:
+        connection.request('GET', '/__pocketplasma__/health')
+        response = connection.getresponse()
+        assert response.status == 200
+        health = json.loads(response.read())
+        connection.close()
+        connection = http.client.HTTPConnection(url.hostname, url.port, timeout=1)
+        connection.request('GET', url.path + '?' + url.query)
+        response = connection.getresponse()
+        assert response.status == 200 and b'launcher qualification fixture' in response.read()
+        break
+    except OSError:
+        if time.monotonic() >= deadline: raise
+        time.sleep(.02)
+    finally:
+        connection.close()
+Path(os.environ['POCKET_LAUNCH_REPORT']).write_text(json.dumps({'args': vars(args), 'health': health}))
+sys.exit(int(os.environ['POCKET_LAUNCH_EXIT']))
+'''
+
+
+@unittest.skipUnless(os.name == 'posix', 'This subprocess fixture uses a POSIX shebang; actual CEF runs on Windows separately')
+class NativeLauncherTests(unittest.TestCase):
+    def test_child_fetches_the_actual_site_then_stops_its_server_and_propagates_status(self):
+        with tempfile.TemporaryDirectory(prefix='native launcher fixture ') as tmp:
+            root = Path(tmp)
+            site = root / 'site with spaces'
+            (site / 'web').mkdir(parents=True)
+            (site / 'web' / 'index.html').write_text('<h1>launcher qualification fixture</h1>')
+            (site / 'POCKETPLASMA_PROVENANCE.json').write_text(json.dumps({'integration_sha': 'a' * 40, 'local_assets': True}))
+            host = root / 'fake native host'
+            host.write_text('#!' + sys.executable + '\n' + HOST_FIXTURE)
+            host.chmod(0o755)
+            profile_root = root / 'application data with spaces'
+            downloads = root / 'explicit exports with spaces'
+            report = root / 'host-observation.json'
+            for status in (0, 7):
+                with self.subTest(child_status=status):
+                    with socket.socket() as reservation:
+                        reservation.bind(('127.0.0.1', 0))
+                        port = reservation.getsockname()[1]
+                    environment = {**os.environ, 'LOCALAPPDATA': str(profile_root),
+                                   'POCKET_LAUNCH_REPORT': str(report), 'POCKET_LAUNCH_EXIT': str(status)}
+                    process = subprocess.run([
+                        sys.executable, str(ROOT / 'tools' / 'launch.py'), '--site', str(site), '--port', str(port),
+                        '--asciiomium', str(host), '--stage', '--downloads', str(downloads),
+                        '--fps', '10', '--cef-fps', '20', '--colors', '256',
+                    ], env=environment, capture_output=True, text=True, timeout=10)
+                    self.assertEqual(process.returncode, 0 if status == 0 else 1, process.stderr)
+                    observation = json.loads(report.read_text())
+                    self.assertEqual(observation['health'], {'application': 'PocketPlasma', 'source': 'a' * 40, 'local_assets': True})
+                    self.assertEqual(observation['args']['url'], f'http://127.0.0.1:{port}/web/?stage=1')
+                    self.assertEqual(observation['args']['profile'], str(profile_root / 'PocketPlasma' / 'ASCIIomiumProfile'))
+                    self.assertEqual(observation['args']['downloads'], str(downloads))
+                    if status:
+                        self.assertIn('ASCIIomium exited with status 7', process.stderr)
+                    with self.assertRaises(OSError):
+                        socket.create_connection(('127.0.0.1', port), timeout=.5)
+
+
+if __name__ == '__main__':
+    unittest.main()
