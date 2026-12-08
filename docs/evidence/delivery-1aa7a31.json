@@ -1,0 +1,207 @@
+{
+  "schema": "pocketplasma-delivery-audit-v1",
+  "source": "1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811",
+  "source_tree": "4877042b8c9094934ce4fdba9f279770de57f33f",
+  "workflow_run": "https://github.com/techrote/PocketPlasma/actions/runs/47974855865",
+  "workflow_jobs": {
+    "host": "PASS",
+    "windows_package": "PASS",
+    "firmware": "PASS",
+    "browser": "FAIL"
+  },
+  "browser_failure": {
+    "job_id": 147169854796,
+    "file": "tests/browser_interaction.py",
+    "line": 170,
+    "condition": "!__pocketDiagnostics().stale && __pocketDiagnostics().motion.x < -.1",
+    "reason": "30-second assertion timeout following the held-gesture re-centre case; requires a separate correction and new workflow result.",
+    "prior_suites": [
+      "offline studio smoke PASS",
+      "offline renderer fixture PASS",
+      "real browser/PTY bridge fixture PASS"
+    ],
+    "page_errors": []
+  },
+  "artifacts": [
+    {
+      "artifact_id": 16130052571,
+      "name": "PocketPlasma-ASCIIomium-native-evidence",
+      "bytes": 233737,
+      "sha256": "842d83ba67c476cc9779aa52e39929bb5a52996ef9b029ed3f92dd885500dd98",
+      "outer_digest_matches_github": true
+    },
+    {
+      "artifact_id": 16129454742,
+      "name": "PocketPlasma-ESP32S3-unflashed-build",
+      "bytes": 174026,
+      "sha256": "c077d45034c84410aaf517a8a3dd4d931bd8ebeb28d6b215a89d9b24d357b9e2",
+      "outer_digest_matches_github": true
+    },
+    {
+      "artifact_id": 16129497865,
+      "name": "PocketPlasma-ASCIIomium-Windows-x64-complete-evaluator",
+      "bytes": 207112298,
+      "sha256": "448438e483d752d86b22cea82b3b88c3833402086e647c9c45154b04408c99d4",
+      "outer_digest_matches_github": true
+    },
+    {
+      "artifact_id": 16128654518,
+      "name": "PocketPlasma-Windows-x64-local-assets-evaluator",
+      "bytes": 18969056,
+      "sha256": "182d29bbae4b1bb559e24357d34ab5478183882eb5fd099b58d7d29eb89d0fe1",
+      "outer_digest_matches_github": true
+    }
+  ],
+  "packages": [
+    {
+      "source": "1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811",
+      "files": 195,
+      "local_assets": true,
+      "asciiomium_source": null,
+      "portable_bridge": true,
+      "source_tree": "4877042b8c9094934ce4fdba9f279770de57f33f",
+      "source_verified": true,
+      "artifact_id": 16128654518,
+      "inner_sha256": "34a73085eb6ddda04d3022e5c737af9ebab995e219e4975d2f6e642a4f48bddb",
+      "bytes": 19008722,
+      "source_files": 98
+    },
+    {
+      "source": "1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811",
+      "files": 453,
+      "local_assets": true,
+      "asciiomium_source": "935d90461b8c9a2f2edc04391d54a0656690f593",
+      "portable_bridge": true,
+      "source_tree": "4877042b8c9094934ce4fdba9f279770de57f33f",
+      "source_verified": true,
+      "artifact_id": 16129497865,
+      "inner_sha256": "898e894e4fc5ddec1bbde00895d3d2d090ba7a29894024cf3195c8de2e67af31",
+      "bytes": 207359272,
+      "source_files": 98
+    }
+  ],
+  "source_custody": {
+    "method": "Downloaded artifact SHA256 checked against GitHub metadata; inner package and all payload hashes checked; complete source inventory and Git blob IDs independently compared with the source commit.",
+    "literal_git_source_files_per_package": 98,
+    "former_crlf_mismatches": 0,
+    "staged_integration_dirty": false,
+    "staged_integration_identity_matches": true,
+    "staging_python": {
+      "flags": [
+        "-I",
+        "-S",
+        "-B"
+      ],
+      "source_imports": "exported Git snapshot",
+      "version": "3.14.10"
+    },
+    "build_git_resolution": "inherited build-host PATH"
+  },
+  "embedded_python": {
+    "python_version": "3.14.10",
+    "official_archive_sha256": "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159",
+    "unchanged_runtime_files": 36,
+    "explicit_bridge_search_path_modified": [
+      "python314._pth"
+    ],
+    "python_executable_unchanged": true,
+    "stdlib_unchanged": true,
+    "core_dll_unchanged": true,
+    "windows_job_id": 147169854771,
+    "actual_windows_version": "3.14.10",
+    "actual_windows_wheel_imports": [
+      "serial3.5",
+      "serial.serialwin32",
+      "websockets15.0.1",
+      "websockets.asyncio.server.serve"
+    ],
+    "wheel_import_locations_verified": true,
+    "embedded_http_startup": "PASS",
+    "device_opened": false
+  },
+  "portable_bridge": {
+    "exact_source_lock_and_wheels_verified": true,
+    "retained_upstream_notice_verified": true,
+    "runtime_site_import_enabled": false,
+    "runtime_wheel_search_paths": [
+      "wheels/pyserial-3.5-py2.py3-none-any.whl",
+      "wheels/websockets-15.0.1-py3-none-any.whl"
+    ]
+  },
+  "firmware": {
+    "artifact_id": 16129454742,
+    "exact_inventory": true,
+    "source": "1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811",
+    "source_tree": "4877042b8c9094934ce4fdba9f279770de57f33f",
+    "flashed": false,
+    "idf_version": "ESP-IDF v6.1",
+    "files": {
+      "bootloader/bootloader.bin": "063f55c6603ebda5b748d0838d707ede15af42cad662345a9c8e8e0a8db31dc5",
+      "flasher_args.json": "dc8beee2c1f22e635d0cbc3327f19f5e9d59599fed0754461721a656d4d26c2a",
+      "partition_table/partition-table.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
+      "pocketplasma_s3.bin": "891721cd1daa368284d50866b5e7a1ade70bee667e80500a3959f810a22700dc"
+    },
+    "flash_files": {
+      "0x0": "bootloader/bootloader.bin",
+      "0x8000": "partition_table/partition-table.bin",
+      "0x10000": "pocketplasma_s3.bin"
+    }
+  },
+  "asciiomium": {
+    "artifact_id": 16130052571,
+    "source": "1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811",
+    "asciiomium_source": "935d90461b8c9a2f2edc04391d54a0656690f593",
+    "physical_windows_terminal": false,
+    "physical_device": false,
+    "cef_device_picker": false,
+    "package_unchanged": true,
+    "evidence_files_verified": 9,
+    "cases": [
+      {
+        "case": "256-10fps-80x30",
+        "stage": false,
+        "stage_visible": false,
+        "app_captures": 10,
+        "app_elapsed_ms": 3635.1999999999825,
+        "rendered_frames": 134,
+        "render_loop_seconds": 18.001108,
+        "emitted_fps": 7.443986,
+        "cef_paints": 804,
+        "process_tree_reaped": true,
+        "profile_removed": true
+      },
+      {
+        "case": "1024-15fps-120x40-stage",
+        "stage": true,
+        "stage_visible": true,
+        "app_captures": 9,
+        "app_elapsed_ms": 2929.2999999999884,
+        "rendered_frames": 180,
+        "render_loop_seconds": 18.004013,
+        "emitted_fps": 9.997771,
+        "cef_paints": 445,
+        "process_tree_reaped": true,
+        "profile_removed": true
+      },
+      {
+        "case": "true-20fps-160x50",
+        "stage": false,
+        "stage_visible": false,
+        "app_captures": 10,
+        "app_elapsed_ms": 3080.0999999999767,
+        "rendered_frames": 205,
+        "render_loop_seconds": 18.009464,
+        "emitted_fps": 11.382904,
+        "cef_paints": 843,
+        "process_tree_reaped": true,
+        "profile_removed": true
+      }
+    ]
+  },
+  "limitations": [
+    "The workflow as a whole failed the recorded browser interaction assertion; successful delivery jobs are not a complete candidate acceptance.",
+    "Native cases use real Windows CEF/Pyodide/xterm and serialized VT output with --no-terminal; no interactive physical Windows Terminal, CEF device chooser or board was tested.",
+    "No firmware was flashed. Resolved component lock/configuration capture is a later source checkpoint.",
+    "All timings are short, observed case results, not sustained performance guarantees."
+  ]
+}

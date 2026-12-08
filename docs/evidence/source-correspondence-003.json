@@ -1,0 +1,310 @@
+{
+  "schema": "pocketplasma-source-correspondence-v1",
+  "published_history_through": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+  "scope": "Integration commit identifiers referenced by the retained documentation/evidence and available in the local project history. External donor/SDK identities are outside this mapping.",
+  "method": "Compare full Git tree identities, then independently require an empty git diff between each recorded and mapped published commit.",
+  "interpretation": "Some host observations retain local worktree commit IDs. Publication reproduced their file trees with different commit metadata. An identical-tree mapping preserves source bytes; it does not create a new test execution or qualify later changes. Unmapped local revisions have no asserted whole-repository public equivalent.",
+  "records": [
+    {
+      "recorded_commit": "03006642706fbd49d1784a2f3fbb237820a76b7b",
+      "tree": "613bb1db9a5ecd7a64f028c38a2c2d1f429872a0",
+      "references": [
+        "docs/evidence/renderer-003-visibility.json"
+      ],
+      "published_commit_with_identical_tree": "a0422a625aec407b632a0fda6a89f4da2b5101d2",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "10047fc8ab0a0740959c7114c492e86620c02747",
+      "tree": "ea01e61ddf92caa6f1a568c806b3451b7224c24f",
+      "references": [
+        "docs/ACCEPTANCE.md",
+        "docs/evidence/bridge-reconnect-setup-review.json",
+        "docs/evidence/delivery-10047fc.json"
+      ],
+      "published_commit_with_identical_tree": "10047fc8ab0a0740959c7114c492e86620c02747",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811",
+      "tree": "4877042b8c9094934ce4fdba9f279770de57f33f",
+      "references": [
+        "docs/SUSTAINED_QUALIFICATION.md",
+        "docs/evidence/delivery-1aa7a31.json",
+        "docs/evidence/renderer-003-sustained-exclusive-review.json",
+        "docs/evidence/renderer-003-sustained-independent-review.json",
+        "docs/evidence/sustained-003-archive-index.json",
+        "docs/evidence/sustained-003-chromium151-exclusive-kill.json.gz",
+        "docs/evidence/sustained-003-chromium151-replay-failure.json.gz",
+        "docs/evidence/sustained-003-incomplete-attempts.json",
+        "docs/evidence/sustained-003-pilot-chromium151.json"
+      ],
+      "published_commit_with_identical_tree": "1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "1c134d3ca03dc1db31c1b7410c2f61dcf6d1aad3",
+      "tree": "33740b751ae9f8cd3a651381dd880afae7808eb1",
+      "references": [
+        "docs/evidence/sustained-003-incomplete-attempts.json"
+      ],
+      "published_commit_with_identical_tree": "a47d68ec0af6202dfa148c70ab2887838a707743",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "1dbfe1227050ce257372f68c60fd864aed14b333",
+      "tree": "ab6c1282479fb35db5407d55c751248ad291d6ae",
+      "references": [
+        "docs/ACCEPTANCE.md",
+        "docs/SUSTAINED_QUALIFICATION.md",
+        "docs/evidence/delivery-1dbfe12.json",
+        "docs/evidence/renderer-003-current-firefox-failure-review.json",
+        "docs/evidence/renderer-003-current-source-correspondence.json",
+        "docs/evidence/sustained-003-archive-index.json",
+        "docs/evidence/sustained-003-current-firefox-1dbfe122-context.json.gz",
+        "docs/evidence/sustained-003-current-firefox-1dbfe122-result.json.gz"
+      ],
+      "published_commit_with_identical_tree": "1dbfe1227050ce257372f68c60fd864aed14b333",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "1f83defeed87720c356fdb25ba117d78bd063990",
+      "tree": "604d472caf1e91b8b858e70af4df118c6cdd04e1",
+      "references": [
+        "docs/evidence/delivery-10047fc.json"
+      ],
+      "published_commit_with_identical_tree": null,
+      "equivalence": "no identical complete published tree found"
+    },
+    {
+      "recorded_commit": "2ec99010920c6db257e893e8624829d5e71215d0",
+      "tree": "908989743486911b5fe70654e4f8c58feeace5a3",
+      "references": [
+        "docs/evidence/delivery-2ec9901.json"
+      ],
+      "published_commit_with_identical_tree": "2ec99010920c6db257e893e8624829d5e71215d0",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "38522b27e25327b416a1df4cff2ca9ee700b0776",
+      "tree": "7ec8dd0ea5ecea936596e28adb5cfc139b1473b2",
+      "references": [
+        "docs/evidence/bridge-003-owned-cancellation.json"
+      ],
+      "published_commit_with_identical_tree": "38522b27e25327b416a1df4cff2ca9ee700b0776",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "42c9397e3440fac428b09e429178f4d9e8b77f08",
+      "tree": "862812d702344c9c5c9a5564162b5043262d5aff",
+      "references": [
+        "docs/evidence/launcher-003-startup-ownership.json",
+        "docs/evidence/studio-003-keybed-pointer-review.json",
+        "docs/evidence/studio-003-preset-load-ownership.json"
+      ],
+      "published_commit_with_identical_tree": "42c9397e3440fac428b09e429178f4d9e8b77f08",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "446a8d9cf2e0ded0e8c08de722254b12325ed829",
+      "tree": "f70d82f9f42d97999fc68afa9e41241782641fa7",
+      "references": [
+        "docs/evidence/studio-003-preset-storage-review.json"
+      ],
+      "published_commit_with_identical_tree": "446a8d9cf2e0ded0e8c08de722254b12325ed829",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "4a75134ee1260ef78f18f8e7c9e131ee5997dc5c",
+      "tree": "6a79dcee4ba71765aae047612cef9e141e2b9c02",
+      "references": [
+        "docs/evidence/bridge-reconnect-10047fc.json",
+        "docs/evidence/delivery-1dbfe12.json",
+        "docs/evidence/delivery-4a75134.json"
+      ],
+      "published_commit_with_identical_tree": "4a75134ee1260ef78f18f8e7c9e131ee5997dc5c",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "4fedd73b9ff143d2e0b4c87ca8a9ffe273279621",
+      "tree": "ab13cb15b8ca25092df37a97ccd839a43f512313",
+      "references": [
+        "docs/BROWSER_RUNTIME.md",
+        "docs/evidence/renderer-003-resize-capture.json"
+      ],
+      "published_commit_with_identical_tree": "6acf88145c37ea34b309c09f6cdcce254bd8776a",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "61681ef80fe67392da8d1611b4a91afaad9a1bef",
+      "tree": "73178e8059094745cb21b405afd6a4d92ea60be4",
+      "references": [
+        "docs/evidence/bridge-reconnect-10047fc.json"
+      ],
+      "published_commit_with_identical_tree": null,
+      "equivalence": "no identical complete published tree found"
+    },
+    {
+      "recorded_commit": "65f38c38243a7ea29041f11b91be78a1cd7d1cfc",
+      "tree": "26a18299ad2dd8e1cb74a7e1293ea89abed67d83",
+      "references": [
+        "docs/SCREENSHOTS.md",
+        "docs/images/capture.json"
+      ],
+      "published_commit_with_identical_tree": null,
+      "equivalence": "no identical complete published tree found"
+    },
+    {
+      "recorded_commit": "6a650c9328454301b80395f575e6cac81e167756",
+      "tree": "6a79dcee4ba71765aae047612cef9e141e2b9c02",
+      "references": [
+        "docs/evidence/studio-003-replay-import-review.json"
+      ],
+      "published_commit_with_identical_tree": "4a75134ee1260ef78f18f8e7c9e131ee5997dc5c",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "6c424f306d777c68e419e4a53e9f08b5b73efe14",
+      "tree": "c3ba79823a6a9c7d195b9f1f5b97acfcb40d5e5c",
+      "references": [
+        "docs/ACCEPTANCE.md",
+        "docs/evidence/delivery-6c424f3.json"
+      ],
+      "published_commit_with_identical_tree": "6c424f306d777c68e419e4a53e9f08b5b73efe14",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "79bd11f22e2a2cd8aa6ba63340146e8f80af5c77",
+      "tree": "14f1f3c1e1b677fe90826e66af7ccd6d2f54f5fa",
+      "references": [
+        "docs/evidence/sustained-003-incomplete-attempts.json"
+      ],
+      "published_commit_with_identical_tree": "a444500df3100bc4426fb4de3c35b45f4e365393",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "b01587a51d986bec4a4cf998f32abe372f329f91",
+      "tree": "ee38143efd85f44dc9e10ae831dbefb611fe0305",
+      "references": [
+        "docs/evidence/renderer-003-current-source-correspondence.json"
+      ],
+      "published_commit_with_identical_tree": "b01587a51d986bec4a4cf998f32abe372f329f91",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "b330e5184616da3d27914050fec34fc0ace62c30",
+      "tree": "6ac6483bb27078b3a15007f82d0df1dfe10a0a2c",
+      "references": [
+        "docs/evidence/imu-003-antipodal-recovery.json"
+      ],
+      "published_commit_with_identical_tree": "aa1797a8db926c031e731c21f716aac308284bc4",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "b8f1ee838d7727c0f1f651ebd213a151e03f46de",
+      "tree": "8fb7f5523874f0817b769dea033f065c8e53701a",
+      "references": [
+        "docs/evidence/renderer-003-browser-incomplete.json"
+      ],
+      "published_commit_with_identical_tree": null,
+      "equivalence": "no identical complete published tree found"
+    },
+    {
+      "recorded_commit": "c77a9a4b1fb1dbfcc4c244f481aeba6c0a5dc160",
+      "tree": "32a009e547dfc43c896a6ea5fdedebfeb1b34c29",
+      "references": [
+        "docs/evidence/renderer-003-sustained-independent-review.json"
+      ],
+      "published_commit_with_identical_tree": null,
+      "equivalence": "no identical complete published tree found"
+    },
+    {
+      "recorded_commit": "ce220bd1aa56f93ed41c7d3d42518cd4dc7e6410",
+      "tree": "748ac173e64dea44f4d07d4f5fc607d90feef793",
+      "references": [
+        "docs/evidence/studio-003-preset-storage-review.json"
+      ],
+      "published_commit_with_identical_tree": "edb8274a2f5eaf4950e5f1e22917f455dc801fab",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+      "tree": "d2bd80247ebb9a6b41953b72c9bbd7a7bc90a634",
+      "references": [
+        "docs/ACCEPTANCE.md",
+        "docs/evidence/delivery-d10d508.json",
+        "docs/evidence/bridge-reconnect-d10d508.json",
+        "docs/evidence/bridge-003-final-d10d508-context.json.gz",
+        "docs/evidence/bridge-003-final-d10d508-result.json.gz"
+      ],
+      "published_commit_with_identical_tree": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "e247629008b88cda05e1e4d8aa78764435ac2baf",
+      "tree": "ea01e61ddf92caa6f1a568c806b3451b7224c24f",
+      "references": [
+        "docs/evidence/renderer-003-presentation-lifecycle.json"
+      ],
+      "published_commit_with_identical_tree": "10047fc8ab0a0740959c7114c492e86620c02747",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+      "tree": "474b61f78f57bd220dae4cc07cc40b5340962877",
+      "references": [
+        "docs/ACCEPTANCE.md",
+        "docs/evidence/delivery-e3423d6.json"
+      ],
+      "published_commit_with_identical_tree": "e3423d65f6399e7d628eac0c0fd0eaa20eb84374",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "eb34e02d0b7933eb79e2cf6541ba9f05f4333c00",
+      "tree": "279485780b168cddfac8313510ea704fbc5035b3",
+      "references": [
+        "docs/BROWSER_PERFORMANCE.md",
+        "docs/GRAPHICS_EXPERIMENT.md",
+        "docs/evidence/checkpoint-eb34e02.json",
+        "docs/evidence/graphics-003-initial-fallback.json",
+        "docs/evidence/graphics-003-resize-reproduction.json",
+        "docs/evidence/graphics-003-swiftshader.json",
+        "docs/evidence/renderer-003-browser.json"
+      ],
+      "published_commit_with_identical_tree": "eb34e02d0b7933eb79e2cf6541ba9f05f4333c00",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "ef1c408a8343ee933269e9e25ebe82820fd54db4",
+      "tree": "a008c1bc909bb126e853f7a10a3292242cee60b9",
+      "references": [
+        "docs/evidence/renderer-003-browser-incomplete.json"
+      ],
+      "published_commit_with_identical_tree": "82fe0386229d520f6e7cec441f15d703a48ab648",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "f2bf69ccfc2b1287c5b898bd4e1260b17955aa82",
+      "tree": "a4207654427444b4e951c4a4aacedba53fc89b32",
+      "references": [
+        "docs/BROWSER_PERFORMANCE.md",
+        "docs/RENDERER.md",
+        "docs/evidence/renderer-003-browser-incomplete.json",
+        "docs/evidence/renderer-003-browser.json",
+        "docs/evidence/renderer-003-moving.json",
+        "docs/evidence/renderer-003-static.json"
+      ],
+      "published_commit_with_identical_tree": "f2bf69ccfc2b1287c5b898bd4e1260b17955aa82",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "ff590d0974f6d903e99f90e14711b392cc46bbbd",
+      "tree": "d21a4521a22e247218205ebe65097d1e55ce5c2b",
+      "references": [
+        "docs/evidence/firefox-control-independent-review.json"
+      ],
+      "published_commit_with_identical_tree": "ff590d0974f6d903e99f90e14711b392cc46bbbd",
+      "equivalence": "identical complete Git tree"
+    }
+  ]
+}

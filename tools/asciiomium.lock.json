@@ -1,0 +1,19 @@
+{
+  "schema": "pocketplasma-asciiomium-v1",
+  "repository": "techrote/ASCIIomium",
+  "source_revision": "935d90461b8c9a2f2edc04391d54a0656690f593",
+  "source_tree": "82d9cbfd80d4bb4e20f87d35f43bf13437abcd02",
+  "artifact_id": 15914267632,
+  "workflow_run_id": 47475268418,
+  "artifact_sha256": "551b494505c40946a4b9c80771298b941f7f5391389b31abd1e02d5c0d526df1",
+  "artifact_bytes": 183699416,
+  "package_name": "ASCIIomium-0.1.0-windows-x64-dev-935d90461b8c.zip",
+  "package_sha256": "cf70f3a91e8f2c7fbdade6c0eb584f8fa0aee08c748e29901e36696c406f97d6",
+  "package_bytes": 183614762,
+  "manifest_sha256": "acbd04317e0cda2696b1d72054a793edb07dbf0fc240135d175bd00db4dcff6a",
+  "provenance_sha256": "7d6a25a918d34d1e6930d87911cfecec1f9102fd182d0f9b924524ffb9dea8df",
+  "verifier_sha256": "1c0bb713d28cf76c35d45932ed2800810416516d4c8f131e24b2918b39fabd36",
+  "signed": false,
+  "sandbox_enabled": false,
+  "qualification": "Unmodified donor with successful Windows extraction evidence; PocketPlasma integration and physical terminal/device acceptance are separate."
+}

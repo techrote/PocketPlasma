@@ -1,0 +1,186 @@
+{
+  "schema": "pocket-current-performance-correspondence-v1",
+  "comparison_kind": "Read-only Git-byte and deterministic-staging correspondence; no new timing or browser run.",
+  "paired_campaign": {
+    "evidence": "renderer-003-browser.json",
+    "evidence_sha256": "ff9af407992aef9c07085d1464c84c7f49a61f71e1f4eb6f39877b2bd3703156",
+    "baseline": {
+      "commit": "f2bf69ccfc2b1287c5b898bd4e1260b17955aa82",
+      "tree": "a4207654427444b4e951c4a4aacedba53fc89b32",
+      "python_hook_sha256": "1217806122e230e5621eb7dfbbb67952052b13d03587b9acafbf78f4a77a6f6e",
+      "worker_hook_sha256": "c15e4fe57e55c219d0413dbaf39f50c4b25a543e926d053e972797e61633bc60"
+    },
+    "candidate": {
+      "commit": "eb34e02d0b7933eb79e2cf6541ba9f05f4333c00",
+      "tree": "279485780b168cddfac8313510ea704fbc5035b3",
+      "python_hook_sha256": "4deb6cf7468121fe250138b52633485b3d5e6b8bd58b4bf9a64788982050f494",
+      "worker_hook_sha256": "45a907d202b82e8f26497393b445359f6db3160122cd5ca7daa570e7fc94468a"
+    },
+    "browser": "Chromium 136.0.7103.25",
+    "measurement_adapter_sha256": "b2e15dc7fe3711dc2098f305d872b035182f7d213dc50380f7c9ff40eda4ee2e",
+    "asset_manifest_sha256": "4a69fed5ccb17e83bf741824e7a6ee202854d2aff8419788b01fb97cefb0bc6a"
+  },
+  "current_source": {
+    "commit": "1dbfe1227050ce257372f68c60fd864aed14b333",
+    "tree": "ab6c1282479fb35db5407d55c751248ad291d6ae",
+    "running_stage_manifest": {
+      "integration_dirty": false,
+      "integration_sha": "1dbfe1227050ce257372f68c60fd864aed14b333",
+      "integration_tree": "ab6c1282479fb35db5407d55c751248ad291d6ae",
+      "license": "AGPL-3.0",
+      "local_assets": true,
+      "physical_tested": false,
+      "schema": "pocketplasma-stage-v1",
+      "sha": "dfad2ddbdaa62438194a771ad4086ed1c2cfbff0",
+      "source": "techrote/PlasmaTerm"
+    }
+  },
+  "source_files": {
+    "web/pocket/python-hook.py": {
+      "paired": {
+        "bytes": 15736,
+        "sha256": "4deb6cf7468121fe250138b52633485b3d5e6b8bd58b4bf9a64788982050f494"
+      },
+      "current": {
+        "bytes": 15736,
+        "sha256": "4deb6cf7468121fe250138b52633485b3d5e6b8bd58b4bf9a64788982050f494"
+      },
+      "byte_identical": true
+    },
+    "web/pocket/worker-hook.js": {
+      "paired": {
+        "bytes": 2608,
+        "sha256": "45a907d202b82e8f26497393b445359f6db3160122cd5ca7daa570e7fc94468a"
+      },
+      "current": {
+        "bytes": 4974,
+        "sha256": "408accc4c491d6a27c2b987db0ae9d352052fc75e4e52a807c113863334b9e9e"
+      },
+      "byte_identical": false
+    },
+    "web/pocket/runtime-hook.js": {
+      "paired": {
+        "bytes": 6817,
+        "sha256": "ae7c43fdfa656622495954c81875917dfddc0804ed9920ae4a49562fbf11fd71"
+      },
+      "current": {
+        "bytes": 11167,
+        "sha256": "80b749c8b55847609fc0a444cd5419f33c30cd2c008040b3b47bb5dc5299421e"
+      },
+      "byte_identical": false
+    },
+    "web/pocket/render-contract.mjs": {
+      "paired": {
+        "bytes": 1836,
+        "sha256": "5b2b5c6b31f58c254fa52135f290b62a681920198d39841a6e5211c51d75b3a2"
+      },
+      "current": {
+        "bytes": 1836,
+        "sha256": "5b2b5c6b31f58c254fa52135f290b62a681920198d39841a6e5211c51d75b3a2"
+      },
+      "byte_identical": true
+    },
+    "web/pocket/terminal-sampling.mjs": {
+      "paired": {
+        "bytes": 5251,
+        "sha256": "497e2d21d67fb63ac72b4709127a54a35d4419327d11e3fa5737fb7bbc9ad3da"
+      },
+      "current": {
+        "bytes": 5416,
+        "sha256": "aa2fc3375922669867a3bc9223f67d7f8eca0b049d6fc91abe348387d37f019a"
+      },
+      "byte_identical": false
+    },
+    "vendor/plasmaterm/plasma.py": {
+      "paired": {
+        "bytes": 49333,
+        "sha256": "2f546ae977bcbad88ad830bdfa91de4b95d52f0a92444849c42059851766e61e"
+      },
+      "current": {
+        "bytes": 49333,
+        "sha256": "2f546ae977bcbad88ad830bdfa91de4b95d52f0a92444849c42059851766e61e"
+      },
+      "byte_identical": true
+    },
+    "vendor/plasmaterm/web/plasma-worker.js": {
+      "paired": {
+        "bytes": 8875,
+        "sha256": "e2ce8140269056c266268283dea43ab69cd89ccbae3b5bc36e5f1bafe071c08c"
+      },
+      "current": {
+        "bytes": 8875,
+        "sha256": "e2ce8140269056c266268283dea43ab69cd89ccbae3b5bc36e5f1bafe071c08c"
+      },
+      "byte_identical": true
+    },
+    "vendor/plasmaterm/web/plasma-browser.js": {
+      "paired": {
+        "bytes": 54188,
+        "sha256": "e162e15b4f17115b1ef937269b07fb48022b7233d99c5095fad028e8d74af4cf"
+      },
+      "current": {
+        "bytes": 54188,
+        "sha256": "e162e15b4f17115b1ef937269b07fb48022b7233d99c5095fad028e8d74af4cf"
+      },
+      "byte_identical": true
+    }
+  },
+  "staged_files_before_benchmark_instrumentation": {
+    "plasma.py": {
+      "paired": {
+        "bytes": 64550,
+        "sha256": "62110ff39b101a3006f3948882ab42c073204af7097b4e4bb5894533f348c34f"
+      },
+      "current": {
+        "bytes": 64550,
+        "sha256": "62110ff39b101a3006f3948882ab42c073204af7097b4e4bb5894533f348c34f"
+      },
+      "byte_identical": true,
+      "current_matches_running_stage_manifest": true
+    },
+    "web/plasma-worker.js": {
+      "paired": {
+        "bytes": 11484,
+        "sha256": "8ce90392ff26440f88bd25349b888730894e9cf3bf02c89ed4bc2d8311f3b430"
+      },
+      "current": {
+        "bytes": 13850,
+        "sha256": "c35e5503c1417df9dae237bde1c97f346f9672799d21a1fb51ced9beb79f99f0"
+      },
+      "byte_identical": false,
+      "current_matches_running_stage_manifest": true
+    },
+    "web/plasma-browser.js": {
+      "paired": {
+        "bytes": 60976,
+        "sha256": "0c514747af45552573cb72f5e495dff5e21a4405d336c272135042dc96c9c008"
+      },
+      "current": {
+        "bytes": 65326,
+        "sha256": "b77c7394b7fd3b376ff4aca59fc5ac77c34e7ef85be08edb40ce98d448097519"
+      },
+      "byte_identical": false,
+      "current_matches_running_stage_manifest": true
+    }
+  },
+  "staging_derivation": "The unchanged staging transformations normalize donor line endings, append the exact hook with its fixed marker/final newline, and replace the pinned external import URLs with local paths. No stage was written or modified. Reconstructed current hashes match the already-running trial manifest. The paired browser measurement additionally appended its recorded measurement adapter; the staged browser hash here is explicitly before that instrumentation.",
+  "worker_difference": "Current worker adapter adds independent visibility/resize pause state, pending-frame clearing and geometry/visibility stamps. The pinned donor scheduler, Python computation and production-metric wrappers are unchanged.",
+  "runtime_difference": "Current browser adapter adds retained failure lifecycle, stricter capture validity/invalidation, visibility handling, generation rejection and Stage keyboard integration. Terminal sampling also gained complete-cell rejection.",
+  "native_source_correspondence": {
+    "current_hook_sha256": "4deb6cf7468121fe250138b52633485b3d5e6b8bd58b4bf9a64788982050f494",
+    "recorded_measured_hook_sha256": "c7f3dcfae5754f0f58a5180c2995df46e836e61958377e44dcda7710d0ef9351",
+    "relation": "The native timing candidate had one extra final LF. No executable hook text differs.",
+    "donor_raw_sha256": "2f546ae977bcbad88ad830bdfa91de4b95d52f0a92444849c42059851766e61e",
+    "donor_normalized_sha256": "7d1e3c1554f4bead195225fb10e6de04e63fbf1e190e9ab423a050996baea582",
+    "normalization_note": "The native harness hashes text read through universal-newline decoding; the normalized donor hash matches its recorded value."
+  },
+  "claim_scope": "The 1.78\u20132.01x median paired worker-compute speedups remain observations of the recorded eb34e02 Chromium 136 matched-grid campaign, whose complete staged Python renderer is byte-identical to current 1dbfe122. They are not newly measured current-pipeline or Firefox speedups. That campaign did not show a material median terminal-write-throughput gain. No Windows, CEF, GPU, physical-display or hardware speedup is established.",
+  "current_trial_scope": "The separate Firefox trial uses current source and ordinary UI. It is a sustained correctness observation, not a paired performance rerun; its elapsed time is not combined with earlier trials.",
+  "phase_methodology_review": {
+    "executed_harness_commit": "b01587a51d986bec4a4cf998f32abe372f329f91",
+    "executed_harness_sha256": "e5b043e7eff845a471025ff6494eb778e7be0c34d35f5f687bcf6f465c6714f0",
+    "scope": "Source-only review of the exact recorded harness; no new execution or reanalysis of unrecorded phase values.",
+    "observation": "configure changes composition, neutral motion, FPS and geometry; begin resets measurement counters. Neither synchronizes the independent BrowserRuntime animation or pocket hue clocks between pages.",
+    "interpretation": "Geometry and controls match, but animation phase can differ across alternating samples and contribute to varying field cost and terminal output. Paired timings are descriptive; fixed-time native ANSI parity remains separate evidence."
+  }
+}

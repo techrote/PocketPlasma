@@ -1,0 +1,488 @@
+{
+  "schema": "pocketplasma-delivery-audit-v1",
+  "source": "6c424f306d777c68e419e4a53e9f08b5b73efe14",
+  "source_tree": "c3ba79823a6a9c7d195b9f1f5b97acfcb40d5e5c",
+  "workflow_run": "https://github.com/techrote/PocketPlasma/actions/runs/47982727164",
+  "workflow_conclusion": "PASS",
+  "workflow_jobs": {
+    "host": {
+      "id": 147195658185,
+      "result": "PASS"
+    },
+    "windows-package": {
+      "id": 147195825918,
+      "result": "PASS"
+    },
+    "firmware": {
+      "id": 147195825935,
+      "result": "PASS"
+    },
+    "browser": {
+      "id": 147195825960,
+      "result": "PASS"
+    }
+  },
+  "artifacts": [
+    {
+      "id": 16133731938,
+      "name": "PocketPlasma-ESP32S3-unflashed-build",
+      "bytes": 385811,
+      "sha256": "957a67847379e58d13872a90e4a867f7dce3d937f44ea4baa0f69c93ce8a43a2",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16133731578,
+      "name": "PocketPlasma-Windows-x64-local-assets-evaluator",
+      "bytes": 20679629,
+      "sha256": "9e47d9719d5739ef343b640ba23bba157d90694b52d26da68f5e7d73f4758b05",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16133641218,
+      "name": "PocketPlasma-ASCIIomium-native-evidence",
+      "bytes": 233460,
+      "sha256": "2724238bd368ad2073be61d76a902c35896f5dbb5c2035b022f6ea1683fe858e",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16133097665,
+      "name": "PocketPlasma-ASCIIomium-Windows-x64-complete-evaluator",
+      "bytes": 208822733,
+      "sha256": "1432afc2668d7bd8fb688a8893978a51b5de387554acf48406e0ec24d6390233",
+      "download_digest_independently_verified": false
+    },
+    {
+      "id": 16132679933,
+      "name": "PocketPlasma-bridge-evidence",
+      "bytes": 547,
+      "sha256": "d9ea58db07c1d05b5a39f3376a1ae2c8daed2c8b0afc03003c22fcae4dcf930f",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16132373328,
+      "name": "PocketPlasma-browser-evidence",
+      "bytes": 554294,
+      "sha256": "f842c6dca2409dde37a1a5dc513b22d2bddece3f72fc65ba452143108676470c",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16132318957,
+      "name": "PocketPlasma-Windows-entry-evidence",
+      "bytes": 722,
+      "sha256": "1ee8b7bf03d595a82529c4b657cff31b6c8d70be3fea407d451c450e0738aafb",
+      "download_digest_independently_verified": true
+    }
+  ],
+  "base_package": {
+    "source": "6c424f306d777c68e419e4a53e9f08b5b73efe14",
+    "files": 265,
+    "local_assets": true,
+    "asciiomium_source": null,
+    "portable_bridge": true,
+    "source_tree": "c3ba79823a6a9c7d195b9f1f5b97acfcb40d5e5c",
+    "source_verified": true,
+    "inner_sha256": "a01f310927ffa23a8063ebb944404dba651338eb25284c82b4f03386c500aae9",
+    "bytes": 20727465,
+    "source_files": 139,
+    "official_python_runtime_files_independently_equal": 36
+  },
+  "embedded_python": {
+    "version": "3.14.10",
+    "official_archive_sha256": "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159",
+    "runtime_files_independently_equal": 36,
+    "sole_runtime_modification": "python314._pth gains the exact two locked universal-wheel paths; site import remains disabled",
+    "bridge_versions": {
+      "pyserial": "3.5",
+      "websockets": "15.0.1"
+    },
+    "bridge_wheels_and_original_notice_verified": true
+  },
+  "complete_package": {
+    "independently_downloaded": false,
+    "actual_windows_ci_verified": true,
+    "files": 523,
+    "raw_git_source_verified_in_ci": true,
+    "unchanged_asciiomium_source": "935d90461b8c9a2f2edc04391d54a0656690f593",
+    "qualification_scope": "CI independently verified donor and full source inventory before the actual native cases; this audit downloaded the base package and native evidence, not another complete donor bundle"
+  },
+  "windows_batch_entry": {
+    "schema": "pocketplasma-windows-entry-v1",
+    "passed": true,
+    "browser_launched": false,
+    "cef_launched": false,
+    "physical_device_tested": false,
+    "scope": "Actual Windows batch entry, bundled Python and loopback HTTP only",
+    "source": "6c424f306d777c68e419e4a53e9f08b5b73efe14",
+    "entrypoint": "000PLAY.bat",
+    "launch_cmd_identical": true,
+    "entrypoint_sha256": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+    "package_path_contains_spaces": true,
+    "port": 62171,
+    "working_directory_outside_package": true,
+    "health": {
+      "application": "PocketPlasma",
+      "source": "6c424f306d777c68e419e4a53e9f08b5b73efe14",
+      "local_assets": true
+    },
+    "studio_html_served": true,
+    "startup_seconds": 0.6005174000000011,
+    "cleanup": {
+      "taskkill_scoped_to_launched_pid": true,
+      "taskkill_returncode": 0,
+      "early_exit_code": null,
+      "loopback_server_stopped": true
+    },
+    "output_tail": "PocketPlasma: http://127.0.0.1:62171/web/\r\nKeep this window open. Press Ctrl+C to stop.\r\n"
+  },
+  "host_bridge": {
+    "scope": "POSIX pseudo-terminal and actual localhost WebSocket; no hardware",
+    "source": "6c424f306d777c68e419e4a53e9f08b5b73efe14",
+    "pyserial": "3.5",
+    "websockets": "15.0.1",
+    "checks": [
+      "real serial typed telemetry, fragmentation recovery, sequence wrap",
+      "byte-exact CRC LED packets over real pyserial",
+      "exclusive device ownership",
+      "exact loopback Origin restriction and alternate web port",
+      "invalid binary input closes with policy status",
+      "clean disconnect and new client re-acquisition",
+      "unavailable CDC port reports an actionable close and releases ownership"
+    ],
+    "result": "PASS"
+  },
+  "browser": {
+    "runtime": "136.0.7103.25",
+    "composition_count": 12,
+    "studio_roundtrips": {
+      "mapper_initial_state_recorded": true,
+      "png_height": 104,
+      "png_width": 236,
+      "preset_file_roundtrip": true,
+      "recorded_ms": 1887.5,
+      "recorded_samples": 47,
+      "recording_file_roundtrip": true,
+      "replay_loop_seek_rate": true,
+      "stage_recovery": true
+    },
+    "renderer_pass": true,
+    "complete_cell_capture": {
+      "width": 70,
+      "height": 32,
+      "bytes": 6720,
+      "valid": 2240
+    },
+    "resize_capture": {
+      "immediateUnavailable": true,
+      "frame": {
+        "width": 42,
+        "height": 32,
+        "valid": 1344,
+        "bytes": 4032
+      }
+    },
+    "worker_expiry_verified": true,
+    "stopped_renderer_sample_expired": true,
+    "visibility_pause": {
+      "driver": "synthetic Document.visibilityState/hidden and visibilitychange",
+      "paused": {
+        "visible": false,
+        "resizePaused": false,
+        "paused": true,
+        "producedFramesAtChange": 534
+      },
+      "resumed": {
+        "visible": true,
+        "resizePaused": false,
+        "paused": false,
+        "producedFramesAtChange": 534
+      },
+      "hiddenDurationMs": 756.5,
+      "motionRejected": true,
+      "immediateUnavailable": true,
+      "hiddenCaptureUnavailable": true,
+      "hiddenSampleUnavailable": true,
+      "frame": {
+        "width": 70,
+        "height": 32,
+        "valid": 2240,
+        "bytes": 6720
+      }
+    },
+    "real_websocket_pty_bridge_result": "PASS",
+    "synthetic_cdc_scope": "synthetic ReadableStream/WritableStream CDC",
+    "action_focus": {
+      "async_capture_focus": true,
+      "busy_capture_ignores_repeat_enter": true,
+      "capture_encoding_fixture": "completion delayed; genuine terminal frame",
+      "delete_undo_keyboard_focus": true
+    },
+    "matrix_preview": {
+      "expiry_preserves_current_focus": true,
+      "five_second_expiry": true,
+      "logical_pixel": [
+        0
+      ],
+      "rotated_wire_pixel": [
+        7
+      ],
+      "source_change_cancels": true,
+      "start_stop_keyboard_focus": true
+    },
+    "playback_speeds": {
+      "file_restart": true,
+      "pause_resume": true,
+      "rates": [
+        0.25,
+        0.5,
+        1,
+        2
+      ],
+      "refresh_preserves_selection": true,
+      "take_restart": true
+    },
+    "stage_entry": {
+      "browser_fullscreen_used": false,
+      "escape_recovers_workspace": true,
+      "explicit_url": true,
+      "keyboard_focus_returns": true,
+      "visible_exit": true
+    },
+    "compact_viewports": [
+      {
+        "bodyHeight": 208.390625,
+        "focusedControlVisible": true,
+        "height": 568,
+        "horizontalOverflow": false,
+        "width": 320
+      },
+      {
+        "bodyHeight": 79.390625,
+        "focusedControlVisible": true,
+        "height": 256,
+        "horizontalOverflow": false,
+        "width": 320
+      },
+      {
+        "bodyHeight": 69,
+        "focusedControlVisible": true,
+        "height": 240,
+        "horizontalOverflow": false,
+        "width": 320
+      },
+      {
+        "bodyHeight": 109,
+        "focusedControlVisible": true,
+        "height": 280,
+        "horizontalOverflow": false,
+        "width": 640
+      }
+    ],
+    "startup_failure_cases": {
+      "python_loader_rejected": {
+        "diagnostics_exported": true,
+        "expected_import_errors": [],
+        "page_reloaded": false,
+        "preset_saved": true,
+        "recorded_samples": 4,
+        "renderer_status": {
+          "error": "Synthetic Python startup failure",
+          "state": "failed"
+        }
+      },
+      "terminal_asset_404": {
+        "diagnostics_exported": true,
+        "expected_import_errors": [
+          "Failed to fetch dynamically imported module: http://127.0.0.1:33599/web/assets/xterm/xterm.mjs"
+        ],
+        "page_reloaded": false,
+        "preset_saved": true,
+        "recorded_samples": 4,
+        "renderer_status": {
+          "error": "PlasmaTerm could not load its terminal: Failed to fetch dynamically imported module: http://127.0.0.1:33599/web/assets/xterm/xterm.mjs",
+          "state": "failed"
+        }
+      }
+    },
+    "unexpected_page_errors": [],
+    "external_requests": [],
+    "page_crashes": [],
+    "unexpected_browser_disconnects": []
+  },
+  "native_cef": {
+    "success": true,
+    "package_unchanged": true,
+    "asciiomium_source": "935d90461b8c9a2f2edc04391d54a0656690f593",
+    "cef_runtime": "151.3.17",
+    "chromium_runtime": "151.0.7922.138",
+    "probe": "same-origin full-viewport iframe of the unchanged staged app",
+    "nine_evidence_file_hashes_independently_verified": true,
+    "cases": [
+      {
+        "case": "256-10fps-80x30",
+        "stage": false,
+        "app_captures": 8,
+        "motion_seen": true,
+        "composition_seen": true,
+        "recenter_seen": true,
+        "stage_visible": false,
+        "rendered_frames": 130,
+        "render_loop_seconds": 18.00061,
+        "rendered_fps": 7.221977,
+        "completed_normally": true,
+        "private_cleanup": {
+          "worker_exit": 0,
+          "process_tree_reaped": true,
+          "forced_descendants": false,
+          "profile_removed": true
+        },
+        "evidence_sha256": {
+          "256-10fps-80x30.json": "cca1efd13e52b769bb90ce289acd606dcfbc4340a91e00b46120c6b59148a682",
+          "256-10fps-80x30.svg": "6f37a5fe4f36f623010ce0eb1ca187114b79f475f9c54c93a5a2695b74feb600",
+          "256-10fps-80x30.vt": "e55397bfa7165e4d82c145b050249db0242952a93b9d900f1c95a50a78d4f852"
+        }
+      },
+      {
+        "case": "1024-15fps-120x40-stage",
+        "stage": true,
+        "app_captures": 9,
+        "motion_seen": true,
+        "composition_seen": true,
+        "recenter_seen": true,
+        "stage_visible": true,
+        "rendered_frames": 171,
+        "render_loop_seconds": 18.00178,
+        "rendered_fps": 9.499061,
+        "completed_normally": true,
+        "private_cleanup": {
+          "worker_exit": 0,
+          "process_tree_reaped": true,
+          "forced_descendants": false,
+          "profile_removed": true
+        },
+        "evidence_sha256": {
+          "1024-15fps-120x40-stage.json": "225623981a34b94855c857c2c0857b2f858a50cfd4fe2db57e749840fc1a736f",
+          "1024-15fps-120x40-stage.svg": "d9bf1a8c2763ac15d569d50f4ba5fa899044efd083a5a7782c1a1c316a83e80f",
+          "1024-15fps-120x40-stage.vt": "a9cdeda43b88df3498feeda1022819562629f016626f60b418eda900dfd726a1"
+        }
+      },
+      {
+        "case": "true-20fps-160x50",
+        "stage": false,
+        "app_captures": 9,
+        "motion_seen": true,
+        "composition_seen": true,
+        "recenter_seen": true,
+        "stage_visible": false,
+        "rendered_frames": 190,
+        "render_loop_seconds": 18.009334,
+        "rendered_fps": 10.550085,
+        "completed_normally": true,
+        "private_cleanup": {
+          "worker_exit": 0,
+          "process_tree_reaped": true,
+          "forced_descendants": false,
+          "profile_removed": true
+        },
+        "evidence_sha256": {
+          "true-20fps-160x50.json": "445dcc684558c817a43d4477a4083ece4b98bb6b6d885b6b8032b721d0211686",
+          "true-20fps-160x50.svg": "2304c33693ab34c58ba5b61adceca4393c02a42f383ff3d64017f02481901ca9",
+          "true-20fps-160x50.vt": "3c1592844c2c95da0685b8b2a0ea43aff18f8604ad6b445f43b7472a5bb61489"
+        }
+      }
+    ],
+    "physical_windows_terminal": false,
+    "physical_device": false,
+    "cef_device_picker": false,
+    "terminal_output_disabled": true
+  },
+  "firmware": {
+    "compile_and_link": "PASS",
+    "committed_dependency_lock_gate": "PASS",
+    "artifact_published": true,
+    "files": 60,
+    "declared_hashes_verified": 59,
+    "idf_version": "ESP-IDF v6.1",
+    "idf_container": "espressif/idf:v6.1@sha256:81893c71bb5e570088901f21def8684c25cd2a9020281bd01b843a7655edb18c",
+    "source": "6c424f306d777c68e419e4a53e9f08b5b73efe14",
+    "source_tree": "c3ba79823a6a9c7d195b9f1f5b97acfcb40d5e5c",
+    "chip": "esp32s3",
+    "flash_files": {
+      "0x0": "bootloader/bootloader.bin",
+      "0x8000": "partition_table/partition-table.bin",
+      "0x10000": "pocketplasma_s3.bin"
+    },
+    "non_notice_sha256": {
+      "bootloader/bootloader.bin": "a68e6307c03216c4a8536ab2c2534641157323aa3f6352720b181ce8c2e95059",
+      "flasher_args.json": "dc8beee2c1f22e635d0cbc3327f19f5e9d59599fed0754461721a656d4d26c2a",
+      "partition_table/partition-table.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
+      "pocketplasma_s3.bin": "0f883a14aee1fe95629791af0a4ac870cfe8ef4539a811a6d7a9231f7edfdef8",
+      "dependencies.lock": "d04b0e76835f866245eaf7979a361acdf1f090226338d97055b23244db66cd1b",
+      "sdkconfig": "fea106227d6d642dd703bbb4344357af545dbdc86146ae9ee67ce127cad851af"
+    },
+    "lock_byte_exact_to_committed_source": true,
+    "resolved_components": {
+      "espressif/esp_tinyusb": "2.3.0",
+      "espressif/led_strip": "3.1.1",
+      "espressif/tinyusb": "0.21.0~6",
+      "idf": "6.1.0"
+    },
+    "selected_config": [
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_1MB is not set",
+      "CONFIG_ESPTOOLPY_FLASHSIZE_2MB=y",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_4MB is not set",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_8MB is not set",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_16MB is not set",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_32MB is not set",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_64MB is not set",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_128MB is not set",
+      "CONFIG_ESP_CONSOLE_UART_DEFAULT=y",
+      "# CONFIG_ESP_CONSOLE_USB_CDC is not set",
+      "# CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG is not set",
+      "# CONFIG_ESP_CONSOLE_UART_CUSTOM is not set",
+      "# CONFIG_ESP_CONSOLE_NONE is not set",
+      "CONFIG_ESP_CONSOLE_SECONDARY_NONE=y",
+      "# CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG is not set",
+      "CONFIG_ESP_CONSOLE_UART=y",
+      "CONFIG_ESP_CONSOLE_UART_NUM=0",
+      "CONFIG_ESP_CONSOLE_ROM_SERIAL_PORT_NUM=0",
+      "CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200",
+      "CONFIG_FREERTOS_HZ=100",
+      "# CONFIG_TINYUSB_MSC_ENABLED is not set",
+      "CONFIG_TINYUSB_CDC_COUNT=1",
+      "CONFIG_TINYUSB_HID_COUNT=0",
+      "# CONFIG_ESP_CONSOLE_UART_NONE is not set"
+    ],
+    "original_notices": {
+      "index": "notices/INDEX.json",
+      "index_sha256": "6da1860d819c00d3e5ad38e8d377e5507cdbae0c4b06030933f3e159a7dfe153",
+      "file_count": 52,
+      "bytes": 676471,
+      "sdk_component_count": 145,
+      "managed_components": [
+        "espressif__esp_tinyusb",
+        "espressif__led_strip",
+        "espressif__tinyusb"
+      ],
+      "namespace_counts": {
+        "esp-idf": 48,
+        "managed-components": 4
+      },
+      "all_declared_notice_hashes_verified": true,
+      "inventory_exact": true,
+      "empty_component_entries_ignored": {
+        "bootloader/project_description.json": 1,
+        "project_description.json": 1
+      },
+      "scope": "Original SDK-root notices, notices in SDK app/bootloader build components, and resolved managed components",
+      "selection": "LICENSE/LICENCE, COPYING, COPYRIGHT, NOTICE names and LICENSES/LICENCES/NOTICES directories",
+      "licensing_scope": "File custody only; this inventory does not assign a project license or decide the licensing of every linked object."
+    },
+    "flashed": false
+  },
+  "limitations": [
+    "All evidence belongs to the exact source and tree above, not a later branch head.",
+    "Short native render-loop throughput is not a terminal throughput benchmark or sustained stability test.",
+    "The independent reviewer downloaded all six small/base artifacts; the complete donor bundle was checked by the actual Windows CI job and its outer digest is recorded from GitHub metadata.",
+    "No physical device, axis, touch, LED thermal, Windows COM or CEF chooser acceptance was performed."
+  ]
+}

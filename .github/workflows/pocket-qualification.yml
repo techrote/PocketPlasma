@@ -1,0 +1,280 @@
+name: PocketPlasma bounded qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'web/pocket/**'
+      - 'vendor/plasmaterm/**'
+      - 'tools/**'
+      - 'firmware/**'
+      - 'tests/**'
+      - '.github/workflows/pocket-qualification.yml'
+      - '.gitattributes'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pocket-qualification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      firmware_changed: ${{ steps.changes.outputs.firmware_changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Identify firmware changes for this update
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          baseline="$PR_BASE"
+          if [ -n "$EVENT_BEFORE" ] && git cat-file -e "$EVENT_BEFORE^{commit}" 2>/dev/null; then
+            baseline="$EVENT_BEFORE"
+          fi
+          if [ "$EVENT_NAME" = workflow_dispatch ] || [ -z "$baseline" ]; then
+            echo 'firmware_changed=true' >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$baseline" HEAD -- firmware tools/firmware_notices.py .github/workflows/pocket-qualification.yml; then
+            echo 'firmware_changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'firmware_changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Exact-source host qualification
+        run: |
+          git rev-parse HEAD
+          git diff --exit-code 446a8d9cf2e0ded0e8c08de722254b12325ed829 HEAD -- vendor/plasmaterm
+          python tools/prepare.py
+          node --test tests/*.test.mjs
+          python -m unittest discover -s tests -v
+          gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined firmware/main/pocket_protocol.c tests/test_pocket_protocol.c -o /tmp/pocket-protocol
+          /tmp/pocket-protocol
+          gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined firmware/main/pocket_imu.c tests/test_pocket_imu.c -lm -o /tmp/pocket-imu
+          /tmp/pocket-imu
+          gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined firmware/main/pocket_tx.c tests/test_pocket_tx.c -o /tmp/pocket-tx
+          /tmp/pocket-tx
+      - name: Exercise the real loopback serial bridge without hardware
+        run: |
+          python -m pip install pyserial==3.5 websockets==15.0.1
+          python tests/bridge_loopback.py --output build/bridge-result.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketPlasma-bridge-evidence
+          path: build/bridge-result.json
+          if-no-files-found: error
+  browser:
+    needs: host
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/cache@v4
+        with:
+          path: build/assets
+          key: pocket-renderer-assets-${{ hashFiles('tools/assets.lock.json') }}
+      - name: Exercise the real offline Pyodide and xterm pipeline
+        run: |
+          python -m pip install playwright==1.52.0 pyserial==3.5 websockets==15.0.1
+          python -m playwright install --with-deps chromium
+          python tools/local_assets.py --output build/assets
+          python tools/prepare.py --assets build/assets
+          python tests/browser_smoke.py --site build/site --offline --output build/browser-result.json --screenshot build/browser.png
+          python tests/browser_renderer.py --site build/site --offline --output build/browser-renderer-result.json
+          python tests/browser_bridge.py --site build/site --output build/browser-bridge-result.json
+          python tests/browser_interaction.py --site build/site --output build/browser-interaction-result.json --screenshot build/browser-mobile.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PocketPlasma-browser-evidence
+          path: |
+            build/browser-result.json
+            build/browser-renderer-result.json
+            build/browser-bridge-result.json
+            build/browser-interaction-result.json
+            build/browser.png
+            build/browser-mobile*.png
+          if-no-files-found: warn
+  windows-package:
+    needs: host
+    runs-on: windows-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/cache@v4
+        with:
+          path: build/assets
+          key: pocket-renderer-assets-${{ hashFiles('tools/assets.lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: build/bridge-wheels
+          key: pocket-bridge-wheels-${{ hashFiles('tools/bridge.lock.json') }}
+      - name: Build, verify and launch the source-exact portable evaluator
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'python-3.14.10-embed-amd64.zip'
+          Invoke-WebRequest 'https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip' -OutFile $zip
+          $head = git rev-parse HEAD
+          python tools/local_assets.py --output build/assets
+          if ($LASTEXITCODE -ne 0) { throw 'asset acquisition failed' }
+          python tools/bridge_deps.py --output build/bridge-wheels
+          if ($LASTEXITCODE -ne 0) { throw 'portable bridge dependency acquisition failed' }
+          python -m tools.package_windows --python-zip $zip --output build/PocketPlasma-Windows-x64.zip --source $head --assets build/assets --bridge-wheels build/bridge-wheels
+          if ($LASTEXITCODE -ne 0) { throw 'packaging failed' }
+          python tools/verify_package.py build/PocketPlasma-Windows-x64.zip --expected-source $head --source-repo .
+          if ($LASTEXITCODE -ne 0) { throw 'archive verification failed' }
+          Expand-Archive build/PocketPlasma-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/pocket extract"
+          $root = Join-Path $env:RUNNER_TEMP 'pocket extract/PocketPlasma'
+          $exe = Join-Path $root 'runtime/python.exe'
+          & $exe (Join-Path $root 'verify_package.py') $root --expected-source $head
+          if ($LASTEXITCODE -ne 0) { throw 'extracted-package verification failed' }
+          & $exe -I -c "import sys, serial, serial.serialwin32, websockets; from websockets.asyncio.server import serve; assert sys.version_info[:3] == (3, 14, 10); assert serial.VERSION == '3.5' and websockets.__version__ == '15.0.1'; assert '.whl' in serial.__file__ and '.whl' in websockets.__file__; print('Python', sys.version.split()[0], '- offline embedded bridge imports PASS; no device opened')"
+          if ($LASTEXITCODE -ne 0) { throw 'portable bridge dependency import failed' }
+          & $exe -B (Join-Path $root 'source/tools/serial_bridge.py') --help
+          if ($LASTEXITCODE -ne 0) { throw 'portable bridge CLI startup failed' }
+          python tests/windows_entry_smoke.py --package $root --expected-source $head --output build/windows-entry-result.json
+          if ($LASTEXITCODE -ne 0) { throw 'generated Windows batch-entry startup failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PocketPlasma-Windows-entry-evidence
+          path: build/windows-entry-result.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketPlasma-Windows-x64-local-assets-evaluator
+          path: |
+            build/PocketPlasma-Windows-x64.zip
+            build/PocketPlasma-Windows-x64.zip.sha256
+          if-no-files-found: error
+      - uses: actions/cache@v4
+        with:
+          path: build/asciiomium-runtime
+          key: pocket-asciiomium-${{ hashFiles('tools/asciiomium.lock.json') }}
+      - name: Acquire and independently verify the unchanged terminal host
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/asciiomium.py --output build/asciiomium-runtime
+      - name: Build and qualify the optional complete terminal evaluator
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $head = git rev-parse HEAD
+          $zip = Join-Path $env:RUNNER_TEMP 'python-3.14.10-embed-amd64.zip'
+          python -m tools.package_windows --python-zip $zip --assets build/assets --asciiomium build/asciiomium-runtime --bridge-wheels build/bridge-wheels --source $head --output build/PocketPlasma-ASCIIomium-Windows-x64.zip
+          if ($LASTEXITCODE -ne 0) { throw 'complete evaluator packaging failed' }
+          Expand-Archive build/PocketPlasma-ASCIIomium-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/pocket native extract"
+          $root = Join-Path $env:RUNNER_TEMP 'pocket native extract/PocketPlasma'
+          python tools/verify_package.py $root --expected-source $head --source-repo .
+          if ($LASTEXITCODE -ne 0) { throw 'complete evaluator verification failed' }
+          python tests/asciiomium_smoke.py --package $root --output build/asciiomium-evidence
+          if ($LASTEXITCODE -ne 0) { throw 'packaged PocketPlasma CEF/VT smoke failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PocketPlasma-ASCIIomium-native-evidence
+          path: build/asciiomium-evidence
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketPlasma-ASCIIomium-Windows-x64-complete-evaluator
+          path: |
+            build/PocketPlasma-ASCIIomium-Windows-x64.zip
+            build/PocketPlasma-ASCIIomium-Windows-x64.zip.sha256
+          if-no-files-found: error
+  firmware:
+    needs: host
+    if: needs.host.outputs.firmware_changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container: espressif/idf:v6.1@sha256:81893c71bb5e570088901f21def8684c25cd2a9020281bd01b843a7655edb18c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Compile candidate, never flash
+        shell: bash
+        run: |
+          . /opt/esp/idf/export.sh
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cd firmware
+          idf.py --version
+          idf.py set-target esp32s3
+          idf.py build
+          # The captured registry resolution is now a committed build input.
+          git diff --exit-code -- dependencies.lock
+          python - <<'PY'
+          import hashlib, json, os, pathlib, shutil, subprocess, sys
+          sys.path.insert(0, str(pathlib.Path('../tools').resolve()))
+          from firmware_notices import collect_notices
+          root = pathlib.Path('build')
+          output = root / 'qualified-artifact'
+          output.mkdir()
+          flash = json.loads((root / 'flasher_args.json').read_text())
+          # IDF also emits compiler-ABI probe .bin files. Package only the
+          # actual selected flash payloads, together with their argument map.
+          files = set(flash['flash_files'].values()) | {'flasher_args.json'}
+          hashes = {}
+          for name in sorted(files):
+              path = pathlib.PurePosixPath(name)
+              if path.is_absolute() or '..' in path.parts or not (root / path).resolve().is_relative_to(root.resolve()):
+                  raise ValueError('Unexpected flash payload path: ' + name)
+              payload = root / path
+              target = output / path
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(payload, target)
+              hashes[name] = hashlib.sha256(target.read_bytes()).hexdigest()
+          # Retain the solver's exact component hashes and generated build
+          # settings; these are build inputs, not extra flash payloads.
+          for name in ('dependencies.lock', 'sdkconfig'):
+              target = output / name
+              shutil.copyfile(pathlib.Path(name), target)
+              hashes[name] = hashlib.sha256(target.read_bytes()).hexdigest()
+          # Preserve available original notices from the actual SDK and
+          # resolved managed inputs, without assigning a new license grant.
+          notices = collect_notices(os.environ['IDF_PATH'], root, pathlib.Path('managed_components'), output / 'notices')
+          hashes.update({'notices/' + name: checksum for name, checksum in notices.items()})
+          source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip()
+          idf = subprocess.check_output(['idf.py', '--version'], text=True).strip()
+          (output / 'SOURCE.json').write_text(json.dumps({
+              'schema': 'pocketplasma-firmware-artifact-v1', 'source': source, 'source_tree': tree,
+              'idf_version': idf, 'chip': flash['extra_esptool_args']['chip'],
+              'dependency_lock': 'dependencies.lock', 'build_configuration': 'sdkconfig',
+              'original_notices': 'notices/INDEX.json',
+              'flashed': False, 'sha256': hashes}, indent=2) + '\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketPlasma-ESP32S3-unflashed-build
+          path: firmware/build/qualified-artifact/
+          include-hidden-files: true
+          if-no-files-found: error

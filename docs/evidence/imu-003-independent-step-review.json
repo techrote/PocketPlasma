@@ -1,0 +1,130 @@
+{
+  "schema": "pocketplasma-imu-independent-step-review-v1",
+  "seed": 937117,
+  "results": {
+    "before_tangent_normalization": {
+      "source_sha256": "9ffaf84ce77b8c06782d6e0da7a0cd6d4494b2d23ddc6566b4f45da2bdc88c0d",
+      "cases": {
+        "ordinary": 2000,
+        "antipode": 300,
+        "boundary": 3000
+      },
+      "maxima": {
+        "ordinary_error_deg": 7.4874630591560385e-06,
+        "antipode_error_deg": 9.472354643549533e-06,
+        "boundary_error_deg": 0.01038332284748248,
+        "unit_norm_error": 1.002502791891402e-07
+      },
+      "worst_cases": {
+        "ordinary": {
+          "initial": [
+            -0.24890716194754436,
+            0.6489041645762562,
+            -0.7190052920019505
+          ],
+          "target": [
+            0.2818738773548881,
+            -0.6184597567740802,
+            0.7335220831821404
+          ],
+          "dt": 0.1487160549890603,
+          "magnitude": 0.987496610785626,
+          "error_deg": 7.4874630591560385e-06
+        },
+        "antipode": {
+          "initial": [
+            -0.8075239322255068,
+            -0.5760442851048669,
+            -0.12679937098060856
+          ],
+          "target": [
+            0.8075239322255068,
+            0.5760442851048669,
+            0.12679937098060856
+          ],
+          "dt": 0.02,
+          "magnitude": 1.0,
+          "error_deg": 9.472354643549533e-06
+        },
+        "boundary": {
+          "initial": [
+            -0.6353184902228104,
+            -0.5097813911703393,
+            0.580080467864108
+          ],
+          "target": [
+            0.6353176443085621,
+            0.5097819261459184,
+            -0.5800809241865974
+          ],
+          "dt": 0.2,
+          "magnitude": 1.0,
+          "error_deg": 0.01038332284748248
+        }
+      }
+    },
+    "normalized_tangent": {
+      "source_sha256": "c3ec68f5888af7e2938b6721c54a0f390e01989ffe15be2ff1a079b284a5740a",
+      "cases": {
+        "ordinary": 2000,
+        "antipode": 300,
+        "boundary": 3000
+      },
+      "maxima": {
+        "ordinary_error_deg": 7.635808086109521e-06,
+        "antipode_error_deg": 9.472354643549533e-06,
+        "boundary_error_deg": 0.00012159478723108398,
+        "unit_norm_error": 1.002502791891402e-07
+      },
+      "worst_cases": {
+        "ordinary": {
+          "initial": [
+            -0.48698118736512414,
+            -0.14327318559541027,
+            -0.8615811728686955
+          ],
+          "target": [
+            0.07396794585941958,
+            -0.6335250705450586,
+            0.770178374129147
+          ],
+          "dt": 0.1817093668450694,
+          "magnitude": 1.0735668088429577,
+          "error_deg": 7.635808086109521e-06
+        },
+        "antipode": {
+          "initial": [
+            -0.8075239322255068,
+            -0.5760442851048669,
+            -0.12679937098060856
+          ],
+          "target": [
+            0.8075239322255068,
+            0.5760442851048669,
+            0.12679937098060856
+          ],
+          "dt": 0.02,
+          "magnitude": 1.0,
+          "error_deg": 9.472354643549533e-06
+        },
+        "boundary": {
+          "initial": [
+            0.17496495340566248,
+            0.8106758423001529,
+            -0.5587413925875655
+          ],
+          "target": [
+            -0.17496517112545534,
+            -0.8106752569968091,
+            0.5587421736241123
+          ],
+          "dt": 0.2,
+          "magnitude": 1.0,
+          "error_deg": 0.00012159478723108398
+        }
+      }
+    }
+  },
+  "normalized_candidate_passed": true,
+  "scope": "Independent double-precision angular-error contraction check against actual compiled C; synthetic math only, no sensor or hardware timing."
+}

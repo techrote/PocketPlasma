@@ -1,0 +1,410 @@
+{
+  "schema": "pocket-imu-antipodal-recovery-v1",
+  "scope": "Host synthetic numerical regression only; no physical axes, sensor accuracy, USB, device timing or thermal qualification.",
+  "baseline": {
+    "source_sha256": "ff27f31916b1d3eb8946b077089cb92f102e2b7b917c0b7214bb66f372b77b3a",
+    "source_commit": "b330e5184616da3d27914050fec34fc0ace62c30",
+    "scope": "Actual host-compiled C; synthetic stationary gravity, zero gyro and trustworthy 1g observations.",
+    "cases": [
+      {
+        "target": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "observations": [
+          {
+            "seconds": 0.02,
+            "error_degrees": 180.0,
+            "estimated_gravity": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          {
+            "seconds": 1.0,
+            "error_degrees": 180.0,
+            "estimated_gravity": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          {
+            "seconds": 5.0,
+            "error_degrees": 180.0,
+            "estimated_gravity": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          {
+            "seconds": 10.0,
+            "error_degrees": 180.0,
+            "estimated_gravity": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          {
+            "seconds": 30.0,
+            "error_degrees": 180.0,
+            "estimated_gravity": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        ]
+      },
+      {
+        "target": [
+          1e-06,
+          0.0,
+          -0.9999999999995
+        ],
+        "observations": [
+          {
+            "seconds": 0.02,
+            "error_degrees": 179.99994141843467,
+            "estimated_gravity": [
+              2.2470976190902547e-08,
+              0.0,
+              1.0
+            ]
+          },
+          {
+            "seconds": 1.0,
+            "error_degrees": 179.99982595158826,
+            "estimated_gravity": [
+              2.0377326563902898e-06,
+              0.0,
+              1.0
+            ]
+          },
+          {
+            "seconds": 5.0,
+            "error_degrees": 179.98517925143298,
+            "estimated_gravity": [
+              0.0002576708502601832,
+              0.0,
+              0.9999999403953552
+            ]
+          },
+          {
+            "seconds": 10.0,
+            "error_degrees": 176.167783309136,
+            "estimated_gravity": [
+              0.06683394312858582,
+              0.0,
+              0.9977641105651855
+            ]
+          },
+          {
+            "seconds": 30.0,
+            "error_degrees": 1.2074182697257333e-06,
+            "estimated_gravity": [
+              1.0201051736657973e-06,
+              0.0,
+              -1.0
+            ]
+          }
+        ]
+      },
+      {
+        "target": [
+          0.0,
+          0.0017453283658983088,
+          -0.9999984769132877
+        ],
+        "observations": [
+          {
+            "seconds": 0.02,
+            "error_degrees": 179.897752903822,
+            "estimated_gravity": [
+              0.0,
+              3.9219226891873404e-05,
+              1.0
+            ]
+          },
+          {
+            "seconds": 1.0,
+            "error_degrees": 179.69622752243075,
+            "estimated_gravity": [
+              0.0,
+              0.0035564929712563753,
+              0.999993622303009
+            ]
+          },
+          {
+            "seconds": 5.0,
+            "error_degrees": 154.57291362169778,
+            "estimated_gravity": [
+              0.0,
+              0.4277852177619934,
+              0.9038804173469543
+            ]
+          },
+          {
+            "seconds": 10.0,
+            "error_degrees": 2.143693727996274,
+            "estimated_gravity": [
+              0.0,
+              0.03914983570575714,
+              -0.9992333650588989
+            ]
+          },
+          {
+            "seconds": 30.0,
+            "error_degrees": 8.537736462515939e-07,
+            "estimated_gravity": [
+              0.0,
+              0.00174533121753484,
+              -0.9999984502792358
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "candidate": {
+    "source_sha256": "c3ec68f5888af7e2938b6721c54a0f390e01989ffe15be2ff1a079b284a5740a",
+    "header_sha256": "2b44af851d5a7873a79e3dd1a6cf2f3d3925466fb829390a427d1072ae660a4e",
+    "test_sha256": "a408c9feb9d1755e740d264ff18c233df9b31fbe1d50a72fdabd080a9a59dc17",
+    "cases": [
+      {
+        "target": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "observations": [
+          {
+            "seconds": 0.02,
+            "error_degrees": 176.12918627858164,
+            "estimated_gravity": [
+              0.0,
+              0.0675070658326149,
+              0.9977188110351562
+            ]
+          },
+          {
+            "seconds": 1.0,
+            "error_degrees": 60.70348877758677,
+            "estimated_gravity": [
+              0.0,
+              0.8720991015434265,
+              -0.48932936787605286
+            ]
+          },
+          {
+            "seconds": 5.0,
+            "error_degrees": 0.7851964245311678,
+            "estimated_gravity": [
+              0.0,
+              0.013703834265470505,
+              -0.9999061226844788
+            ]
+          },
+          {
+            "seconds": 10.0,
+            "error_degrees": 0.003425191871690692,
+            "estimated_gravity": [
+              0.0,
+              5.978087574476376e-05,
+              -1.0
+            ]
+          },
+          {
+            "seconds": 30.0,
+            "error_degrees": 1.2402483100190132e-12,
+            "estimated_gravity": [
+              0.0,
+              2.1646416552127158e-14,
+              -1.0
+            ]
+          }
+        ]
+      },
+      {
+        "target": [
+          1e-06,
+          0.0,
+          -0.9999999999995
+        ],
+        "observations": [
+          {
+            "seconds": 0.02,
+            "error_degrees": 176.12913026054116,
+            "estimated_gravity": [
+              0.06750704348087311,
+              0.0,
+              0.9977188110351562
+            ]
+          },
+          {
+            "seconds": 1.0,
+            "error_degrees": 60.703466642043416,
+            "estimated_gravity": [
+              0.8720993995666504,
+              0.0,
+              -0.4893288314342499
+            ]
+          },
+          {
+            "seconds": 5.0,
+            "error_degrees": 0.7851963196597614,
+            "estimated_gravity": [
+              0.013704831711947918,
+              0.0,
+              -0.999906063079834
+            ]
+          },
+          {
+            "seconds": 10.0,
+            "error_degrees": 0.003425191057115824,
+            "estimated_gravity": [
+              6.078086153138429e-05,
+              0.0,
+              -1.0
+            ]
+          },
+          {
+            "seconds": 30.0,
+            "error_degrees": 1.4967216113537543e-10,
+            "estimated_gravity": [
+              1.0000026122725103e-06,
+              0.0,
+              -1.0
+            ]
+          }
+        ]
+      },
+      {
+        "target": [
+          0.0,
+          0.0017453283658983088,
+          -0.9999984769132877
+        ],
+        "observations": [
+          {
+            "seconds": 0.02,
+            "error_degrees": 176.03133745202277,
+            "estimated_gravity": [
+              0.0,
+              0.06746960431337357,
+              0.9977213144302368
+            ]
+          },
+          {
+            "seconds": 1.0,
+            "error_degrees": 60.66977730197468,
+            "estimated_gravity": [
+              0.0,
+              0.8726646304130554,
+              -0.4883200526237488
+            ]
+          },
+          {
+            "seconds": 5.0,
+            "error_degrees": 0.7847613440377359,
+            "estimated_gravity": [
+              0.0,
+              0.015441385097801685,
+              -0.9998807907104492
+            ]
+          },
+          {
+            "seconds": 10.0,
+            "error_degrees": 0.00342334548493677,
+            "estimated_gravity": [
+              0.0,
+              0.001805076957680285,
+              -0.9999983906745911
+            ]
+          },
+          {
+            "seconds": 30.0,
+            "error_degrees": 1.6604989734946476e-07,
+            "estimated_gravity": [
+              0.0,
+              0.00174533121753484,
+              -0.9999984502792358
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "host_regression": {
+    "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "flags": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror"
+    ],
+    "runs": {
+      "baseline": {
+        "exit_code": -6,
+        "stdout": "",
+        "stderr": "baseline: tests/test_pocket_imu.c:52: correction_recovery: Assertion `fabs(error-initial_error*exp(-elapsed/.92))<.025' failed.\n"
+      },
+      "candidate": {
+        "exit_code": 0,
+        "stdout": "synthetic roll tracking error 0.0000 deg; 2g false tilt fixed 39.395 adaptive 0.000; static 1dps bias 0.904 deg\nsynthetic cross-axis tilt error 0.0000 deg\nsynthetic full-sphere correction: 30 antipodal and 6 near-antipodal recoveries passed\n",
+        "stderr": ""
+      }
+    },
+    "additional_sanitizer_run": {
+      "flags": [
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fsanitize=address,undefined"
+      ],
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=0"
+      },
+      "passed": true,
+      "limitation": "Local LeakSanitizer itself reports unsupported ptrace environment. AddressSanitizer and UndefinedBehaviorSanitizer ran; the unchanged CI gate still enables its default sanitizer behavior."
+    }
+  },
+  "quaternion_oracle": {
+    "schema": "pocket-gravity-quaternion-oracle-v1",
+    "passed": true,
+    "source_sha256": "c3ec68f5888af7e2938b6721c54a0f390e01989ffe15be2ff1a079b284a5740a",
+    "header_sha256": "2b44af851d5a7873a79e3dd1a6cf2f3d3925466fb829390a427d1072ae660a4e",
+    "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "compiler_flags": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-shared",
+      "-fPIC"
+    ],
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16",
+    "reference": "double-precision body-to-world quaternion propagation, compared with body gravity direction",
+    "seed": 1347174739,
+    "steps": 20000,
+    "rate_bound_dps": 250,
+    "dt_seconds": [
+      0.005,
+      0.04
+    ],
+    "false_2g_samples": 5000,
+    "error_limit_degrees": 0.03,
+    "max_gravity_direction_error_degrees": 6.767468999152883e-05,
+    "max_unit_norm_error": 1.0817034523658009e-07,
+    "scope": "Host numerical synthetic check only. No board axes, sensor accuracy, USB or thermal qualification."
+  },
+  "review_followup": "Both tangent paths are normalized. A regression using a non-axis near-antipodal pair checks the float-cancellation boundary to 0.0001 degrees; exact antipodes cover all three least-aligned basis choices."
+}

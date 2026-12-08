@@ -1,0 +1,143 @@
+{
+  "schema": "pocketplasma-sustained-failure-review-v1",
+  "review_scope": "Independent read-only inspection of preserved artifacts, exact staged bytes and the matching executed harness; no new browser run.",
+  "source": "1aa7a31a1e34e13786d8ce2b5236dd6acf6ea811",
+  "source_tree": "4877042b8c9094934ce4fdba9f279770de57f33f",
+  "staged_files_independently_hash_verified": 33,
+  "harness_sha256": "0a1f8f9020eeb2e1976943483fcdadcec7de4f9ea04bdfc8a90044b79d82b8b7",
+  "matching_harness_git_commit": "ff590d0974f6d903e99f90e14711b392cc46bbbd",
+  "result": "FAIL",
+  "browser": "firefox",
+  "browser_version": "137.0",
+  "requested_measured_seconds": 9600.0,
+  "actual_measured_seconds": 2769.294454794999,
+  "scope_note": "Measured duration begins after genuine renderer startup; launch UTC is recorded separately.",
+  "launch_started_utc": "2026-12-08T03:33:51.040128+00:00",
+  "completed_exercise_cycles": 35,
+  "application_page_crashes": 1,
+  "failure": "Page.wait_for_timeout: Target page, context or browser has been closed",
+  "termination": {
+    "process_log_timestamp_utc": "2026-12-08T04:20:10.611Z",
+    "killed_pid": 156,
+    "last_observed_process_name": "Web Content",
+    "parent_pid": 21,
+    "signal": 9,
+    "exact_log_event": "[Parent 21, IPC I/O Parent] WARNING: process 156 exited on signal 9",
+    "parent_cleanup_started_utc": "2026-12-08T04:20:10.708Z",
+    "parent_exit_utc": "2026-12-08T04:20:10.912Z",
+    "parent_exit_code": 0,
+    "interpretation": "The content process was killed; the later parent exit code 0 reflects harness cleanup and does not make the failed run successful.",
+    "automation_log_detail": "chrome://juggler SimpleChannel redeclaration errors occur around the same termination window; the recorded logs do not establish whether these are a cause or aftermath."
+  },
+  "host_oom_observation": {
+    "counter_at_start": 18,
+    "earlier_increase_first_sample_seconds": 151.59517577299994,
+    "counter_at_last_healthy": 24,
+    "last_healthy_seconds": 2754.805057173,
+    "counter_at_end": 30,
+    "last_interval_increase": 6,
+    "scope": "Host-visible memory and kernel OOM-kill counter; shared activity is included, victims are not identified, and cgroup limits may differ.",
+    "kernel_victim_record_available": false
+  },
+  "resources": {
+    "observations": 182,
+    "descendant_rss_sum_kib_first": 1013288,
+    "descendant_rss_sum_kib_last": 953256,
+    "descendant_rss_sum_peak": {
+      "kib": 1393892,
+      "seconds": 91.26660863799952
+    },
+    "content_pid156_first": {
+      "seconds": 0.006299794998994912,
+      "rss_kib": 317364
+    },
+    "content_pid156_last": {
+      "seconds": 2754.805057173,
+      "rss_kib": 350040
+    },
+    "content_pid156_peak": {
+      "seconds": 513.9180799059995,
+      "rss_kib": 778508
+    },
+    "rss_scope": "RSS sum includes shared pages and the Playwright driver; not unique physical memory.",
+    "last_healthy_host_memory": {
+      "oom_kills_host_total": 24,
+      "scope": "Host-visible memory and kernel OOM-kill counter; shared activity is included, victims are not identified, and cgroup limits may differ.",
+      "values": {
+        "MemAvailable_kib": 1380048,
+        "MemTotal_kib": 10206448,
+        "Shmem_kib": 4570636,
+        "SwapFree_kib": 0,
+        "SwapTotal_kib": 0
+      }
+    },
+    "host_memory_at_end": {
+      "oom_kills_host_total": 30,
+      "scope": "Host-visible memory and kernel OOM-kill counter; shared activity is included, victims are not identified, and cgroup limits may differ.",
+      "values": {
+        "MemAvailable_kib": 1582832,
+        "MemTotal_kib": 10206448,
+        "Shmem_kib": 4547024,
+        "SwapFree_kib": 0,
+        "SwapTotal_kib": 0
+      }
+    },
+    "evidence_filesystem_free_bytes_at_end": 2626224128,
+    "storage_scope": "Filesystem containing evidence; shared activity can change usage independently of this run.",
+    "javascript_heap_measurement_available": false
+  },
+  "completed_checks_before_failure": {
+    "gallery_modes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "captures": 35,
+    "stage_entries": 7,
+    "viewport_changes": 12,
+    "large_take_imports": 9,
+    "matrix_expirations": 9,
+    "take": {
+      "automatic_limit_exercised": true,
+      "bytes": 1573385,
+      "duration_ms": 599984,
+      "initial_mapper_state": true,
+      "samples": 10943,
+      "sha256": "f3a9cbd934d9bbb534eddc4e11459da92106d255a060d7fe8e86fb3e32a86484"
+    },
+    "last_presented_frames": 61898,
+    "last_produced_frames": 147593,
+    "observed_worker_counts": [
+      1
+    ],
+    "application_page_errors": [],
+    "external_page_requests": [],
+    "maximum_control_errors": 0,
+    "maximum_led_sample_errors": 0
+  },
+  "conclusion": "The requested 9600-second control failed. A mapped Firefox Web Content process was killed by SIGKILL during an interval with six additional host-visible OOM kills. This supports investigating resource pressure, but the counter is global and the signal sender/kernel victim record is unavailable. The saved RSS samples are not a monotonic rise to their peak and do not establish an application memory leak or leak-free behavior.",
+  "limitations": [
+    "The last healthy process sample precedes the termination by about 14.5 seconds, so intervening peaks are unobserved.",
+    "Firefox supplied no JavaScript heap measurement in these artifacts; RSS sums double-count shared pages and include the Playwright driver.",
+    "The evidence-filesystem free-space observation does not measure every volume or identify a cgroup limit.",
+    "All application/source evidence belongs to frozen 1aa7a31; later application fixes inherit no sustained pass from it.",
+    "No physical device, CEF or actual Windows terminal was tested."
+  ],
+  "input_sha256": {
+    "browser-process.log": "5df9ea42b71ec4dc2bb1fc5451f3ebecc1591d22436c0a7772e6bc06806fd686",
+    "observations.jsonl": "2e47727177b8190bfaadd77f717bac290d585f0a8948e92b24158a9803ed979f",
+    "execution-context.json": "11cab5b49e69dc7085961afc107f82cbe94f4dc486affc04e6baad72f12cb0fd",
+    "result.json": "f12b495640a2daad421223e232f8e7a00b97d37e39bcdf3f17447c88e7b5bd5e",
+    "simulated-motion-take.json": "f3a9cbd934d9bbb534eddc4e11459da92106d255a060d7fe8e86fb3e32a86484",
+    "console.log": "9766eb69831204de1a91ab9862c3deb77f2359a360e688e96e58916bf3aa1a00"
+  }
+}

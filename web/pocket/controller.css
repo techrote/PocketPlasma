@@ -1,0 +1,155 @@
+/* PocketPlasma owns these staged styles; the PlasmaTerm vendor stays unchanged. */
+body.pocket-studio-layout { --pp-sidebar-space: 394px; }
+body.pocket-studio-layout.pocket-studio-collapsed { --pp-sidebar-space: 0px; }
+body.pocket-studio-layout #plasma-window:not(.is-maximized) {
+  inset: 14px calc(var(--pp-sidebar-space) + 14px) 14px 14px !important;
+  width: auto !important; height: auto !important; transform: none !important;
+  border-color: #36505c; border-radius: 9px;
+}
+body.pocket-studio-layout #plasma-window:not(.is-maximized) .resize-handle { display: none; }
+body.pocket-studio-layout #plasma-window .plasma-toolbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+body.pocket-studio-layout #plasma-window:not(.is-maximized) .toolbar-drag-region { cursor: default; pointer-events: none; }
+
+#pocket-controller, #pocket-controller * { box-sizing: border-box; }
+#pocket-controller {
+  --pp-accent: #6ce8c1; --pp-text: #e6f1f4; --pp-muted: #9cb4bf; --pp-line: #30434f;
+  position: fixed; z-index: 2147483600; right: 12px; top: 14px;
+  display: flex; flex-direction: column; width: 370px; max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 28px); overflow: hidden;
+  color: var(--pp-text); background: #101a22f5; border: 1px solid #385361; border-radius: 9px;
+  box-shadow: 0 14px 48px #0009, 0 0 0 1px #ffffff04 inset;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; text-align: left;
+  color-scheme: dark; accent-color: var(--pp-accent);
+}
+#pocket-controller [hidden] { display: none !important; }
+#pocket-controller .pp-header {
+  display: flex; align-items: center; gap: 9px; flex: 0 0 auto;
+  padding: 11px 12px; background: linear-gradient(125deg, #20323e, #15232d); border-bottom: 1px solid var(--pp-line);
+}
+#pocket-controller .pp-header > div { min-width: 0; margin-right: auto; }
+#pocket-controller .pp-header strong { display: block; color: var(--pp-accent); letter-spacing: .13em; font-size: 14px; line-height: 1.25; }
+#pocket-controller .pp-header strong span { color: var(--pp-text); margin-left: .22em; }
+#pocket-controller .pp-header small { display: block; color: var(--pp-muted); font-size: 10px; margin-top: 3px; }
+#pocket-controller .pp-badge {
+  padding: 3px 6px; border: 1px solid #43625b; border-radius: 4px; color: var(--pp-accent);
+  font-size: 10px; letter-spacing: .04em; white-space: nowrap;
+}
+#pocket-controller[data-mode="replay"] .pp-badge { border-color: #69578f; color: #cfb8ff; }
+#pocket-controller #pp-body { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #526a77 transparent; }
+#pocket-controller.collapsed #pp-body, #pocket-controller.collapsed .pp-statusbar { display: none; }
+#pocket-controller.collapsed .pp-header { border-bottom: 0; }
+#pocket-controller .pp-section { margin: 0; border: 0; border-bottom: 1px solid var(--pp-line); }
+#pocket-controller .pp-compose { padding: 12px; }
+#pocket-controller .pp-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 8px; }
+#pocket-controller h2 { margin: 0; color: var(--pp-text); font-size: 12px; font-weight: 700; }
+#pocket-controller #pp-engine { color: #c7b68f; font-size: 10px; }
+#pocket-controller #pp-engine[data-ready="true"] { color: #9dcbb5; }
+#pocket-controller #pp-engine[data-state="failed"] { color: #ffc1b9; }
+#pocket-controller .pp-renderer-failure { margin: 9px 0; padding: 9px; border: 1px solid #88574e; border-radius: 5px; background: #302125; color: #ffdad4; font-size: 11px; }
+#pocket-controller .pp-renderer-failure p { overflow-wrap: anywhere; }
+#pocket-controller .pp-renderer-failure .pp-help { color: #d5bfc2; }
+#pocket-controller p { margin: 6px 0; }
+#pocket-controller .pp-description { min-height: 3em; color: var(--pp-muted); font-size: 11px; line-height: 1.5; margin: 8px 0 10px; }
+#pocket-controller .pp-selector { display: flex; align-items: stretch; gap: 5px; }
+#pocket-controller .pp-selector select { flex: 1 1 auto; min-width: 0; font-weight: 600; color: var(--pp-accent); }
+#pocket-controller button, #pocket-controller select, #pocket-controller input[type="text"] {
+  font: inherit; color: var(--pp-text); border: 1px solid #415867; border-radius: 5px;
+  background: #1b2d39; min-height: 33px;
+}
+#pocket-controller button { padding: 5px 9px; cursor: pointer; line-height: 1.25; touch-action: manipulation; }
+#pocket-controller button:hover:not(:disabled):not([aria-disabled="true"]) { background: #2a4552; border-color: #6b929f; }
+#pocket-controller button[aria-pressed="true"] { border-color: var(--pp-accent); background: #263d3f; color: #e4fff3; }
+#pocket-controller button:active:not(:disabled):not([aria-disabled="true"]) { background: #355866; }
+#pocket-controller button:disabled, #pocket-controller select:disabled { opacity: .45; cursor: not-allowed; }
+#pocket-controller button[aria-disabled="true"] { opacity: .65; cursor: progress; }
+#pocket-controller :is(button, input, select, summary):focus-visible { outline: 2px solid var(--pp-accent); outline-offset: 3px; }
+#pocket-controller .pp-icon { flex: 0 0 33px; min-width: 33px; padding: 1px 7px; font-size: 19px; }
+#pocket-controller #pp-collapse { align-self: center; }
+#pocket-controller #pp-stage-exit { min-width: 0; padding-inline: 6px; font-size: 10px; }
+#pocket-controller label { display: block; margin: 7px 0; color: #bed0d8; font-size: 11px; }
+#pocket-controller label output { float: right; margin-left: 5px; color: var(--pp-text); font-variant-numeric: tabular-nums; }
+#pocket-controller select, #pocket-controller input[type="text"] { display: block; width: 100%; padding: 5px 7px; }
+#pocket-controller label select, #pocket-controller label input[type="text"] { margin-top: 4px; }
+#pocket-controller input[type="range"] { display: block; width: 100%; margin: 4px 0 0; height: 22px; cursor: pointer; }
+#pocket-controller fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+#pocket-controller fieldset:disabled { opacity: .55; }
+#pocket-controller .pp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#pocket-controller .pp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+#pocket-controller .pp-row button { flex: 1 1 auto; }
+#pocket-controller .pp-source-buttons button { flex: 1 1 0; padding-inline: 4px; font-size: 11px; }
+#pocket-controller details > summary {
+  padding: 11px 12px; color: var(--pp-text); cursor: pointer; font-weight: 600;
+  list-style: none; user-select: none; position: relative;
+}
+#pocket-controller details > summary::-webkit-details-marker { display: none; }
+#pocket-controller details > summary::before { content: '›'; display: inline-block; color: var(--pp-accent); margin-right: 8px; width: 7px; font-size: 15px; transform-origin: center; }
+#pocket-controller details[open] > summary::before { transform: rotate(90deg); }
+#pocket-controller details > summary:hover { background: #1c2d3780; }
+#pocket-controller .pp-summary-note { float: right; color: var(--pp-muted); font-size: 10px; font-weight: 400; margin-top: 2px; }
+#pocket-controller .pp-detail-body { padding: 0 12px 12px; }
+#pocket-controller .pp-help { color: var(--pp-muted); font-size: 10px; line-height: 1.55; overflow-wrap: anywhere; }
+#pocket-controller .pp-telemetry { font-size: 10px; color: #9ec1ce; padding: 7px 0 0; font-variant-numeric: tabular-nums; }
+#pocket-controller .pp-nested { margin-top: 9px; border: 1px solid var(--pp-line); border-radius: 5px; padding: 0 8px 8px; }
+#pocket-controller .pp-nested:not([open]) { padding-bottom: 0; }
+#pocket-controller .pp-nested > summary { padding: 7px 0; font-size: 11px; }
+#pocket-controller #pp-neutral { display: block; margin-top: 6px; }
+#pocket-controller #pp-record[aria-pressed="true"] { border-color: #ff8892; color: #ffd4d7; background: #46232c; }
+#pocket-controller #pp-record-summary { font-variant-numeric: tabular-nums; }
+#pocket-controller .pp-playback-actions { gap: 7px; }
+#pocket-controller .pp-check { display: inline-flex; align-items: center; gap: 4px; margin: 0; white-space: nowrap; min-height: 33px; }
+#pocket-controller .pp-check input { margin: 0; width: 17px; height: 17px; }
+#pocket-controller .pp-rate-label { display: inline-flex; align-items: center; gap: 5px; margin: 0; }
+#pocket-controller .pp-rate-label select { width: 56px; margin: 0; }
+#pocket-controller #pp-playback { margin-top: 10px; padding-top: 5px; border-top: 1px solid var(--pp-line); }
+#pocket-controller .pp-preview { display: flex; align-items: flex-start; gap: 11px; }
+#pocket-controller .pp-preview figure { flex: 0 0 80px; width: 80px; margin: 0; }
+#pocket-controller .pp-preview figcaption { font-size: 9px; color: var(--pp-muted); text-align: center; margin-top: 4px; }
+#pocket-controller :is(#pp-led, #pp-wire) { display: block; width: 80px; height: 80px; image-rendering: pixelated; background: #050a0f; border: 2px solid #425f6c; border-radius: 4px; }
+#pocket-controller #pp-matrix-setup .pp-preview-controls .pp-check { min-height: 26px; font-size: 10px; }
+#pocket-controller .pp-preview-controls { min-width: 0; flex: 1; }
+#pocket-controller .pp-preview-controls select { font-size: 11px; }
+#pocket-controller .pp-storage-note { margin: 10px 12px; padding: 8px; border: 1px solid #82764b; border-radius: 4px; background: #302a18; color: #f0dc9f; font-size: 11px; }
+#pocket-controller .pp-diagnostic-values { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; margin: 10px 0; font-size: 10px; }
+#pocket-controller .pp-diagnostic-values dt { color: var(--pp-muted); }
+#pocket-controller .pp-diagnostic-values dd { margin: 0; color: var(--pp-text); text-align: right; font-variant-numeric: tabular-nums; }
+#pocket-controller .pp-hash { overflow-wrap: anywhere; }
+#pocket-controller .pp-statusbar { flex: 0 0 auto; padding: 9px 12px; min-height: 38px; max-height: 92px; overflow-y: auto; background: #15242c; border-top: 1px solid var(--pp-line); font-size: 10px; line-height: 1.5; color: #bcd8d6; }
+#pocket-controller .pp-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  body.pocket-studio-layout { --pp-sidebar-space: 354px; }
+  #pocket-controller { width: 330px; }
+  #pocket-controller .pp-header strong { font-size: 12px; }
+  #pocket-controller .pp-two { gap: 8px; }
+}
+@media (min-width: 761px) {
+  body.pocket-stage-active #pocket-controller { top: 38px; max-height: calc(100dvh - 52px); }
+}
+@media (max-width: 760px) {
+  #pocket-controller { top: auto; bottom: 8px; right: 8px; width: calc(100vw - 16px); max-width: none; max-height: 55dvh; border-radius: 8px; }
+  #pocket-controller .pp-header { padding: 8px 11px; }
+  #pocket-controller .pp-header small { display: none; }
+  #pocket-controller button { min-height: 36px; }
+  #pocket-controller input[type="range"] { height: 27px; }
+  #pocket-controller .pp-description { min-height: 0; }
+  body.pocket-studio-layout #plasma-window:not(.is-maximized) { inset: 8px 8px auto !important; width: calc(100vw - 16px) !important; height: calc(45dvh - 24px) !important; min-height: 100px; border: 1px solid #36505c; }
+  body.pocket-studio-layout.pocket-studio-collapsed #plasma-window:not(.is-maximized) { height: calc(100dvh - 76px) !important; }
+  body.pocket-studio-layout.pocket-studio-collapsed :is(.controls-window, .energy-window, .lut-window) { max-height: calc(100dvh - 88px); }
+  #pocket-controller.collapsed { max-height: 70px; }
+  #pocket-controller .pp-selector { gap: 6px; }
+}
+@media (max-height: 480px) and (min-width: 761px) {
+  #pocket-controller { top: 7px; max-height: calc(100dvh - 14px); }
+  #pocket-controller .pp-header { padding-block: 6px; }
+  #pocket-controller .pp-header small { display: none; }
+  body.pocket-studio-layout #plasma-window:not(.is-maximized) { top: 7px !important; bottom: 7px !important; }
+}
+@media (max-height: 400px) and (max-width: 760px) {
+  #pocket-controller { max-height: 65dvh; }
+  #pocket-controller .pp-header { padding-block: 4px; }
+  #pocket-controller .pp-statusbar { padding-block: 5px; min-height: 0; max-height: 40px; }
+  body.pocket-studio-layout #plasma-window:not(.is-maximized) { height: calc(35dvh - 24px) !important; min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #pocket-controller *, #pocket-controller *::before { transition: none !important; scroll-behavior: auto !important; }
+}

@@ -1,0 +1,168 @@
+{
+  "schema": "pocket-studio-preset-storage-review-v1",
+  "recorded_at_utc": "2026-12-08T05:20:38.047912+00:00",
+  "base_commit": "ce220bd1aa56f93ed41c7d3d42518cd4dc7e6410",
+  "base_tree": "748ac173e64dea44f4d07d4f5fc607d90feef793",
+  "source_scope": "Candidate changes were tested before commit in an isolated worktree. These file hashes identify the tested candidate; the base commit alone does not include the fix.",
+  "source_sha256": {
+    "web/pocket/studio.mjs": "4bd320fe7f0601e277acdab8eee3046e721c5f804481fcecf83df5b710d7aade",
+    "web/pocket/controller.mjs": "fc055e5c81dc661aa9bcea137597d464e834c1a7fca5a928aabb132edf6ac405",
+    "tests/preset_storage.test.mjs": "e89e7246e0d4fb6269bd27924baa82cb84397268540b0a48a30868c525ae285d",
+    "tests/browser_interaction.py": "ea189d683f54db5ed40b1f000bd335b5f23b4cf5530662e64d0c6e52a1a956d0",
+    "docs/STUDIO.md": "580145446ea22470e0f9e4c0418c7108e9acb8799b835d6416cd34846b827e84"
+  },
+  "baseline_studio_sha256": "08eadbc3f273f366f6ece45b9ad1e96c6f29ff2be65db6719ac4179a0a40d655",
+  "runtime": {
+    "node": "v24.22.3",
+    "python": "3.12.16",
+    "gcc": "14.2.0",
+    "system": "Linux"
+  },
+  "reproduced_before_fix": [
+    "Two instances load an absent library. The first saves External and the second saves Local; the old implementation overwrites External and both report persisted.",
+    "Two instances load Alpha and Beta. The first adds Gamma; the stale second removes Alpha and silently loses Gamma from storage.",
+    "Two instances load Alpha and Beta. The first removes Alpha; the stale second saves Gamma and resurrects Alpha in storage."
+  ],
+  "guard_contract": [
+    "A valid or absent initial read establishes the trusted raw string/null. Only a successful write advances it.",
+    "Every attempted write re-reads storage. An observed mismatch latches conflict until a fresh instance; external bytes are never adopted as permission to retry local entries.",
+    "Unreadable or malformed initial storage leaves this instance write-blocked. Later read failures and quota failures remain distinct and may retry only against the unchanged accepted snapshot.",
+    "Save, replace, delete and restore retain their memory-first behavior. Storage failures return false so UI synchronization and local export recovery remain available.",
+    "The comparison/write pair is not atomic. This detects sequential stale snapshots and does not guarantee simultaneous cross-tab write safety."
+  ],
+  "focused_model_regressions": {
+    "command": "node --test tests/preset_storage.test.mjs",
+    "driver": "Actual PresetLibrary and preset serialization with a shared synchronous Storage-compatible boundary; reads, quota failures and external raw changes are controlled explicitly.",
+    "baseline": {
+      "source": "ce220bd1aa56f93ed41c7d3d42518cd4dc7e6410",
+      "tests": 7,
+      "pass": 0,
+      "fail": 7,
+      "qualification": "These seven regression/contract tests are not seven independent defects."
+    },
+    "candidate": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "cases": [
+      "Stale save preserves external bytes and exportable local work; conflict remains latched even if old bytes return.",
+      "Stale delete and Undo cannot erase an external addition.",
+      "Stale save cannot resurrect an externally deleted entry.",
+      "Initially failed reads remain blocked after storage becomes readable; fresh initialization recovers.",
+      "Initially malformed data remains untouched and blocked even after external repair; local work exports.",
+      "Quota recovery uses the last successfully accepted snapshot and detects a later external change.",
+      "A later read failure is distinct from conflict and can retry against unchanged stored bytes."
+    ]
+  },
+  "host_validation": {
+    "node": {
+      "command": "node --test tests/*.test.mjs",
+      "tests": 107,
+      "pass": 107,
+      "fail": 0
+    },
+    "python": {
+      "command": "python -m unittest discover -s tests -v",
+      "tests": 66,
+      "pass": 66,
+      "fail": 0
+    },
+    "c": {
+      "compiler_flags": "-std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined",
+      "targets": [
+        "firmware/main/pocket_protocol.c + tests/test_pocket_protocol.c",
+        "firmware/main/pocket_imu.c + tests/test_pocket_imu.c (-lm)",
+        "firmware/main/pocket_tx.c + tests/test_pocket_tx.c"
+      ],
+      "initial_execution": "All three were blocked by LeakSanitizer: LeakSanitizer does not work under ptrace (strace, gdb, etc).",
+      "rerun_environment": "ASAN_OPTIONS=detect_leaks=0",
+      "result": "3/3 PASS with AddressSanitizer and UndefinedBehaviorSanitizer active. Leak checking was not available on this host.",
+      "checks": [
+        "corruption recovery and 10000 noisy protocol frames",
+        "roll/cross-axis and 30 antipodal + 6 near-antipodal IMU recoveries",
+        "partial telemetry writes, priority Hello and latest IMU"
+      ]
+    },
+    "bridge": {
+      "fixture": "tests/bridge_loopback.py",
+      "dependencies": "Original universal wheels verified against tools/bridge.lock.json via tools.bridge_deps.verify; inserted into the invoking Python import path before runpy.run_path.",
+      "result": {
+        "scope": "POSIX pseudo-terminal and actual localhost WebSocket; no hardware",
+        "source": "ce220bd1aa56f93ed41c7d3d42518cd4dc7e6410",
+        "pyserial": "3.5",
+        "websockets": "15.0.1",
+        "checks": [
+          "real serial typed telemetry, fragmentation recovery, sequence wrap",
+          "byte-exact CRC LED packets over real pyserial",
+          "exclusive device ownership",
+          "exact loopback Origin restriction and alternate web port",
+          "invalid binary input closes with policy status",
+          "clean disconnect and new client re-acquisition",
+          "unavailable CDC port reports an actionable close and releases ownership"
+        ],
+        "result": "PASS"
+      }
+    },
+    "vendor": {
+      "command": "git diff --exit-code 446a8d9cf2e0ded0e8c08de722254b12325ed829 -- vendor/plasmaterm",
+      "result": "PASS"
+    },
+    "stage": {
+      "command": "python tools/prepare.py --output build/preset-storage-host/site",
+      "result": "PASS; fresh candidate staging, not a frozen soak stage or a clean packaged qualification"
+    },
+    "syntax_and_diff": {
+      "commands": [
+        "python -m py_compile tests/browser_interaction.py",
+        "node --check web/pocket/controller.mjs",
+        "node --check web/pocket/studio.mjs",
+        "git diff --check"
+      ],
+      "result": "PASS"
+    }
+  },
+  "browser_follow_up": {
+    "fixture": "tests/browser_interaction.py::preset_storage_conflict_case",
+    "execution": "NOT RUN locally; added to the existing browser qualification fixture for CI.",
+    "driver": "One existing primary Studio renderer plus a temporary same-origin bare document importing actual PresetLibrary and using actual localStorage. The secondary document starts no renderer.",
+    "checks": [
+      "Primary Replace/Delete/Undo/Save preserve the externally stored raw library.",
+      "The current changed setup is downloaded before Load; deleted and loaded local entries then export their own retained controls.",
+      "Counts/status identify session-only entries.",
+      "Current-setup and matrix saves do not dismiss the library warning."
+    ],
+    "scope": "Sequential stale-snapshot conflict, not simultaneous-write atomicity or two full-app renderer behavior."
+  },
+  "omissions": [
+    "No local browser launch or new benchmark.",
+    "No native CEF or physical USB/axes/matrix/watchdog/thermal action.",
+    "No change or claim about the frozen sustained-run evidence."
+  ],
+  "local_log_sha256": {
+    "node.log": "80313462298e87bb484389831d417e4f3a9bcb8109e510e009d77bdc69e7e640",
+    "python.log": "3044af4e2be8d0bb80dd774e0a0d7dcc07225da686f2b535ea9acf005c9f02f0",
+    "baseline-preset-tests.log": "6d9001504996fc6db69c2724987d9fdfa84a718cc7eee06f827bd676d1b955e1",
+    "c-protocol.log": "9006c89b62a96ee98bc1e88cf946eca8827ccdff2cad3d348c7e4d2c95be795b",
+    "c-imu.log": "d3950b7670281db02a0ac633bd4cc6faf5a81b897a0f972aea93d91a456e3f47",
+    "c-tx.log": "65a4155e590b6be42cde508e1ef37079c19ec06cc6829ffacaf682fcf4cbb99d",
+    "c-protocol-asan-ubsan.log": "b116abe6ed7ddb95e8911e1ab794e7da8840173c590ba210741277ad8706504e",
+    "c-imu-asan-ubsan.log": "7fe341721a3d10c5362cb1279c1f6d9bbbd16c04070466ac6b095ac7ecbc3327",
+    "c-tx-asan-ubsan.log": "23be91a6ea55dfeb8f81350bc715bac0bd6f4b3ca92551e16aa974be1ecd31a4",
+    "bridge-locked.log": "6c11bebb8fe937fb052e9140402b47779c6656a3c790f549df0335debecc34e8",
+    "bridge-locked-result.json": "ed5eb80cae50a3dca371f3507b6cc7518b5247c4cc3478f0c9b62957dbe0401e",
+    "stage.log": "e7ec4eec1779f71b465f8b09fdb59c6c05009e1909159790b56d3a81ed2ccf0a"
+  },
+  "independent_review": {
+    "reviewer": "qualification_delivery specialist",
+    "result": "No remaining blocker; independently reran all seven actual-model regressions.",
+    "additional_read_only_cases": [
+      "Exact noncanonical raw bytes remain the comparison baseline.",
+      "External clear is detected.",
+      "Restoring the old bytes does not unlatch conflict.",
+      "Undefined initial storage data is not a trusted absent value."
+    ],
+    "recovery_copy": "Export current unsaved setup and stop/export any motion take before loading local library entries. Current/loaded preset downloads have distinct assertions in the CI fixture.",
+    "browser_execution": "Not run locally."
+  }
+}

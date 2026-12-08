@@ -1,0 +1,312 @@
+{
+  "schema": "pocketplasma-delivery-audit-v1",
+  "source": "2ec99010920c6db257e893e8624829d5e71215d0",
+  "source_tree": "908989743486911b5fe70654e4f8c58feeace5a3",
+  "workflow_run": "https://github.com/techrote/PocketPlasma/actions/runs/47977095093",
+  "workflow_jobs": {
+    "host": "PASS",
+    "browser": "PASS",
+    "windows_package": "PASS",
+    "firmware": "PASS"
+  },
+  "artifacts": [
+    {
+      "id": 16131147231,
+      "name": "PocketPlasma-Windows-x64-local-assets-evaluator",
+      "bytes": 19137380,
+      "sha256": "75f9f31184568e7e920bbc79eb540e816a05fc6a76a3a19c9ed8c9f767f9191d",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16131056062,
+      "name": "PocketPlasma-ASCIIomium-Windows-x64-complete-evaluator",
+      "bytes": 207280787,
+      "sha256": "80f43393e64abe50a02830c20c52011a306e880a7bb1fdad879c8f1cf52ee5c1",
+      "download_digest_independently_verified": false
+    },
+    {
+      "id": 16130647294,
+      "name": "PocketPlasma-Windows-entry-evidence",
+      "bytes": 723,
+      "sha256": "68dc6156f43b27604800ce2bde5456b8a78b7b0aabcae140d607773d48cb6655",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16130563538,
+      "name": "PocketPlasma-bridge-evidence",
+      "bytes": 547,
+      "sha256": "a6b7ce649f88012845c861a52972bc010712e226356d97f0fd7ab2a004af1dde",
+      "download_digest_independently_verified": false
+    },
+    {
+      "id": 16130492480,
+      "name": "PocketPlasma-ESP32S3-unflashed-build",
+      "bytes": 192569,
+      "sha256": "a978b09836c54680d84714dccc4375d39e8ef4580109411e44a50b6b749a2990",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16130319994,
+      "name": "PocketPlasma-browser-evidence",
+      "bytes": 530365,
+      "sha256": "98c38613058ae5d9ef125f777ddcdb8c8ee905efd14ee942b9ebd626da1a9f6d",
+      "download_digest_independently_verified": true
+    },
+    {
+      "id": 16129983438,
+      "name": "PocketPlasma-ASCIIomium-native-evidence",
+      "bytes": 233444,
+      "sha256": "96748aa83d1ce9284e3af688cdee35d55047de65a3f7747b67a21ba2f1eb1bc6",
+      "download_digest_independently_verified": true
+    }
+  ],
+  "base_package": {
+    "source": "2ec99010920c6db257e893e8624829d5e71215d0",
+    "files": 229,
+    "local_assets": true,
+    "asciiomium_source": null,
+    "portable_bridge": true,
+    "source_tree": "908989743486911b5fe70654e4f8c58feeace5a3",
+    "source_verified": true,
+    "artifact_id": 16131147231,
+    "inner_sha256": "51ff5b2fed6fc3c45e8c4824a6c952095465c1eb72a452a2b4d9fcf0d50de6fb",
+    "bytes": 19181297,
+    "source_files": 119,
+    "runtime_and_bridge_lock_unchanged_from_independently_audited_1aa": true,
+    "official_python_runtime_files_independently_equal": 36
+  },
+  "embedded_python": {
+    "version": "3.14.10",
+    "authenticated_official_archive_sha256": "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159",
+    "runtime_files_independently_equal": 36,
+    "sole_runtime_modification": "python314._pth gains the exact two universal-wheel paths while site import stays disabled",
+    "bridge_versions": {
+      "pyserial": "3.5",
+      "websockets": "15.0.1"
+    },
+    "bridge_wheels_and_notice_verified": true
+  },
+  "windows_batch_entry": {
+    "schema": "pocketplasma-windows-entry-v1",
+    "passed": true,
+    "browser_launched": false,
+    "cef_launched": false,
+    "physical_device_tested": false,
+    "scope": "Actual Windows batch entry, bundled Python and loopback HTTP only",
+    "source": "2ec99010920c6db257e893e8624829d5e71215d0",
+    "entrypoint": "000PLAY.bat",
+    "launch_cmd_identical": true,
+    "entrypoint_sha256": "4c76ba9d44cf6888110ced4f313eb11c6ab06f76d0f2cc37ab4a1e9d51d29378",
+    "package_path_contains_spaces": true,
+    "port": 60820,
+    "working_directory_outside_package": true,
+    "health": {
+      "application": "PocketPlasma",
+      "source": "2ec99010920c6db257e893e8624829d5e71215d0",
+      "local_assets": true
+    },
+    "studio_html_served": true,
+    "startup_seconds": 0.6231879000000049,
+    "cleanup": {
+      "taskkill_scoped_to_launched_pid": true,
+      "taskkill_returncode": 0,
+      "early_exit_code": null,
+      "loopback_server_stopped": true
+    },
+    "output_tail": "PocketPlasma: http://127.0.0.1:60820/web/\r\nKeep this window open. Press Ctrl+C to stop.\r\n"
+  },
+  "browser": {
+    "runtime": "136.0.7103.25",
+    "composition_count": 12,
+    "studio_roundtrips": {
+      "mapper_initial_state_recorded": true,
+      "png_height": 104,
+      "png_width": 236,
+      "preset_file_roundtrip": true,
+      "recorded_ms": 1913.6000000000058,
+      "recorded_samples": 49,
+      "recording_file_roundtrip": true,
+      "replay_loop_seek_rate": true,
+      "stage_recovery": true
+    },
+    "renderer_fixture_pass": true,
+    "complete_cell_capture": {
+      "width": 70,
+      "height": 32,
+      "bytes": 6720,
+      "valid": 2240
+    },
+    "worker_expiry_verified": true,
+    "stopped_renderer_sample_expired": true,
+    "bridge_result": "PASS",
+    "bridge_checks": [
+      "actual browser telemetry changes the genuine renderer and sampled LED packets reach native C parser",
+      "missing sensor data neutralizes motion, finalizes recording and inhibits outgoing LED packets",
+      "device reboot Hello resynchronizes a restarted sequence and accepts fresh motion",
+      "explicit Simulator disconnect releases device source without retained tilt or queued output"
+    ],
+    "synthetic_cdc_scope": "synthetic ReadableStream/WritableStream CDC",
+    "released_samples_until_motion": 2,
+    "startup_failure_cases": {
+      "python_loader_rejected": {
+        "diagnostics_exported": true,
+        "preset_saved": true,
+        "recorded_samples": 4,
+        "page_reloaded": false,
+        "expected_import_errors": 0
+      },
+      "terminal_asset_404": {
+        "diagnostics_exported": true,
+        "preset_saved": true,
+        "recorded_samples": 4,
+        "page_reloaded": false,
+        "expected_import_errors": 1
+      }
+    },
+    "stage_entry": {
+      "browser_fullscreen_used": false,
+      "escape_recovers_workspace": true,
+      "explicit_url": true,
+      "keyboard_focus_returns": true,
+      "visible_exit": true
+    },
+    "unexpected_page_errors": 0,
+    "external_requests": 0,
+    "physical_hardware_tested": false
+  },
+  "asciiomium": {
+    "source": "935d90461b8c9a2f2edc04391d54a0656690f593",
+    "package_unchanged": true,
+    "evidence_case_files_independently_verified": 9,
+    "cases": [
+      {
+        "case": "256-10fps-80x30",
+        "stage_requested": false,
+        "stage_visible": false,
+        "application_pass": true,
+        "changing_app_captures": 7,
+        "render_loop_seconds": 18.00106,
+        "serialized_frames": 132,
+        "serialized_fps": 7.332901,
+        "physical_terminal_bytes_written": null,
+        "closed_cleanly": true,
+        "private_profile_removed": true
+      },
+      {
+        "case": "1024-15fps-120x40-stage",
+        "stage_requested": true,
+        "stage_visible": true,
+        "application_pass": true,
+        "changing_app_captures": 8,
+        "render_loop_seconds": 18.014087,
+        "serialized_frames": 175,
+        "serialized_fps": 9.714619,
+        "physical_terminal_bytes_written": null,
+        "closed_cleanly": true,
+        "private_profile_removed": true
+      },
+      {
+        "case": "true-20fps-160x50",
+        "stage_requested": false,
+        "stage_visible": false,
+        "application_pass": true,
+        "changing_app_captures": 7,
+        "render_loop_seconds": 18.029022,
+        "serialized_frames": 211,
+        "serialized_fps": 11.703352,
+        "physical_terminal_bytes_written": null,
+        "closed_cleanly": true,
+        "private_profile_removed": true
+      }
+    ],
+    "physical_windows_terminal": false,
+    "physical_device": false,
+    "cef_device_picker": false,
+    "complete_package_validation": "Exact-source CI independently verified all package/source/donor files; this follow-up audit re-downloaded the native evidence and base bundle, without downloading the unchanged donor-containing bundle again."
+  },
+  "firmware": {
+    "artifact_id": 16130492480,
+    "source": {
+      "schema": "pocketplasma-firmware-artifact-v1",
+      "source": "2ec99010920c6db257e893e8624829d5e71215d0",
+      "source_tree": "908989743486911b5fe70654e4f8c58feeace5a3",
+      "idf_version": "ESP-IDF v6.1",
+      "chip": "esp32s3",
+      "dependency_lock": "dependencies.lock",
+      "build_configuration": "sdkconfig",
+      "flashed": false,
+      "sha256": {
+        "bootloader/bootloader.bin": "349f167a258102fe4ec4287405374f0416a29a92b727b338e967d163cf02a487",
+        "flasher_args.json": "dc8beee2c1f22e635d0cbc3327f19f5e9d59599fed0754461721a656d4d26c2a",
+        "partition_table/partition-table.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
+        "pocketplasma_s3.bin": "27c475954d690a6b7d6ce8063d52229ff9ba7304d217f64d0ad8929ede68a50b",
+        "dependencies.lock": "d04b0e76835f866245eaf7979a361acdf1f090226338d97055b23244db66cd1b",
+        "sdkconfig": "ce0114eb4fc229fdd1efe56dcabab276a421ec389ff3a20e95833842fd09bb79"
+      }
+    },
+    "exact_inventory_verified": true,
+    "flash_files": {
+      "0x0": "bootloader/bootloader.bin",
+      "0x8000": "partition_table/partition-table.bin",
+      "0x10000": "pocketplasma_s3.bin"
+    },
+    "configuration_selections": [
+      "CONFIG_IDF_TARGET=\"esp32s3\"",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_1MB is not set",
+      "CONFIG_ESPTOOLPY_FLASHSIZE_2MB=y",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_4MB is not set",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_8MB is not set",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_16MB is not set",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_32MB is not set",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_64MB is not set",
+      "# CONFIG_ESPTOOLPY_FLASHSIZE_128MB is not set",
+      "CONFIG_ESPTOOLPY_FLASHSIZE=\"2MB\"",
+      "# CONFIG_SPIRAM is not set",
+      "CONFIG_ESP_CONSOLE_UART_DEFAULT=y",
+      "# CONFIG_ESP_CONSOLE_USB_CDC is not set",
+      "# CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG is not set",
+      "# CONFIG_ESP_CONSOLE_UART_CUSTOM is not set",
+      "# CONFIG_ESP_CONSOLE_NONE is not set",
+      "# CONFIG_ESP_CONSOLE_SECONDARY_NONE is not set",
+      "CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=y",
+      "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG_ENABLED=y",
+      "CONFIG_ESP_CONSOLE_UART=y",
+      "CONFIG_ESP_CONSOLE_UART_NUM=0",
+      "CONFIG_ESP_CONSOLE_ROM_SERIAL_PORT_NUM=0",
+      "CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200",
+      "CONFIG_FREERTOS_HZ=100",
+      "# CONFIG_TINYUSB_MSC_ENABLED is not set",
+      "CONFIG_TINYUSB_CDC_ENABLED=y",
+      "CONFIG_TINYUSB_CDC_COUNT=1",
+      "CONFIG_TINYUSB_CDC_RX_BUFSIZE=512",
+      "CONFIG_TINYUSB_CDC_TX_BUFSIZE=512",
+      "CONFIG_TINYUSB_CDC_EP_BUFSIZE=512",
+      "CONFIG_TINYUSB_MIDI_COUNT=0",
+      "CONFIG_TINYUSB_HID_COUNT=0",
+      "# CONFIG_ESP_CONSOLE_UART_NONE is not set"
+    ],
+    "dependency_lock_bytes": 1428,
+    "sdkconfig_bytes": 95328
+  },
+  "dependency_lock": {
+    "path": "dependencies.lock",
+    "bytes": 1428,
+    "sha256": "d04b0e76835f866245eaf7979a361acdf1f090226338d97055b23244db66cd1b",
+    "generated_by": "Actual ESP-IDF component solver in this workflow",
+    "registry_versions": {
+      "espressif/esp_tinyusb": "2.3.0",
+      "espressif/led_strip": "3.1.1",
+      "espressif/tinyusb": "0.21.0~6"
+    },
+    "idf": "6.1.0",
+    "target": "esp32s3",
+    "source_checkin_status_at_this_checkpoint": "Captured from this build; not yet a tracked source input.",
+    "only_registry_components_and_idf_in_resolution": true,
+    "local_dependency_paths": false
+  },
+  "limitations": [
+    "These results qualify exactly the recorded source, not later accessibility, launcher-shutdown or documentation changes.",
+    "No firmware was flashed; physical USB, sensor axes, LED ordering/current/thermals, CEF chooser and interactive Windows Terminal remain unqualified.",
+    "The short native cases and browser fixtures do not establish sustained stability; the continuous browser campaign is separate."
+  ]
+}

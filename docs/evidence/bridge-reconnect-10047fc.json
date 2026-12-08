@@ -1,0 +1,204 @@
+{
+  "schema": "pocketplasma-bridge-reconnect-v1",
+  "status": "PASS",
+  "completed": true,
+  "requested_seconds": 900,
+  "dependencies": {
+    "pyserial": "3.5",
+    "websockets": "15.0.1"
+  },
+  "started_utc": "2026-12-08T04:12:28.335905+00:00",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "platform": "linux",
+  "pid": 5,
+  "harness_sha256": "c16d345496e221979dac54a79c69fb94e93844ca1eb58067b2a4e7a81b6a5c2a",
+  "physical_hardware_tested": false,
+  "backpressure_fixture": "Owned PTY TCOOFF, directly observed real pyserial write, TCOON only after session cleanup",
+  "thread_scope": "Actual default executor capacity; cached idle workers are retained, every session must release all I/O and create no unowned thread",
+  "scope": "One persistent production bridge; real localhost WebSockets and owned POSIX PTYs only",
+  "log_tail": "ed or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\nPocketPlasma CDC unavailable: [Errno 2] could not open port /tmp/pocket reconnect owned gv882o3n/selected-device: [Errno 2] No such file or directory: '/tmp/pocket reconnect owned gv882o3n/selected-device'\nPocketPlasma CDC unavailable: device reports readiness to read but returned no data (device disconnected or multiple access on port?)\n",
+  "source": {
+    "commit": "10047fc8ab0a0740959c7114c492e86620c02747",
+    "tree": "ea01e61ddf92caa6f1a568c806b3451b7224c24f",
+    "dirty": false,
+    "files": {
+      "tools/serial_bridge.py": "aac55dfaf1de79d5a6abe5322512e339849480b2d00277d5abb876cc2b4959ca",
+      "tests/bridge_loopback.py": "d23a5002141c61564fec2ee8b7d3778a8fee5e89d458831c8a7afbe785fd39ef"
+    }
+  },
+  "cycles_by_mode": {
+    "normal": 129,
+    "abrupt_tcp": 129,
+    "invalid_packet": 128,
+    "busy_client": 128,
+    "missing_device": 128,
+    "pty_hangup": 128,
+    "cancel_blocked_write": 128
+  },
+  "blocked_write_observations": 128,
+  "executor_last": {
+    "capacity": 13,
+    "workers": [
+      {
+        "name": "asyncio_0",
+        "ident": 139922148705984,
+        "idle": true,
+        "stack": []
+      },
+      {
+        "name": "asyncio_1",
+        "ident": 139922140313280,
+        "idle": true,
+        "stack": []
+      },
+      {
+        "name": "asyncio_10",
+        "ident": 139921377457856,
+        "idle": true,
+        "stack": []
+      },
+      {
+        "name": "asyncio_11",
+        "ident": 139921369065152,
+        "idle": true,
+        "stack": []
+      },
+      {
+        "name": "asyncio_2",
+        "ident": 139922131920576,
+        "idle": true,
+        "stack": []
+      },
+      {
+        "name": "asyncio_3",
+        "ident": 139921914328768,
+        "idle": true,
+        "stack": []
+      },
+      {
+        "name": "asyncio_4",
+        "ident": 139921905936064,
+        "idle": true,
+        "stack": []
+      },
+      {
+        "name": "asyncio_5",
+        "ident": 139921897543360,
+        "idle": true,
+        "stack": []
+      },
+      {
+        "name": "asyncio_6",
+        "ident": 139921889150656,
+        "idle": true,
+        "stack": []
+      },
+      {
+        "name": "asyncio_7",
+        "ident": 139921880757952,
+        "idle": true,
+        "stack": []
+      },
+      {
+        "name": "asyncio_8",
+        "ident": 139921872365248,
+        "idle": true,
+        "stack": []
+      },
+      {
+        "name": "asyncio_9",
+        "ident": 139921863972544,
+        "idle": true,
+        "stack": []
+      }
+    ],
+    "other_threads": [
+      {
+        "name": "MainThread",
+        "ident": 139922160383808
+      }
+    ]
+  },
+  "baseline": {
+    "descriptors": 13,
+    "tasks": 2,
+    "threads": 2,
+    "rss_bytes": 23592960
+  },
+  "executor_capacity": 13,
+  "executor_peak_workers": 12,
+  "resources_last": {
+    "descriptors": 13,
+    "tasks": 2,
+    "threads": 13,
+    "rss_bytes": 26537984
+  },
+  "resources_min": {
+    "descriptors": 13,
+    "tasks": 2,
+    "threads": 2,
+    "rss_bytes": 23592960
+  },
+  "resources_max": {
+    "descriptors": 13,
+    "tasks": 2,
+    "threads": 13,
+    "rss_bytes": 26537984
+  },
+  "cycles": 898,
+  "elapsed_seconds": 900.2722319929999,
+  "event_loop_errors": [],
+  "persistent_service_stopped": true,
+  "resources_after_service_cleanup": {
+    "descriptors": 10,
+    "tasks": 1,
+    "threads": 13,
+    "rss_bytes": 26537984
+  },
+  "threads_after_executor_shutdown": [
+    {
+      "name": "MainThread",
+      "ident": 139922160383808
+    }
+  ],
+  "finished_utc": "2026-12-08T04:27:28.788999+00:00",
+  "evidence_audit": {
+    "original_summary_sha256": "56fae55861b99de83e12517a31301ebdc4b7c31fadcc1044f1f9197b82aa601c",
+    "harness_commit": "61681ef80fe67392da8d1611b4a91afaad9a1bef",
+    "all_cycle_numbers_and_mode_counts_verified": true,
+    "all_cycle_resource_and_idle_worker_records_verified": true,
+    "byte_exact_telemetry_and_led_roundtrips": 770,
+    "max_cycle_seconds": 0.45041758099978324,
+    "memory_scope": "Whole campaign process, including CPython, production bridge, PTY/WebSocket fixtures, stack observation and JSON evidence; not an isolated bridge memory measurement.",
+    "same_bridge_and_loopback_fixture_bytes_at_published_source": "4a75134ee1260ef78f18f8e7c9e131ee5997dc5c",
+    "journals": {
+      "bridge-reconnect-10047fc.jsonl.gz": {
+        "sha256": "641a52487357b2f0490c8fd6e34a8a7e407869425623d3d95381c802661b2d75",
+        "bytes": 22908,
+        "original_sha256": "17b7ec2b759123a8f83dbdf99624d154777d0c717f8b4584f863dae775ffa2ba",
+        "original_bytes": 238395,
+        "records": 899
+      },
+      "bridge-reconnect-invalid-backpressure.jsonl.gz": {
+        "sha256": "7bf3f4e68bdfd3a240730edcaa0438ec02e99bc3e9696d3d543800cbf94c97d5",
+        "bytes": 2718,
+        "original_sha256": "ba20888443109af159332293f04f4c2462bab61d2d8937cd5d0fe1bf0c64fb48",
+        "original_bytes": 19092,
+        "records": 91
+      },
+      "bridge-reconnect-invalid-thread-bound.jsonl.gz": {
+        "sha256": "682c1c1d9b8a316de06ef1936e8dbfd33c74e9f3e99d8cba9488d5e29f222f0c",
+        "bytes": 2428,
+        "original_sha256": "be709a5ced7b739977939a0d4c10997da0365eea1ae230b25f3925b74e06d88d",
+        "original_bytes": 16752,
+        "records": 80
+      }
+    },
+    "earlier_incomplete_attempts": "bridge-reconnect-setup-review.json",
+    "limitations": [
+      "Linux owned PTYs and actual localhost WebSockets only; no physical device, Windows COM port, USB enumeration or CEF chooser test.",
+      "The persistent service and I/O cleanup were qualified for this recorded 900-second interval; this is not a multi-hour stability claim.",
+      "Cached default-executor workers legitimately grew during the run. They were idle after every connection and all shut down at the end."
+    ]
+  }
+}

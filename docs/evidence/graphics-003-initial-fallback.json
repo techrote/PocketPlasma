@@ -1,0 +1,94 @@
+{
+  "schema": "pocket-graphics-browser-regression-v1",
+  "passed": true,
+  "browser": "136.0.7103.25",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "gpu": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "WebKit",
+    "renderer": "WebKit WebGL",
+    "unmaskedVendor": "Google Inc. (Google)",
+    "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "experiment": {
+    "schema": "pocketplasma-graphics-experiment-v1",
+    "production_default": false,
+    "xterm_version": "6.0.0",
+    "webgl_addon_version": "0.19.0",
+    "source": "https://github.com/xtermjs/xterm.js/tree/6.0.0/addons/addon-webgl",
+    "asset_sha256": {
+      "addon-webgl.mjs": "5ac2cbbb8a861ba99176eda0ee91f10c08de32d091e3488edf699ad111131ebb",
+      "LICENSE": "21b975c39532001d431dc3b2c29fbff691d83f370833a66b54698bda290fde0e"
+    },
+    "module_sha256": "6ea979b1bc8c157abf32bae08439965e63ac84d129464f87b333103a4e54b22e",
+    "runtime_hook_sha256": "015081ea50b5ef19c1f774820b2d1266094fb0e39153e06e93e9a12a0055681d",
+    "application_source": {
+      "commit": "eb34e02d0b7933eb79e2cf6541ba9f05f4333c00",
+      "tree": "279485780b168cddfac8313510ea704fbc5035b3"
+    }
+  },
+  "site_browser_sha256": "9548432d1ba1c09db22451225eb5105f7baf3bf22c929d46c937a8d89d09287f",
+  "initial": {
+    "requested": "webgl",
+    "active": "webgl",
+    "pending": false,
+    "contextLosses": 0,
+    "fallbacks": 0,
+    "lastError": null
+  },
+  "first_capture": {
+    "width": 61,
+    "height": 30,
+    "bytes": 5490,
+    "valid": 1830
+  },
+  "dom_capture": {
+    "width": 61,
+    "height": 30,
+    "bytes": 5490,
+    "valid": 1830
+  },
+  "after_context_loss": {
+    "requested": "webgl",
+    "active": "dom",
+    "pending": false,
+    "contextLosses": 1,
+    "fallbacks": 1,
+    "lastError": "WebGL context was lost; xterm DOM renderer restored"
+  },
+  "loss_capture": {
+    "width": 61,
+    "height": 30,
+    "bytes": 5490,
+    "valid": 1830
+  },
+  "missing_module": {
+    "requested": "webgl",
+    "active": "dom",
+    "pending": false,
+    "contextLosses": 0,
+    "fallbacks": 1,
+    "lastError": "Failed to fetch dynamically imported module: http://127.0.0.1:38417/web/assets/webgl/addon-webgl.mjs"
+  },
+  "missing_capture": {
+    "width": 59,
+    "height": 30,
+    "bytes": 5310,
+    "valid": 1770
+  },
+  "unsupported_context": {
+    "requested": "webgl",
+    "active": "dom",
+    "pending": false,
+    "contextLosses": 0,
+    "fallbacks": 1,
+    "lastError": "WebGL2 not supported null"
+  },
+  "unsupported_capture": {
+    "width": 59,
+    "height": 30,
+    "bytes": 5310,
+    "valid": 1770
+  },
+  "scope": "Actual xterm and Pyodide with ordinary headless Chromium flags. Context loss extension and explicit failure fixtures only; no native CEF or physical GPU qualification."
+}

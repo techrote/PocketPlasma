@@ -1,0 +1,83 @@
+{
+  "schema": "pocket-studio-preset-load-ownership-v1",
+  "recorded_at_utc": "2026-12-08T06:15:33.216172+00:00",
+  "base_commit": "42c9397e3440fac428b09e429178f4d9e8b77f08",
+  "source_scope": "Candidate tested before commit in an isolated worktree. File hashes identify the candidate; the base commit does not include the ownership fix.",
+  "source_sha256": {
+    "web/pocket/controller.mjs": "26433841e071d06c475005759c7510b122fe714da6cbc2b9a21364841daa5052",
+    "tests/replay_import.test.mjs": "fe8d5a4ee0bb2ca04370a0645b95a7419f910a83bbbd556c337391b611217d75",
+    "tests/browser_interaction.py": "08319e52f667c79ace48006721ba065a5f8f80bfc5afc6077360b790fe182c33"
+  },
+  "baseline_controller_sha256": "71a18309704a78d174933100ac6e25699db8d1f3f3703952c5a5763983e53c5c",
+  "runtime": {
+    "node": "v24.22.3"
+  },
+  "baseline_reproduction": {
+    "setup": "Begin a deferred preset or motion File.text read, then invoke the actual named Load callback for composition 5 and scale 1.4 before resolving or rejecting that older read.",
+    "outcomes": [
+      {
+        "read": "preset",
+        "settlement": "resolve",
+        "observed": "Older composition 8 and scale 0.6 replace both the explicitly loaded live setup and persisted current preset."
+      },
+      {
+        "read": "preset",
+        "settlement": "reject",
+        "observed": "The stale file error replaces the newer Loaded status."
+      },
+      {
+        "read": "motion",
+        "settlement": "resolve",
+        "observed": "The older take replaces the retained take and unexpectedly switches Simulator into Replay."
+      },
+      {
+        "read": "motion",
+        "settlement": "reject",
+        "observed": "The stale replay error replaces the newer Loaded status."
+      }
+    ],
+    "tests": 12,
+    "pass": 7,
+    "fail": 5,
+    "count_note": "All four new subcases fail; Node also counts their failed parent test. This is one shared ownership defect, not five distinct defects."
+  },
+  "fix": "After preset validation succeeds, advance the shared import generation at the actual preset application point. This cancels older preset and motion reads before publishing the selected setup. Rejected setup validation leaves ownership unchanged; the current owned file import continues synchronously after its precheck.",
+  "focused_validation": {
+    "command": "node --test tests/replay_import.test.mjs",
+    "tests": 12,
+    "pass": 12,
+    "fail": 0,
+    "scope": "Actual controller callbacks and persistence functions executed in a Node VM with a minimal DOM, real PresetLibrary/MotionRecording/ReplayTimeline/serialization, Map-backed Storage and controlled deferred File.text outcomes. No browser event-loop or native picker qualification.",
+    "checks": [
+      "Named Load preserves live and saved setup, Simulator source, retained take and status across older preset/motion reads resolving or rejecting.",
+      "The retained take still exports and parses to the same data after each stale settlement.",
+      "An owned preset file still loads and persists successfully, or reports its own source cancellation/read error.",
+      "Existing inactive-import, new-recording ownership, newest-import and explicit-source-change regressions remain passing."
+    ]
+  },
+  "syntax_and_diff": {
+    "commands": [
+      "node --check web/pocket/controller.mjs",
+      "python -m py_compile tests/browser_interaction.py",
+      "git diff --check"
+    ],
+    "result": "PASS"
+  },
+  "browser_follow_up": {
+    "execution": "NOT RUN locally. Both cases are authored in the existing browser interaction fixture; execution is pending CI.",
+    "fixtures": {
+      "named_load_ownership_case": "The existing app page defers one preset File.text, then uses real named Load and verifies controls, persisted setup and Loaded status survive old completion. It reuses a saved entry and preserves the following 24-entry conflict setup.",
+      "keybed_pointer_focus_case": "The same app page opens Keybed, focuses a Studio input, and presses the nested Q label without an intervening donor click. It checks focus, synchronous keydown count, actual worker frequency change, up:81 release acknowledgement and cleared active styling. This depends on the separately reviewed Keybed adapter fix."
+    }
+  },
+  "independent_review": {
+    "reviewer": "qualification_delivery specialist",
+    "result": "No blocker in the actual callbacks, guard, meaningful preservation assertions or bounded browser fixture ordering.",
+    "scope": "Read-only review; no new execution."
+  },
+  "omissions": [
+    "No new local browser, benchmark or broad test campaign.",
+    "No native CEF or physical hardware acceptance.",
+    "No change to frozen sustained-run evidence."
+  ]
+}

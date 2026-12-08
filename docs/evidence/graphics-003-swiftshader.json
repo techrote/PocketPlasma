@@ -1,0 +1,2352 @@
+{
+  "schema": "pocket-browser-renderer-comparison-v1",
+  "status": "complete",
+  "before": {
+    "commit": "eb34e02d0b7933eb79e2cf6541ba9f05f4333c00",
+    "tree": "279485780b168cddfac8313510ea704fbc5035b3",
+    "python_hook_sha256": "4deb6cf7468121fe250138b52633485b3d5e6b8bd58b4bf9a64788982050f494",
+    "worker_hook_sha256": "45a907d202b82e8f26497393b445359f6db3160122cd5ca7daa570e7fc94468a",
+    "graphics_experiment": {
+      "schema": "pocketplasma-graphics-experiment-v1",
+      "production_default": false,
+      "xterm_version": "6.0.0",
+      "webgl_addon_version": "0.19.0",
+      "source": "https://github.com/xtermjs/xterm.js/tree/6.0.0/addons/addon-webgl",
+      "asset_sha256": {
+        "addon-webgl.mjs": "5ac2cbbb8a861ba99176eda0ee91f10c08de32d091e3488edf699ad111131ebb",
+        "LICENSE": "21b975c39532001d431dc3b2c29fbff691d83f370833a66b54698bda290fde0e"
+      },
+      "module_sha256": "6ea979b1bc8c157abf32bae08439965e63ac84d129464f87b333103a4e54b22e",
+      "runtime_hook_sha256": "015081ea50b5ef19c1f774820b2d1266094fb0e39153e06e93e9a12a0055681d"
+    },
+    "graphics_requested": "dom"
+  },
+  "after": {
+    "commit": "eb34e02d0b7933eb79e2cf6541ba9f05f4333c00",
+    "tree": "279485780b168cddfac8313510ea704fbc5035b3",
+    "python_hook_sha256": "4deb6cf7468121fe250138b52633485b3d5e6b8bd58b4bf9a64788982050f494",
+    "worker_hook_sha256": "45a907d202b82e8f26497393b445359f6db3160122cd5ca7daa570e7fc94468a",
+    "graphics_experiment": {
+      "schema": "pocketplasma-graphics-experiment-v1",
+      "production_default": false,
+      "xterm_version": "6.0.0",
+      "webgl_addon_version": "0.19.0",
+      "source": "https://github.com/xtermjs/xterm.js/tree/6.0.0/addons/addon-webgl",
+      "asset_sha256": {
+        "addon-webgl.mjs": "5ac2cbbb8a861ba99176eda0ee91f10c08de32d091e3488edf699ad111131ebb",
+        "LICENSE": "21b975c39532001d431dc3b2c29fbff691d83f370833a66b54698bda290fde0e"
+      },
+      "module_sha256": "6ea979b1bc8c157abf32bae08439965e63ac84d129464f87b333103a4e54b22e",
+      "runtime_hook_sha256": "015081ea50b5ef19c1f774820b2d1266094fb0e39153e06e93e9a12a0055681d"
+    },
+    "graphics_requested": "webgl"
+  },
+  "browser": "Chromium 136.0.7103.25",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "gpu": {
+    "devices": [
+      {
+        "vendorId": 65535,
+        "deviceId": 65535,
+        "vendorString": "Google Inc. (Google)",
+        "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "driverVendor": "SwANGLE",
+        "driverVersion": "5.0.0"
+      }
+    ],
+    "auxAttributes": {
+      "displayType": "ANGLE_SWIFTSHADER",
+      "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "glVendor": "Google Inc. (Google)",
+      "glVersion": "OpenGL ES 2.0.0 (ANGLE 2.1.1 git hash: ecc378cc6110)",
+      "passthroughCmdDecoder": true
+    }
+  },
+  "asset_manifest_sha256": "4a69fed5ccb17e83bf741824e7a6ee202854d2aff8419788b01fb97cefb0bc6a",
+  "measurement_adapter_sha256": "1a538557ec6d03495ef775fd164f68223d62d818e3f7b49424f439b2538e9b0a",
+  "benchmark_script_sha256": "0cab658b2ab216c5da4a30bd70ef27c5260eb10fee8146513281aea35a794816",
+  "configuration_sha256": "7ecfdda76f6839bee2e383dc3f0c1a0ab3b0d912c365421386b1d6416620882e",
+  "warmup_ms": 2000,
+  "sample_ms": 1500,
+  "font_px": 12,
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "target_fps": 60,
+  "motion": "neutral",
+  "scope": "Real local-asset Pyodide/ANSI/xterm, matched fixed grids/font/config, hidden panels and frozen controller inputs; inactive worker paused; alternating order. Presented counts are donor terminal.write completions, not compositor paints. Render events and animation callbacks likewise do not establish compositor paints. Linux headless observation, not CEF/Windows/hardware qualification.",
+  "results": [
+    {
+      "columns": 80,
+      "rows": 30,
+      "mode": 0,
+      "before": {
+        "started": 11552.200000000186,
+        "presented": 35,
+        "received": 35,
+        "dropped": 0,
+        "renderEvents": 34,
+        "metrics": [
+          {
+            "at": 12576.400000000373,
+            "producedFps": 60.823611526550344,
+            "averageComputeMs": 2.9344262295234644,
+            "coalescedFrames": 225,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 2,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 0,
+              "target": 0,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1002.9000000003725,
+            "metricsWindowFrames": 61,
+            "producedFramesTotal": 305
+          }
+        ],
+        "elapsedMs": 1510,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "graphics": {
+          "requested": "dom",
+          "active": "dom",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 23.178807947019866,
+        "produced_fps_median": 60.823611526550344,
+        "compute_ms_median": 2.9344262295234644,
+        "terminal_write_ms_median": 1.5,
+        "terminal_write_ms_p95": 36.799999999813735,
+        "terminal_write_samples": 35,
+        "render_event_fps": 22.516556291390728,
+        "animation_callback_interval_ms_median": 33.29999999999927,
+        "animation_callback_interval_ms_p95": 50,
+        "animation_callback_samples": 52,
+        "main_thread_before": {
+          "Timestamp": 5981.395374,
+          "JSHeapUsedSize": 3685224,
+          "JSHeapTotalSize": 12881920,
+          "Nodes": 12623,
+          "Documents": 2,
+          "TaskDuration": 2.123787,
+          "ScriptDuration": 0.583097,
+          "LayoutDuration": 0.498681,
+          "RecalcStyleDuration": 0.28364
+        },
+        "main_thread_after": {
+          "Timestamp": 5982.941119,
+          "JSHeapUsedSize": 6437852,
+          "JSHeapTotalSize": 13144064,
+          "Nodes": 21981,
+          "Documents": 2,
+          "TaskDuration": 3.600823,
+          "ScriptDuration": 0.956156,
+          "LayoutDuration": 0.899386,
+          "RecalcStyleDuration": 0.494716
+        }
+      },
+      "after": {
+        "started": 10116,
+        "presented": 16,
+        "received": 15,
+        "dropped": 0,
+        "renderEvents": 16,
+        "metrics": [
+          {
+            "at": 11124.400000000373,
+            "producedFps": 59.677740202882205,
+            "averageComputeMs": 2.375000000093132,
+            "coalescedFrames": 224,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 2,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 0,
+              "target": 0,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1005.4000000003725,
+            "metricsWindowFrames": 60,
+            "producedFramesTotal": 270
+          }
+        ],
+        "elapsedMs": 1529.7000000001863,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "graphics": {
+          "requested": "webgl",
+          "active": "webgl",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 10.45956723540436,
+        "produced_fps_median": 59.677740202882205,
+        "compute_ms_median": 2.375000000093132,
+        "terminal_write_ms_median": 36.65000000037253,
+        "terminal_write_ms_p95": 93.6000000005588,
+        "terminal_write_samples": 16,
+        "render_event_fps": 10.45956723540436,
+        "animation_callback_interval_ms_median": 66.70000000000073,
+        "animation_callback_interval_ms_p95": 100,
+        "animation_callback_samples": 23,
+        "main_thread_before": {
+          "Timestamp": 5985.122866,
+          "JSHeapUsedSize": 8530116,
+          "JSHeapTotalSize": 12218368,
+          "Nodes": 3586,
+          "Documents": 4,
+          "TaskDuration": 2.101585,
+          "ScriptDuration": 0.102572,
+          "LayoutDuration": 0.017285,
+          "RecalcStyleDuration": 0.004287
+        },
+        "main_thread_after": {
+          "Timestamp": 5986.749025,
+          "JSHeapUsedSize": 10966260,
+          "JSHeapTotalSize": 16936960,
+          "Nodes": 3659,
+          "Documents": 4,
+          "TaskDuration": 3.673619,
+          "ScriptDuration": 0.13923,
+          "LayoutDuration": 0.020477,
+          "RecalcStyleDuration": 0.005568
+        }
+      },
+      "compute_speedup": 1.2355478860666926,
+      "resources": {
+        "processes": [
+          {
+            "type": "browser",
+            "cpu_seconds": 0.31,
+            "rss_kib": 91360
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 5.48,
+            "rss_kib": 334464
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 13.87,
+            "rss_kib": 546452
+          },
+          {
+            "type": "GPU",
+            "cpu_seconds": 13,
+            "rss_kib": 131920
+          },
+          {
+            "type": "network.mojom.NetworkService",
+            "cpu_seconds": 0.23,
+            "rss_kib": 70924
+          }
+        ],
+        "host_available_kib": 2903872
+      }
+    },
+    {
+      "columns": 80,
+      "rows": 30,
+      "mode": 5,
+      "before": {
+        "started": 22697.099999999627,
+        "presented": 90,
+        "received": 90,
+        "dropped": 0,
+        "renderEvents": 90,
+        "metrics": [
+          {
+            "at": 23708.099999999627,
+            "producedFps": 61.12589963522763,
+            "averageComputeMs": 6.280645161206203,
+            "coalescedFrames": 268,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 3,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 5,
+              "target": 5,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1014.2999999998137,
+            "metricsWindowFrames": 62,
+            "producedFramesTotal": 524
+          }
+        ],
+        "elapsedMs": 1504.2000000001863,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "graphics": {
+          "requested": "dom",
+          "active": "dom",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 59.832469086550226,
+        "produced_fps_median": 61.12589963522763,
+        "compute_ms_median": 6.280645161206203,
+        "terminal_write_ms_median": 3.5,
+        "terminal_write_ms_p95": 4.8999999994412065,
+        "terminal_write_samples": 90,
+        "render_event_fps": 59.832469086550226,
+        "animation_callback_interval_ms_median": 16.69999999999709,
+        "animation_callback_interval_ms_p95": 16.700000000000728,
+        "animation_callback_samples": 89,
+        "main_thread_before": {
+          "Timestamp": 5992.569568,
+          "JSHeapUsedSize": 4296000,
+          "JSHeapTotalSize": 8687616,
+          "Nodes": 8020,
+          "Documents": 2,
+          "TaskDuration": 4.996506,
+          "ScriptDuration": 1.309535,
+          "LayoutDuration": 1.199015,
+          "RecalcStyleDuration": 0.637083
+        },
+        "main_thread_after": {
+          "Timestamp": 5994.084568,
+          "JSHeapUsedSize": 3792644,
+          "JSHeapTotalSize": 12881920,
+          "Nodes": 4102,
+          "Documents": 2,
+          "TaskDuration": 5.537513,
+          "ScriptDuration": 1.468676,
+          "LayoutDuration": 1.312878,
+          "RecalcStyleDuration": 0.691138
+        }
+      },
+      "after": {
+        "started": 13959.900000000373,
+        "presented": 54,
+        "received": 53,
+        "dropped": 0,
+        "renderEvents": 53,
+        "metrics": [
+          {
+            "at": 14097.700000000186,
+            "producedFps": 59.94005994005994,
+            "averageComputeMs": 6.536666666700815,
+            "coalescedFrames": 325,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 3,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 5,
+              "target": 5,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1001,
+            "metricsWindowFrames": 60,
+            "producedFramesTotal": 436
+          },
+          {
+            "at": 15118.900000000373,
+            "producedFps": 59.61844197136108,
+            "averageComputeMs": 5.986666666716337,
+            "coalescedFrames": 349,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 3,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 5,
+              "target": 5,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1006.4000000003725,
+            "metricsWindowFrames": 60,
+            "producedFramesTotal": 496
+          }
+        ],
+        "elapsedMs": 1505.699999999255,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "graphics": {
+          "requested": "webgl",
+          "active": "webgl",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 35.86371787210382,
+        "produced_fps_median": 59.77925095571051,
+        "compute_ms_median": 6.261666666708576,
+        "terminal_write_ms_median": 0.849999999627471,
+        "terminal_write_ms_p95": 27.100000000558794,
+        "terminal_write_samples": 54,
+        "render_event_fps": 35.19957494854634,
+        "animation_callback_interval_ms_median": 16.69999999999891,
+        "animation_callback_interval_ms_p95": 33.29999999999927,
+        "animation_callback_samples": 81,
+        "main_thread_before": {
+          "Timestamp": 5988.949138,
+          "JSHeapUsedSize": 5724608,
+          "JSHeapTotalSize": 16551936,
+          "Nodes": 3240,
+          "Documents": 2,
+          "TaskDuration": 5.613936,
+          "ScriptDuration": 0.199821,
+          "LayoutDuration": 0.030836,
+          "RecalcStyleDuration": 0.008549
+        },
+        "main_thread_after": {
+          "Timestamp": 5990.51125,
+          "JSHeapUsedSize": 6105048,
+          "JSHeapTotalSize": 16551936,
+          "Nodes": 3334,
+          "Documents": 2,
+          "TaskDuration": 6.911711,
+          "ScriptDuration": 0.259266,
+          "LayoutDuration": 0.036693,
+          "RecalcStyleDuration": 0.011067
+        }
+      },
+      "compute_speedup": 1.0030309014369176,
+      "resources": {
+        "processes": [
+          {
+            "type": "browser",
+            "cpu_seconds": 0.37,
+            "rss_kib": 91396
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 7.36,
+            "rss_kib": 323420
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 17.89,
+            "rss_kib": 546060
+          },
+          {
+            "type": "GPU",
+            "cpu_seconds": 23.32,
+            "rss_kib": 130400
+          },
+          {
+            "type": "network.mojom.NetworkService",
+            "cpu_seconds": 0.23,
+            "rss_kib": 70924
+          }
+        ],
+        "host_available_kib": 2888320
+      }
+    },
+    {
+      "columns": 80,
+      "rows": 30,
+      "mode": 8,
+      "before": {
+        "started": 26334.099999999627,
+        "presented": 37,
+        "received": 37,
+        "dropped": 0,
+        "renderEvents": 37,
+        "metrics": [
+          {
+            "at": 26739,
+            "producedFps": 60.96951524237881,
+            "averageComputeMs": 3.0852459015813274,
+            "coalescedFrames": 360,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 4,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 8,
+              "target": 8,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1000.5,
+            "metricsWindowFrames": 61,
+            "producedFramesTotal": 705
+          },
+          {
+            "at": 27751.099999999627,
+            "producedFps": 58.62480127183839,
+            "averageComputeMs": 3.630508474595213,
+            "coalescedFrames": 395,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 4,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 8,
+              "target": 8,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1006.4000000003725,
+            "metricsWindowFrames": 59,
+            "producedFramesTotal": 764
+          }
+        ],
+        "elapsedMs": 1516.2000000001863,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "graphics": {
+          "requested": "dom",
+          "active": "dom",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 24.403113045769327,
+        "produced_fps_median": 59.797158257108606,
+        "compute_ms_median": 3.3578771880882705,
+        "terminal_write_ms_median": 1.2999999998137355,
+        "terminal_write_ms_p95": 26.40000000037253,
+        "terminal_write_samples": 37,
+        "render_event_fps": 24.403113045769327,
+        "animation_callback_interval_ms_median": 33.29999999999927,
+        "animation_callback_interval_ms_p95": 50,
+        "animation_callback_samples": 55,
+        "main_thread_before": {
+          "Timestamp": 5996.17588,
+          "JSHeapUsedSize": 6486924,
+          "JSHeapTotalSize": 22056960,
+          "Nodes": 28054,
+          "Documents": 2,
+          "TaskDuration": 7.478391,
+          "ScriptDuration": 2.00348,
+          "LayoutDuration": 1.769965,
+          "RecalcStyleDuration": 0.959573
+        },
+        "main_thread_after": {
+          "Timestamp": 5997.730359,
+          "JSHeapUsedSize": 9648060,
+          "JSHeapTotalSize": 21008384,
+          "Nodes": 32961,
+          "Documents": 2,
+          "TaskDuration": 8.957003,
+          "ScriptDuration": 2.386497,
+          "LayoutDuration": 2.122059,
+          "RecalcStyleDuration": 1.1609
+        }
+      },
+      "after": {
+        "started": 24968,
+        "presented": 22,
+        "received": 22,
+        "dropped": 0,
+        "renderEvents": 22,
+        "metrics": [
+          {
+            "at": 25923.799999999814,
+            "producedFps": 60.763024205631986,
+            "averageComputeMs": 2.827868852397946,
+            "coalescedFrames": 498,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 4,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 8,
+              "target": 8,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 2400,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1003.8999999994412,
+            "metricsWindowFrames": 61,
+            "producedFramesTotal": 705
+          }
+        ],
+        "elapsedMs": 1561.9000000003725,
+        "dimensions": {
+          "columns": 80,
+          "lines": 30
+        },
+        "graphics": {
+          "requested": "webgl",
+          "active": "webgl",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 14.08540879697468,
+        "produced_fps_median": 60.763024205631986,
+        "compute_ms_median": 2.827868852397946,
+        "terminal_write_ms_median": 2.049999999348074,
+        "terminal_write_ms_p95": 68.90000000037253,
+        "terminal_write_samples": 22,
+        "render_event_fps": 14.08540879697468,
+        "animation_callback_interval_ms_median": 50,
+        "animation_callback_interval_ms_p95": 66.70000000000073,
+        "animation_callback_samples": 33,
+        "main_thread_before": {
+          "Timestamp": 5999.921421,
+          "JSHeapUsedSize": 6975216,
+          "JSHeapTotalSize": 16551936,
+          "Nodes": 3938,
+          "Documents": 2,
+          "TaskDuration": 9.124526,
+          "ScriptDuration": 0.386373,
+          "LayoutDuration": 0.069038,
+          "RecalcStyleDuration": 0.017057
+        },
+        "main_thread_after": {
+          "Timestamp": 6001.567383,
+          "JSHeapUsedSize": 9405624,
+          "JSHeapTotalSize": 17076224,
+          "Nodes": 4020,
+          "Documents": 2,
+          "TaskDuration": 10.678,
+          "ScriptDuration": 0.434039,
+          "LayoutDuration": 0.072565,
+          "RecalcStyleDuration": 0.018679
+        }
+      },
+      "compute_speedup": 1.1874232375525102,
+      "resources": {
+        "processes": [
+          {
+            "type": "browser",
+            "cpu_seconds": 0.42,
+            "rss_kib": 91424
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 8.7,
+            "rss_kib": 326828
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 23.96,
+            "rss_kib": 485076
+          },
+          {
+            "type": "GPU",
+            "cpu_seconds": 38.64,
+            "rss_kib": 127492
+          },
+          {
+            "type": "network.mojom.NetworkService",
+            "cpu_seconds": 0.23,
+            "rss_kib": 70924
+          }
+        ],
+        "host_available_kib": 2603520
+      }
+    },
+    {
+      "columns": 120,
+      "rows": 40,
+      "mode": 0,
+      "before": {
+        "started": 38325.299999999814,
+        "presented": 21,
+        "received": 21,
+        "dropped": 0,
+        "renderEvents": 20,
+        "metrics": [
+          {
+            "at": 39216.799999999814,
+            "producedFps": 61.059680913903144,
+            "averageComputeMs": 4.483870967832064,
+            "coalescedFrames": 545,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 5,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 0,
+              "target": 0,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 4800,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1015.4000000003725,
+            "metricsWindowFrames": 62,
+            "producedFramesTotal": 959
+          }
+        ],
+        "elapsedMs": 1541.7000000001863,
+        "dimensions": {
+          "columns": 120,
+          "lines": 40
+        },
+        "graphics": {
+          "requested": "dom",
+          "active": "dom",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 13.621327106439296,
+        "produced_fps_median": 61.059680913903144,
+        "compute_ms_median": 4.483870967832064,
+        "terminal_write_ms_median": 1.800000000745058,
+        "terminal_write_ms_p95": 67.70000000018626,
+        "terminal_write_samples": 21,
+        "render_event_fps": 12.97269248232314,
+        "animation_callback_interval_ms_median": 66.5,
+        "animation_callback_interval_ms_p95": 83.30000000000291,
+        "animation_callback_samples": 31,
+        "main_thread_before": {
+          "Timestamp": 6008.132687,
+          "JSHeapUsedSize": 5250548,
+          "JSHeapTotalSize": 13144064,
+          "Nodes": 46172,
+          "Documents": 2,
+          "TaskDuration": 11.413383,
+          "ScriptDuration": 3.002496,
+          "LayoutDuration": 2.753325,
+          "RecalcStyleDuration": 1.46744
+        },
+        "main_thread_after": {
+          "Timestamp": 6009.747575,
+          "JSHeapUsedSize": 4632844,
+          "JSHeapTotalSize": 21532672,
+          "Nodes": 42832,
+          "Documents": 2,
+          "TaskDuration": 12.995998,
+          "ScriptDuration": 3.403889,
+          "LayoutDuration": 3.158219,
+          "RecalcStyleDuration": 1.684608
+        }
+      },
+      "after": {
+        "started": 28997.299999999814,
+        "presented": 13,
+        "received": 12,
+        "dropped": 0,
+        "renderEvents": 13,
+        "metrics": [
+          {
+            "at": 29989.200000000186,
+            "producedFps": 61.446977205153615,
+            "averageComputeMs": 3.7967741935543957,
+            "coalescedFrames": 696,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 5,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 0,
+              "target": 0,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 4800,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1009,
+            "metricsWindowFrames": 62,
+            "producedFramesTotal": 938
+          }
+        ],
+        "elapsedMs": 1630.7000000001863,
+        "dimensions": {
+          "columns": 120,
+          "lines": 40
+        },
+        "graphics": {
+          "requested": "webgl",
+          "active": "webgl",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 7.972036548720498,
+        "produced_fps_median": 61.446977205153615,
+        "compute_ms_median": 3.7967741935543957,
+        "terminal_write_ms_median": 94.6000000005588,
+        "terminal_write_ms_p95": 123.09999999962747,
+        "terminal_write_samples": 13,
+        "render_event_fps": 7.972036548720498,
+        "animation_callback_interval_ms_median": 100.0,
+        "animation_callback_interval_ms_p95": 133.39999999999782,
+        "animation_callback_samples": 18,
+        "main_thread_before": {
+          "Timestamp": 6004.004742,
+          "JSHeapUsedSize": 11278416,
+          "JSHeapTotalSize": 26775552,
+          "Nodes": 4113,
+          "Documents": 2,
+          "TaskDuration": 13.042302,
+          "ScriptDuration": 0.503874,
+          "LayoutDuration": 0.07762,
+          "RecalcStyleDuration": 0.025973
+        },
+        "main_thread_after": {
+          "Timestamp": 6005.756831,
+          "JSHeapUsedSize": 6831136,
+          "JSHeapTotalSize": 25989120,
+          "Nodes": 3228,
+          "Documents": 2,
+          "TaskDuration": 14.745001,
+          "ScriptDuration": 0.544535,
+          "LayoutDuration": 0.080696,
+          "RecalcStyleDuration": 0.02692
+        }
+      },
+      "compute_speedup": 1.1809685641680034,
+      "resources": {
+        "processes": [
+          {
+            "type": "browser",
+            "cpu_seconds": 0.45,
+            "rss_kib": 91432
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 10.24,
+            "rss_kib": 337212
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 30.69,
+            "rss_kib": 454364
+          },
+          {
+            "type": "GPU",
+            "cpu_seconds": 55.67,
+            "rss_kib": 133060
+          },
+          {
+            "type": "network.mojom.NetworkService",
+            "cpu_seconds": 0.23,
+            "rss_kib": 70924
+          }
+        ],
+        "host_available_kib": 2551136
+      }
+    },
+    {
+      "columns": 120,
+      "rows": 40,
+      "mode": 5,
+      "before": {
+        "started": 42065.59999999963,
+        "presented": 81,
+        "received": 81,
+        "dropped": 0,
+        "renderEvents": 81,
+        "metrics": [
+          {
+            "at": 42219.700000000186,
+            "producedFps": 60.49186830620534,
+            "averageComputeMs": 11.19180327873738,
+            "coalescedFrames": 612,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 6,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 5,
+              "target": 5,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 4800,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1008.4000000003725,
+            "metricsWindowFrames": 61,
+            "producedFramesTotal": 1134
+          },
+          {
+            "at": 43224.799999999814,
+            "producedFps": 57.90734824283304,
+            "averageComputeMs": 12.005172413709605,
+            "coalescedFrames": 617,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 6,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 5,
+              "target": 5,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 4800,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1001.5999999996275,
+            "metricsWindowFrames": 58,
+            "producedFramesTotal": 1192
+          }
+        ],
+        "elapsedMs": 1510.9000000003725,
+        "dimensions": {
+          "columns": 120,
+          "lines": 40
+        },
+        "graphics": {
+          "requested": "dom",
+          "active": "dom",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 53.61043086900525,
+        "produced_fps_median": 59.19960827451919,
+        "compute_ms_median": 11.598487846223492,
+        "terminal_write_ms_median": 4.800000000745058,
+        "terminal_write_ms_p95": 8.400000000372529,
+        "terminal_write_samples": 81,
+        "render_event_fps": 53.61043086900525,
+        "animation_callback_interval_ms_median": 16.69999999999709,
+        "animation_callback_interval_ms_p95": 16.700000000004366,
+        "animation_callback_samples": 90,
+        "main_thread_before": {
+          "Timestamp": 6011.935611,
+          "JSHeapUsedSize": 5328260,
+          "JSHeapTotalSize": 21270528,
+          "Nodes": 10653,
+          "Documents": 2,
+          "TaskDuration": 14.374948,
+          "ScriptDuration": 3.748252,
+          "LayoutDuration": 3.475363,
+          "RecalcStyleDuration": 1.863801
+        },
+        "main_thread_after": {
+          "Timestamp": 6013.456402,
+          "JSHeapUsedSize": 3484924,
+          "JSHeapTotalSize": 21008384,
+          "Nodes": 8813,
+          "Documents": 2,
+          "TaskDuration": 15.093912,
+          "ScriptDuration": 3.924357,
+          "LayoutDuration": 3.641105,
+          "RecalcStyleDuration": 1.942353
+        }
+      },
+      "after": {
+        "started": 40624.40000000037,
+        "presented": 32,
+        "received": 32,
+        "dropped": 0,
+        "renderEvents": 31,
+        "metrics": [
+          {
+            "at": 41577.09999999963,
+            "producedFps": 58.99410058996298,
+            "averageComputeMs": 11.04576271185178,
+            "coalescedFrames": 855,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 6,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 5,
+              "target": 5,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 4800,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1000.0999999996275,
+            "metricsWindowFrames": 59,
+            "producedFramesTotal": 1160
+          }
+        ],
+        "elapsedMs": 1519.5,
+        "dimensions": {
+          "columns": 120,
+          "lines": 40
+        },
+        "graphics": {
+          "requested": "webgl",
+          "active": "webgl",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 21.059559065482066,
+        "produced_fps_median": 58.99410058996298,
+        "compute_ms_median": 11.04576271185178,
+        "terminal_write_ms_median": 0.7999999998137355,
+        "terminal_write_ms_p95": 48.200000000186265,
+        "terminal_write_samples": 32,
+        "render_event_fps": 20.40144784468575,
+        "animation_callback_interval_ms_median": 33.299999999995634,
+        "animation_callback_interval_ms_p95": 50.099999999998545,
+        "animation_callback_samples": 49,
+        "main_thread_before": {
+          "Timestamp": 6015.588949,
+          "JSHeapUsedSize": 7067884,
+          "JSHeapTotalSize": 10260480,
+          "Nodes": 3302,
+          "Documents": 2,
+          "TaskDuration": 17.057752,
+          "ScriptDuration": 0.652912,
+          "LayoutDuration": 0.111782,
+          "RecalcStyleDuration": 0.033149
+        },
+        "main_thread_after": {
+          "Timestamp": 6017.215374,
+          "JSHeapUsedSize": 5878904,
+          "JSHeapTotalSize": 10522624,
+          "Nodes": 3393,
+          "Documents": 2,
+          "TaskDuration": 18.532845,
+          "ScriptDuration": 0.698793,
+          "LayoutDuration": 0.116415,
+          "RecalcStyleDuration": 0.03574
+        }
+      },
+      "compute_speedup": 1.050039562571687,
+      "resources": {
+        "processes": [
+          {
+            "type": "browser",
+            "cpu_seconds": 0.51,
+            "rss_kib": 91448
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 13.19,
+            "rss_kib": 318728
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 36.3,
+            "rss_kib": 391396
+          },
+          {
+            "type": "GPU",
+            "cpu_seconds": 66.59,
+            "rss_kib": 137212
+          },
+          {
+            "type": "network.mojom.NetworkService",
+            "cpu_seconds": 0.23,
+            "rss_kib": 70924
+          }
+        ],
+        "host_available_kib": 2604716
+      }
+    },
+    {
+      "columns": 120,
+      "rows": 40,
+      "mode": 8,
+      "before": {
+        "started": 53641.90000000037,
+        "presented": 20,
+        "received": 20,
+        "dropped": 0,
+        "renderEvents": 20,
+        "metrics": [
+          {
+            "at": 54598,
+            "producedFps": 61.00560858015484,
+            "averageComputeMs": 6.664516128975177,
+            "coalescedFrames": 761,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 7,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 8,
+              "target": 8,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 4800,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1016.2999999998137,
+            "metricsWindowFrames": 62,
+            "producedFramesTotal": 1393
+          }
+        ],
+        "elapsedMs": 1545.0999999996275,
+        "dimensions": {
+          "columns": 120,
+          "lines": 40
+        },
+        "graphics": {
+          "requested": "dom",
+          "active": "dom",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 12.944146009970114,
+        "produced_fps_median": 61.00560858015484,
+        "compute_ms_median": 6.664516128975177,
+        "terminal_write_ms_median": 1.8500000000931323,
+        "terminal_write_ms_p95": 69.5,
+        "terminal_write_samples": 20,
+        "render_event_fps": 12.944146009970114,
+        "animation_callback_interval_ms_median": 50.0,
+        "animation_callback_interval_ms_p95": 66.70000000000437,
+        "animation_callback_samples": 34,
+        "main_thread_before": {
+          "Timestamp": 6023.420525,
+          "JSHeapUsedSize": 3552536,
+          "JSHeapTotalSize": 12881920,
+          "Nodes": 59904,
+          "Documents": 2,
+          "TaskDuration": 17.312519,
+          "ScriptDuration": 4.49491,
+          "LayoutDuration": 4.1678,
+          "RecalcStyleDuration": 2.207985
+        },
+        "main_thread_after": {
+          "Timestamp": 6025.078023,
+          "JSHeapUsedSize": 6836508,
+          "JSHeapTotalSize": 21008384,
+          "Nodes": 31889,
+          "Documents": 2,
+          "TaskDuration": 18.933219,
+          "ScriptDuration": 4.914787,
+          "LayoutDuration": 4.576307,
+          "RecalcStyleDuration": 2.425464
+        }
+      },
+      "after": {
+        "started": 44562.700000000186,
+        "presented": 13,
+        "received": 13,
+        "dropped": 0,
+        "renderEvents": 13,
+        "metrics": [
+          {
+            "at": 44563,
+            "producedFps": 61.029628900459954,
+            "averageComputeMs": 4.946774193476284,
+            "coalescedFrames": 997,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 7,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 8,
+              "target": 8,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 4800,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1015.9000000003725,
+            "metricsWindowFrames": 62,
+            "producedFramesTotal": 1332
+          },
+          {
+            "at": 45564,
+            "producedFps": 60.92080295616833,
+            "averageComputeMs": 5.519672131089524,
+            "coalescedFrames": 1050,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 7,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 8,
+              "target": 8,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 4800,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1001.2999999998137,
+            "metricsWindowFrames": 61,
+            "producedFramesTotal": 1393
+          }
+        ],
+        "elapsedMs": 1581.7000000001863,
+        "dimensions": {
+          "columns": 120,
+          "lines": 40
+        },
+        "graphics": {
+          "requested": "webgl",
+          "active": "webgl",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 8.219004868178839,
+        "produced_fps_median": 60.97521592831414,
+        "compute_ms_median": 5.233223162282904,
+        "terminal_write_ms_median": 1.7999999998137355,
+        "terminal_write_ms_p95": 124.20000000018626,
+        "terminal_write_samples": 13,
+        "render_event_fps": 8.219004868178839,
+        "animation_callback_interval_ms_median": 91.59999999999854,
+        "animation_callback_interval_ms_p95": 133.3000000000029,
+        "animation_callback_samples": 20,
+        "main_thread_before": {
+          "Timestamp": 6019.418634,
+          "JSHeapUsedSize": 9463072,
+          "JSHeapTotalSize": 15503360,
+          "Nodes": 3487,
+          "Documents": 2,
+          "TaskDuration": 20.609122,
+          "ScriptDuration": 0.755165,
+          "LayoutDuration": 0.120798,
+          "RecalcStyleDuration": 0.037361
+        },
+        "main_thread_after": {
+          "Timestamp": 6021.160165,
+          "JSHeapUsedSize": 10067340,
+          "JSHeapTotalSize": 16814080,
+          "Nodes": 3551,
+          "Documents": 2,
+          "TaskDuration": 22.312135,
+          "ScriptDuration": 0.804446,
+          "LayoutDuration": 0.124324,
+          "RecalcStyleDuration": 0.038427
+        }
+      },
+      "compute_speedup": 1.2735012290337522,
+      "resources": {
+        "processes": [
+          {
+            "type": "browser",
+            "cpu_seconds": 0.53,
+            "rss_kib": 91452
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 15.2,
+            "rss_kib": 315036
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 43.25,
+            "rss_kib": 458860
+          },
+          {
+            "type": "GPU",
+            "cpu_seconds": 80.22,
+            "rss_kib": 134056
+          },
+          {
+            "type": "network.mojom.NetworkService",
+            "cpu_seconds": 0.23,
+            "rss_kib": 70924
+          }
+        ],
+        "host_available_kib": 2458832
+      }
+    },
+    {
+      "columns": 160,
+      "rows": 50,
+      "mode": 0,
+      "before": {
+        "started": 57502.59999999963,
+        "presented": 11,
+        "received": 11,
+        "dropped": 0,
+        "renderEvents": 11,
+        "metrics": [
+          {
+            "at": 57615.90000000037,
+            "producedFps": 61.489636021036844,
+            "averageComputeMs": 7.396774193617485,
+            "coalescedFrames": 909,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 8,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 0,
+              "target": 0,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 8000,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1008.2999999998137,
+            "metricsWindowFrames": 62,
+            "producedFramesTotal": 1568
+          },
+          {
+            "at": 58574,
+            "producedFps": 60.276679841897234,
+            "averageComputeMs": 7.327868852428481,
+            "coalescedFrames": 964,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 8,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 0,
+              "target": 0,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 8000,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1012,
+            "metricsWindowFrames": 61,
+            "producedFramesTotal": 1629
+          }
+        ],
+        "elapsedMs": 1590.9000000003725,
+        "dimensions": {
+          "columns": 160,
+          "lines": 50
+        },
+        "graphics": {
+          "requested": "dom",
+          "active": "dom",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 6.91432522471395,
+        "produced_fps_median": 60.88315793146704,
+        "compute_ms_median": 7.362321523022983,
+        "terminal_write_ms_median": 8,
+        "terminal_write_ms_p95": 101.70000000018626,
+        "terminal_write_samples": 11,
+        "render_event_fps": 6.91432522471395,
+        "animation_callback_interval_ms_median": 100,
+        "animation_callback_interval_ms_p95": 166.59999999999854,
+        "animation_callback_samples": 17,
+        "main_thread_before": {
+          "Timestamp": 6027.368625,
+          "JSHeapUsedSize": 8098152,
+          "JSHeapTotalSize": 21561344,
+          "Nodes": 65609,
+          "Documents": 2,
+          "TaskDuration": 21.181658,
+          "ScriptDuration": 5.478295,
+          "LayoutDuration": 5.161119,
+          "RecalcStyleDuration": 2.74906
+        },
+        "main_thread_after": {
+          "Timestamp": 6028.972035,
+          "JSHeapUsedSize": 5908164,
+          "JSHeapTotalSize": 22609920,
+          "Nodes": 91628,
+          "Documents": 2,
+          "TaskDuration": 22.770788,
+          "ScriptDuration": 5.91094,
+          "LayoutDuration": 5.563177,
+          "RecalcStyleDuration": 2.981699
+        }
+      },
+      "after": {
+        "started": 56376.799999999814,
+        "presented": 7,
+        "received": 7,
+        "dropped": 0,
+        "renderEvents": 8,
+        "metrics": [
+          {
+            "at": 57409.90000000037,
+            "producedFps": 61.25271685436533,
+            "averageComputeMs": 7.362903225761388,
+            "coalescedFrames": 1256,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 8,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 0,
+              "target": 0,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 8000,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1012.2000000001863,
+            "metricsWindowFrames": 62,
+            "producedFramesTotal": 1621
+          }
+        ],
+        "elapsedMs": 1618,
+        "dimensions": {
+          "columns": 160,
+          "lines": 50
+        },
+        "graphics": {
+          "requested": "webgl",
+          "active": "webgl",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 4.326328800988875,
+        "produced_fps_median": 61.25271685436533,
+        "compute_ms_median": 7.362903225761388,
+        "terminal_write_ms_median": 175.29999999981374,
+        "terminal_write_ms_p95": 204.90000000037253,
+        "terminal_write_samples": 7,
+        "render_event_fps": 4.944375772558715,
+        "animation_callback_interval_ms_median": 175.0,
+        "animation_callback_interval_ms_p95": 216.6999999999971,
+        "animation_callback_samples": 10,
+        "main_thread_before": {
+          "Timestamp": 6031.385632,
+          "JSHeapUsedSize": 6777996,
+          "JSHeapTotalSize": 13185024,
+          "Nodes": 3741,
+          "Documents": 2,
+          "TaskDuration": 24.919886,
+          "ScriptDuration": 0.929738,
+          "LayoutDuration": 0.158397,
+          "RecalcStyleDuration": 0.044446
+        },
+        "main_thread_after": {
+          "Timestamp": 6033.009087,
+          "JSHeapUsedSize": 7794248,
+          "JSHeapTotalSize": 14217216,
+          "Nodes": 3797,
+          "Documents": 2,
+          "TaskDuration": 26.519626,
+          "ScriptDuration": 0.966997,
+          "LayoutDuration": 0.1615,
+          "RecalcStyleDuration": 0.045121
+        }
+      },
+      "compute_speedup": 0.9999209954659775,
+      "resources": {
+        "processes": [
+          {
+            "type": "browser",
+            "cpu_seconds": 0.57,
+            "rss_kib": 91056
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 17.41,
+            "rss_kib": 333392
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 50.56,
+            "rss_kib": 550352
+          },
+          {
+            "type": "GPU",
+            "cpu_seconds": 98.85,
+            "rss_kib": 143700
+          },
+          {
+            "type": "network.mojom.NetworkService",
+            "cpu_seconds": 0.23,
+            "rss_kib": 70368
+          }
+        ],
+        "host_available_kib": 2276248
+      }
+    },
+    {
+      "columns": 160,
+      "rows": 50,
+      "mode": 5,
+      "before": {
+        "started": 69511.29999999981,
+        "presented": 69,
+        "received": 69,
+        "dropped": 0,
+        "renderEvents": 70,
+        "metrics": [
+          {
+            "at": 69528.40000000037,
+            "producedFps": 43.48685510971348,
+            "averageComputeMs": 18.813636363674462,
+            "coalescedFrames": 1014,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 9,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 5,
+              "target": 5,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 8000,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1011.7999999998137,
+            "metricsWindowFrames": 44,
+            "producedFramesTotal": 1753
+          },
+          {
+            "at": 70545.59999999963,
+            "producedFps": 48.17145104206747,
+            "averageComputeMs": 16.5938775509938,
+            "coalescedFrames": 1015,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 9,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 5,
+              "target": 5,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 8000,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1017.2000000001863,
+            "metricsWindowFrames": 49,
+            "producedFramesTotal": 1802
+          }
+        ],
+        "elapsedMs": 1517.7999999998137,
+        "dimensions": {
+          "columns": 160,
+          "lines": 50
+        },
+        "graphics": {
+          "requested": "dom",
+          "active": "dom",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 45.46053498485207,
+        "produced_fps_median": 45.829153075890474,
+        "compute_ms_median": 17.70375695733413,
+        "terminal_write_ms_median": 6.2999999998137355,
+        "terminal_write_ms_p95": 9.600000000558794,
+        "terminal_write_samples": 69,
+        "render_event_fps": 46.11938331796586,
+        "animation_callback_interval_ms_median": 16.69999999999709,
+        "animation_callback_interval_ms_p95": 16.70000000001164,
+        "animation_callback_samples": 90,
+        "main_thread_before": {
+          "Timestamp": 6039.384089,
+          "JSHeapUsedSize": 11034020,
+          "JSHeapTotalSize": 37933056,
+          "Nodes": 8324,
+          "Documents": 2,
+          "TaskDuration": 24.566748,
+          "ScriptDuration": 6.351389,
+          "LayoutDuration": 5.965864,
+          "RecalcStyleDuration": 3.200058
+        },
+        "main_thread_after": {
+          "Timestamp": 6040.910852,
+          "JSHeapUsedSize": 9585532,
+          "JSHeapTotalSize": 37933056,
+          "Nodes": 7637,
+          "Documents": 2,
+          "TaskDuration": 25.391154,
+          "ScriptDuration": 6.545296,
+          "LayoutDuration": 6.154594,
+          "RecalcStyleDuration": 3.286247
+        }
+      },
+      "after": {
+        "started": 60479,
+        "presented": 21,
+        "received": 21,
+        "dropped": 0,
+        "renderEvents": 20,
+        "metrics": [
+          {
+            "at": 61409.90000000037,
+            "producedFps": 48.105242489709326,
+            "averageComputeMs": 16.506122448994798,
+            "coalescedFrames": 1392,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 9,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 5,
+              "target": 5,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 8000,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1018.5999999996275,
+            "metricsWindowFrames": 49,
+            "producedFramesTotal": 1798
+          }
+        ],
+        "elapsedMs": 1569.9000000003725,
+        "dimensions": {
+          "columns": 160,
+          "lines": 50
+        },
+        "graphics": {
+          "requested": "webgl",
+          "active": "webgl",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 13.37664819414932,
+        "produced_fps_median": 48.105242489709326,
+        "compute_ms_median": 16.506122448994798,
+        "terminal_write_ms_median": 0.7999999998137355,
+        "terminal_write_ms_p95": 90.70000000018626,
+        "terminal_write_samples": 21,
+        "render_event_fps": 12.739664946808876,
+        "animation_callback_interval_ms_median": 49.900000000001455,
+        "animation_callback_interval_ms_p95": 100,
+        "animation_callback_samples": 34,
+        "main_thread_before": {
+          "Timestamp": 6035.431389,
+          "JSHeapUsedSize": 11671756,
+          "JSHeapTotalSize": 18993152,
+          "Nodes": 3896,
+          "Documents": 2,
+          "TaskDuration": 28.749019,
+          "ScriptDuration": 1.021142,
+          "LayoutDuration": 0.166195,
+          "RecalcStyleDuration": 0.047253
+        },
+        "main_thread_after": {
+          "Timestamp": 6037.16718,
+          "JSHeapUsedSize": 9910436,
+          "JSHeapTotalSize": 18993152,
+          "Nodes": 3976,
+          "Documents": 2,
+          "TaskDuration": 30.389315,
+          "ScriptDuration": 1.071639,
+          "LayoutDuration": 0.170795,
+          "RecalcStyleDuration": 0.048943
+        }
+      },
+      "compute_speedup": 1.072556986781124,
+      "resources": {
+        "processes": [
+          {
+            "type": "browser",
+            "cpu_seconds": 0.61,
+            "rss_kib": 91056
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 20.88,
+            "rss_kib": 323652
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 56.86,
+            "rss_kib": 553720
+          },
+          {
+            "type": "GPU",
+            "cpu_seconds": 111.63,
+            "rss_kib": 150940
+          },
+          {
+            "type": "network.mojom.NetworkService",
+            "cpu_seconds": 0.23,
+            "rss_kib": 70364
+          }
+        ],
+        "host_available_kib": 2199460
+      }
+    },
+    {
+      "columns": 160,
+      "rows": 50,
+      "mode": 8,
+      "before": {
+        "started": 73396.70000000019,
+        "presented": 10,
+        "received": 10,
+        "dropped": 0,
+        "renderEvents": 10,
+        "metrics": [
+          {
+            "at": 73662.90000000037,
+            "producedFps": 58.415841584158414,
+            "averageComputeMs": 10.413559321992857,
+            "coalescedFrames": 1131,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 10,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 8,
+              "target": 8,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 8000,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1010,
+            "metricsWindowFrames": 59,
+            "producedFramesTotal": 1960
+          },
+          {
+            "at": 74748.90000000037,
+            "producedFps": 58.288875716250885,
+            "averageComputeMs": 10.283050847429214,
+            "coalescedFrames": 1183,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 10,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 8,
+              "target": 8,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 8000,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1012.2000000001863,
+            "metricsWindowFrames": 59,
+            "producedFramesTotal": 2019
+          }
+        ],
+        "elapsedMs": 1514.3999999994412,
+        "dimensions": {
+          "columns": 160,
+          "lines": 50
+        },
+        "graphics": {
+          "requested": "dom",
+          "active": "dom",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 6.603275224513794,
+        "produced_fps_median": 58.35235865020465,
+        "compute_ms_median": 10.348305084711036,
+        "terminal_write_ms_median": 5.399999999906868,
+        "terminal_write_ms_p95": 88.80000000074506,
+        "terminal_write_samples": 10,
+        "render_event_fps": 6.603275224513794,
+        "animation_callback_interval_ms_median": 108.29999999999563,
+        "animation_callback_interval_ms_p95": 166.70000000001164,
+        "animation_callback_samples": 18,
+        "main_thread_before": {
+          "Timestamp": 6043.143504,
+          "JSHeapUsedSize": 3382784,
+          "JSHeapTotalSize": 38047744,
+          "Nodes": 97637,
+          "Documents": 2,
+          "TaskDuration": 27.518025,
+          "ScriptDuration": 7.072752,
+          "LayoutDuration": 6.670128,
+          "RecalcStyleDuration": 3.562954
+        },
+        "main_thread_after": {
+          "Timestamp": 6044.795379,
+          "JSHeapUsedSize": 13300316,
+          "JSHeapTotalSize": 38477824,
+          "Nodes": 68112,
+          "Documents": 2,
+          "TaskDuration": 29.163605,
+          "ScriptDuration": 7.452875,
+          "LayoutDuration": 7.109125,
+          "RecalcStyleDuration": 3.77209
+        }
+      },
+      "after": {
+        "started": 72722.40000000037,
+        "presented": 7,
+        "received": 7,
+        "dropped": 0,
+        "renderEvents": 7,
+        "metrics": [
+          {
+            "at": 73456.40000000037,
+            "producedFps": 59.886216189218175,
+            "averageComputeMs": 8.321666666632519,
+            "coalescedFrames": 1567,
+            "lastRandomSlot": null,
+            "freqY": 0.45,
+            "activeLut": "0",
+            "fps": 60,
+            "resizeCommits": 10,
+            "undoDepth": 0,
+            "keyboardOwned": true,
+            "keyUpdates": 0,
+            "pressedPolls": 0,
+            "lastAction": "",
+            "energyEnabled": false,
+            "energyOutput": 0,
+            "energyPhase": 0,
+            "energyPosition": 0,
+            "energyWave": "sine",
+            "energyTargets": [
+              "speed"
+            ],
+            "energyTargetMask": 4,
+            "keybedLatchMask": 0,
+            "lutSlot": "0",
+            "lutRevision": 0,
+            "pocket": {
+              "mode": 8,
+              "target": 8,
+              "blend": 1,
+              "scale": 1,
+              "geometryCells": 8000,
+              "cacheCellLimit": 65536
+            },
+            "metricsWindowMs": 1001.9000000003725,
+            "metricsWindowFrames": 60,
+            "producedFramesTotal": 2000
+          }
+        ],
+        "elapsedMs": 1596.699999999255,
+        "dimensions": {
+          "columns": 160,
+          "lines": 50
+        },
+        "graphics": {
+          "requested": "webgl",
+          "active": "webgl",
+          "pending": false,
+          "contextLosses": 0,
+          "fallbacks": 0,
+          "lastError": null
+        },
+        "presented_fps": 4.384042086806079,
+        "produced_fps_median": 59.886216189218175,
+        "compute_ms_median": 8.321666666632519,
+        "terminal_write_ms_median": 2.7000000001862645,
+        "terminal_write_ms_p95": 172.5,
+        "terminal_write_samples": 7,
+        "render_event_fps": 4.384042086806079,
+        "animation_callback_interval_ms_median": 158.40000000000146,
+        "animation_callback_interval_ms_p95": 200,
+        "animation_callback_samples": 10,
+        "main_thread_before": {
+          "Timestamp": 6047.423865,
+          "JSHeapUsedSize": 7760340,
+          "JSHeapTotalSize": 12103680,
+          "Nodes": 3694,
+          "Documents": 2,
+          "TaskDuration": 32.916039,
+          "ScriptDuration": 1.181716,
+          "LayoutDuration": 0.201222,
+          "RecalcStyleDuration": 0.054585
+        },
+        "main_thread_after": {
+          "Timestamp": 6049.334882,
+          "JSHeapUsedSize": 8617940,
+          "JSHeapTotalSize": 13250560,
+          "Nodes": 3757,
+          "Documents": 2,
+          "TaskDuration": 34.80839,
+          "ScriptDuration": 1.221181,
+          "LayoutDuration": 0.203607,
+          "RecalcStyleDuration": 0.055502
+        }
+      },
+      "compute_speedup": 1.2435375627582816,
+      "resources": {
+        "processes": [
+          {
+            "type": "browser",
+            "cpu_seconds": 0.65,
+            "rss_kib": 91036
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 23.7,
+            "rss_kib": 335016
+          },
+          {
+            "type": "renderer",
+            "cpu_seconds": 64.93,
+            "rss_kib": 572000
+          },
+          {
+            "type": "GPU",
+            "cpu_seconds": 125.81,
+            "rss_kib": 142092
+          },
+          {
+            "type": "network.mojom.NetworkService",
+            "cpu_seconds": 0.23,
+            "rss_kib": 70364
+          }
+        ],
+        "host_available_kib": 2044896
+      }
+    }
+  ]
+}

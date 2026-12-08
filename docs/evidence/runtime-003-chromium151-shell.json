@@ -1,0 +1,17 @@
+{
+  "schema": "pocket-browser-investigation-runtime-v1",
+  "url": "https://storage.googleapis.com/chrome-for-testing-public/151.0.7922.34/linux64/chrome-headless-shell-linux64.zip",
+  "archive_bytes": 120231126,
+  "archive_md5": "792047b3c2625d7d4b0fc7c4fc67d7ad",
+  "archive_sha256": "3cfc2bd00d1bafcf8a68dc74c9c92bb7150ddc8d26ade948a776316e1cec4f14",
+  "official_object_md5_verified": true,
+  "browser_version_output": "Google Chrome for Testing 151.0.7922.34",
+  "executable_sha256": "e11fc9ce65c96313476f7ee9844b6fb6a9220fb048693cfe9eee00acf4170a9f",
+  "playwright_browser_revision": "1234",
+  "matched_playwright": "1.62.0",
+  "executable": "/workspace/scratch/0b5ae919f27a/PocketPlasma-renderer/build/runtime-investigation/playwright-browsers/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+  "browser_cache": "/workspace/scratch/0b5ae919f27a/PocketPlasma-renderer/build/runtime-investigation/playwright-browsers",
+  "scope": "Isolated test runtime only; no product or production dependency change.",
+  "retained_binary": true,
+  "retained_archive": false
+}
