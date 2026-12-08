@@ -5,10 +5,12 @@ checks launcher orchestration, quoting, origin selection and exit propagation.
 """
 import json
 import os
+import signal
 import socket
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -50,6 +52,52 @@ sys.exit(int(os.environ['POCKET_LAUNCH_EXIT']))
 
 @unittest.skipUnless(os.name == 'posix', 'This subprocess fixture uses a POSIX shebang; actual CEF runs on Windows separately')
 class NativeLauncherTests(unittest.TestCase):
+    def test_shared_interrupt_allows_native_cleanup_before_forced_termination(self):
+        with tempfile.TemporaryDirectory(prefix='native interrupt fixture ') as tmp:
+            root = Path(tmp)
+            site = root / 'site'
+            (site / 'web').mkdir(parents=True)
+            (site / 'web' / 'index.html').write_text('interrupt fixture')
+            ready, cleaned = root / 'ready', root / 'cleaned'
+            host = root / 'fake native host'
+            host.write_text('#!' + sys.executable + '\n' + r'''
+import os, signal, sys, time
+from pathlib import Path
+def stop(*args):
+    time.sleep(.2)  # Model a native host that needs time to release resources.
+    Path(os.environ['POCKET_CLEANED']).write_text('graceful')
+    sys.exit(0)
+signal.signal(signal.SIGINT, stop)
+Path(os.environ['POCKET_READY']).write_text('ready')
+time.sleep(8)
+sys.exit(8)
+''')
+            host.chmod(0o755)
+            with socket.socket() as reservation:
+                reservation.bind(('127.0.0.1', 0))
+                port = reservation.getsockname()[1]
+            process = subprocess.Popen([
+                sys.executable, str(ROOT / 'tools' / 'launch.py'), '--site', str(site),
+                '--port', str(port), '--asciiomium', str(host),
+            ], start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, env={**os.environ, 'POCKET_READY': str(ready), 'POCKET_CLEANED': str(cleaned)})
+            try:
+                deadline = time.monotonic() + 4
+                while not ready.exists() and time.monotonic() < deadline:
+                    time.sleep(.02)
+                self.assertTrue(ready.exists(), 'the fake native host did not start')
+                # Only the process group created above receives this signal.
+                os.killpg(process.pid, signal.SIGINT)
+                stdout, stderr = process.communicate(timeout=7)
+                self.assertEqual(process.returncode, 0, stdout + stderr)
+                self.assertEqual(cleaned.read_text(), 'graceful')
+                with self.assertRaises(OSError):
+                    socket.create_connection(('127.0.0.1', port), timeout=.5)
+            finally:
+                if process.poll() is None:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.communicate(timeout=2)
+
     def test_child_fetches_the_actual_site_then_stops_its_server_and_propagates_status(self):
         with tempfile.TemporaryDirectory(prefix='native launcher fixture ') as tmp:
             root = Path(tmp)

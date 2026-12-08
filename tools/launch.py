@@ -140,11 +140,19 @@ def main():
         except KeyboardInterrupt:
             interrupted = True
         finally:
+            if child and interrupted and child.poll() is None:
+                # The native host shares this console and receives Ctrl+C too.
+                # Give its handler time to stop CEF and restore the terminal
+                # before escalating; immediate termination preempts cleanup.
+                try:
+                    child.wait(timeout=3)
+                except (subprocess.TimeoutExpired, KeyboardInterrupt):
+                    pass
             if child and child.poll() is None:
                 child.terminate()
                 try:
                     child.wait(timeout=3)
-                except subprocess.TimeoutExpired:
+                except (subprocess.TimeoutExpired, KeyboardInterrupt):
                     child.kill()
                     child.wait()
         if child and child.returncode and not interrupted:
