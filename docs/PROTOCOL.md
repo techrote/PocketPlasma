@@ -1,38 +1,64 @@
-# PP-USB-001 — Versioned bidirectional USB CDC protocol
+# PP-USB-001 — bidirectional USB CDC protocol
 
-Transport is a dedicated USB CDC ACM interface at 115200 nominal baud (CDC is USB; line speed is a configuration convention). Browser WebSerial preferred; opt-in localhost WebSocket relay fallback. No USB HID and no radios. Endianness is little-endian.
+Dedicated USB CDC ACM at 115200 nominal baud; this is a USB configuration convention. Direct WebSerial and the explicit loopback bridge share the same payloads. The browser asserts DTR after opening the selected port because TinyUSB uses that signal to recognise an active CDC host. It does not toggle RTS or send a bootloader command. The [Web Serial signal contract](https://serial.spec.whatwg.org/#dom-serialport-setsignals) defines the explicit operation; hardware enumeration remains a separate acceptance test.
 
-## Device → host: newline-delimited JSON
+## Device to host: bounded JSON records
 
-UTF-8, **at most 512 characters per line**, \n terminator. Every record has \`v:1\`.
+UTF-8, **at most 512 bytes before the newline terminator**, one object per line:
 
-- Hello: \`{"v":1,"type":"hello","device":"PocketPlasma-S3","leds":64}\`
-- IMU: \`{"v":1,"type":"imu","seq":123,"ms":45678,"pitch":-4.2,"roll":17.3,"yawRate":22.5,"shake":false,"touch":0,"boot":false}\`
+```json
+{"v":1,"type":"hello","device":"PocketPlasma-S3","leds":64}
+{"v":1,"type":"imu","seq":123,"ms":45678,"pitch":-4.2,"roll":17.3,"yawRate":22.5,"shake":false,"touch":0,"boot":false}
+```
 
-\`seq\` unsigned 16-bit wraps modulo 65536. \`ms\` unsigned 32-bit monotonic-ish device uptime, wraps naturally; use host reception time for freshness. Pitch/roll degrees bounded [-180,+180]; yawRate degrees/second bounded [-4000,+4000]. \`shake\` is one rising event subject to cooldown. \`touch\` bit 0 = left pads, bit 1 = right pads. \`boot\` = BOOT button held; the browser re-centres on its rising edge. 16-bit sequence distance is newer iff \`0 < ((next - previous) mod 65536) < 32768\`. New Hello permits resynchronisation after device reboot. Malformed/missing/non-finite values, overlong lines and stale packets are ignored. A 750ms valid-sample timeout neutralises plasma controls; stale input must never keep drifting.
+| Field | Contract |
+|---|---|
+| `v` | Integer 1 |
+| `seq` | Unsigned 16-bit sample sequence; wraps modulo 65,536 |
+| `ms` | Unsigned 32-bit device uptime; wraps naturally; use host reception time for freshness |
+| `pitch`, `roll` | Finite degrees in −180…180 |
+| `yawRate` | Finite body gyro Z rate in −4,000…4,000 degrees/second; no absolute heading |
+| `shake`, `boot` | JSON booleans; BOOT rising edge requests re-centre |
+| `touch` | Integer 0…3 reserved for left/right bits; current firmware always sends 0 |
 
-## Host → device: fixed binary LED packet
+A sequence is newer exactly when `0 < ((next - previous) mod 65536) < 32768`. A valid Hello resets the sequence history, permitting reboot recovery. A Hello must identify `PocketPlasma-S3` and 64 LEDs. Receivers canonicalise valid records and discard unknown properties, malformed/missing/non-finite values, stale sequences and unknown versions/types.
+
+Framing is byte-based: an oversized or malformed UTF-8 line is discarded through its terminator, then parsing resumes on the next complete line. Input chunks larger than 8,192 bytes are bounded/rejected by the host decoder. A malformed line must not discard the following valid line in the same read. The Python bridge enforces the same schema and line limits.
+
+Firmware retains one active JSON record and one newest unsent record in fixed 256-byte slots. Partial CDC writes advance within the active record; they never splice the start of a newer sample into an unfinished line. Hello takes priority. The bridge separately preserves one pending Hello and the newest IMU sample while a slow WebSocket drains.
+
+No valid device sample for 750 ms neutralises transient motion and ends an active take. The worker independently expires its motion lease after 750 ms. Reconnection requires a new explicit transport instance; old callbacks cannot reanimate a discarded source.
+
+## Host to device: fixed binary LED packet
+
+All multibyte fields use little-endian order.
 
 | Offset | Length | Field |
 |---|---:|---|
-| 0 | 2 | Magic A5 5A |
-| 2 | 1 | Version = 01 |
-| 3 | 1 | Command = 4C ('L') |
-| 4 | 2 | Frame sequence u16 LE |
-| 6 | 2 | Payload length u16 LE = 192 |
-| 8 | 192 | 64 consecutive RGB888 pixels (R,G,B) |
-| 200 | 2 | CRC16 CCITT-FALSE u16 LE |
+| 0 | 2 | Magic `A5 5A` |
+| 2 | 1 | Version `01` |
+| 3 | 1 | Command `4C` (`L`) |
+| 4 | 2 | Frame sequence, unsigned 16-bit |
+| 6 | 2 | Payload length = 192 |
+| 8 | 192 | 64 consecutive RGB888 pixels (R, G, B) |
+| 200 | 2 | CRC16 CCITT-FALSE |
 
-CRC-16/CCITT-FALSE = polynomial 0x1021, init 0xFFFF, no reflection, xorout 0. Compute across **bytes 2 through 199**, inclusive (version, command, sequence, length, payload), excluding magic and CRC. Reference \`crc16("123456789") == 0x29B1\`. Full packet = 202 bytes. Invalid length/type/version/CRC/sequence is discarded. Firmware may re-arm sequence after prolonged silence for a new browser session.
+CRC polynomial `0x1021`, initial value `0xFFFF`, no reflection, xorout 0. Compute across bytes 2–199 inclusive, excluding magic and CRC. Reference `crc16("123456789") == 0x29B1`; complete frame size is 202 bytes.
 
-Packets arrive at **at most 10Hz** (browser pacing); no packet history or serial retransmission. Browser holds at most one pending unsent frame and replaces it with the newest; fallback WebSocket transport drops writes when its buffered bytes exceed ~2 frame lengths. Board resets LED colours to black after **600ms** without an accepted packet.
+Bad length/type/version/CRC and duplicate/stale sequences are rejected. After a damaged or truncated packet, the streaming parser retains the earliest plausible following header rather than consuming the next good frame. The firmware may re-arm sequence history after two seconds without an accepted packet; partial packet state is cleared at that boundary.
 
-Brightness: JS scales source RGB by at most 0.25 (default 0.18); the firmware independently scales each pixel so its brightest component is **at most 24/255**. Thermal acceptance is required before changing caps. Pixel physical ordering and orientation need a real 8x8 board test; current firmware assumes logical index = physical index.
+The host paces at **at most 10 Hz**. Direct USB holds one in-flight packet plus one newest unsent packet. Browser WebSocket permits at most approximately two queued frame lengths; the bridge has one newest pending serial packet. There is no packet history or retransmission. Frames already accepted by an OS/WebSocket cannot be revoked; firmware watchdogs remain authoritative.
 
-## Ownership rules
+The board drains a bounded number of bytes per loop, applies the newest accepted frame, and blanks LEDs after **600 ms** without an accepted frame or when sensor freshness is lost. Disconnect/reset clears parser, transmit and freshness state.
 
-An application chooses **one** hardware transport: WebSerial or local bridge. Do not send the same packet simultaneously through both. Do not mistake simulated IMU for device telemetry. Physical touch is reserved, **not implemented** by first CDC firmware; \`touch:0\` is intentional. Raw yaw is not represented; only gyro Z angular rate.
+## Pixel order and brightness
 
-## Contract tests
+The host samples a logical row-major 8×8 image, applies selected rotation, mirrors and optional serpentine row ordering, then sends wire-order pixels. Firmware currently maps payload index directly to LED driver index. The logical and wire previews are separately labelled. A five-second commissioning pattern can help an operator verify physical order; it does not prove wiring without an attached board.
 
-Node tests validate JSON parsing/sequence/CRC/LED framing and motion mapping. Python bridge tests validate matching binary CRC. The isolated C parser is compiled as a host C test with malicious CRC, duplicate/stale and rollover fixtures. Real I/O/permission/LED orientation remains a manual hardware acceptance gate.
+Host brightness defaults to 0.18 and is capped at 0.25. Firmware independently scales each pixel so its largest component is at most **24/255**. These provisional limits remain unchanged; only physical thermal/electrical testing could justify a revision.
+
+## Ownership and qualification
+
+One hardware transport is active at a time. Simulated and replayed motion remain explicitly identified. The bridge is an opt-in loopback service with one client and a configured exact Origin whitelist; it is not a general serial command endpoint or protection against malicious local software.
+
+Node/Python tests cover matching validation, CRC, queues, cancellation and wrapping. Native C sanitiser fixtures cover corruption recovery and partial transmit writes. Real browser → WebSocket → Python → pseudo-terminal → native C tests exercise both directions without hardware. USB permissions, actual CDC enumeration, axes, LED order and thermals remain physical acceptance gates.

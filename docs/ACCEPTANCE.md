@@ -1,26 +1,44 @@
 # PocketPlasma acceptance — evidence ladder
 
-Status as of 2026-11-23. Mark a row PASS only with actual execution evidence, toolchain, source SHA and target named.
+Working status for the December 2026 Studio continuation. Mark a result PASS only for the source, toolchain and environment that actually executed it. A newer draft commit does not inherit a binary qualification merely because its tests look similar. The final checkpoint report will identify its exact published source and artifact run.
 
-| Gate | Expected proof | State |
+## Evidence available at this checkpoint
+
+| Gate | Executed evidence | Boundary |
 |---|---|---|
-| S0: Source pinned | PlasmaTerm commit and AGPL licence copied verbatim | Source present; checksum/provenance review required |
-| S1: Host protocol | Node/Python C unit tests, malformed input and sequence wrap | Tests authored; execution not evidenced; published source must be tested |
-| S2: Simulator | Browser loads genuine Pyodide PlasmaTerm and slider movement changes frames | Not yet verified in browser |
-| S3: ASCIIomium | Windows Terminal shows live CEF/PlasmaTerm output and interactive controls | Not yet verified |
-| S4: WebSerial feasibility | CEF Alloy windowless permission flow chooses and opens CDC port | Not yet verified |
-| S5: Local bridge | Fallback opt-in loopback WS relays device telemetry/LED safely | Implemented; not physically verified |
-| S6: ESP-IDF build | IDF 6.1 compiler builds complete esp32s3 firmware | Not yet verified |
-| S7: Physical board | Real COM enumeration, IMU sign/calibration, matrix orientation, safe brightness | Not yet verified |
-| S8: End-to-end | Motion visibly changes PlasmaTerm; true sampled xterm colours appear on LEDs; stale cleanup | Not yet verified |
-| S9: Portability | Network-independent reproducible Windows ZIP; no CDN dependencies | Not yet implemented |
+| Source ownership | Vendor snapshot compared against the inherited source; adapters remain outside `vendor/plasmaterm` | No upstream donor changes |
+| Protocol and motion | Node/Python tests; native C parser, IMU and CDC transmitter under address/undefined sanitizers | Synthetic host execution, not board accuracy |
+| Simulator | Genuine offline Pyodide/xterm in Chromium 136 and Firefox 137; all twelve compositions, real completed-cell capture | Headless browser evidence |
+| Studio | Actual browser preset/file round trips, recording/replay/seek/loop, Stage exit and mobile pointer access | Hardware transport doubles are labelled synthetic |
+| Bridge | Real loopback WebSocket + pyserial pseudo-terminal, then browser-to-native-C LED frames | No physical COM port or USB device |
+| Windows browser package | Actions run [47966503153](https://github.com/techrote/PocketPlasma/actions/runs/47966503153), source `015617911591f54abeb3d2e53a3139825a6176f8`: verified archive and embedded-Python startup PASS | First checkpoint; later complete native package awaits its own run |
+| Firmware compile | Same run/source: ESP-IDF 6.1 compiled and linked the firmware binary | Job subsequently failed collecting Git provenance; ownership fix queued for next run, newer TX/app integration must compile again |
+| Native ASCIIomium | Complete pinned distribution acquired and verified; source-matched CEF/VT evaluator prepared | Real Windows execution pending next run; CEF picker is a separate gate |
+| Physical board | No execution in this session | USB enumeration, sensor axes/calibration, matrix order, watchdog timing and thermals remain unqualified |
+| Sustained operation | Short browser and backpressure exercises executed | Multi-hour run is pending; no leak-free or long-run claim |
 
-## Windows test matrix
+The tests and run results are cumulative engineering evidence, not a claim that physical acceptance is complete. Keep the feature PR **Draft/HOLD**; no auto-merge or automated flashing.
 
-Use source-matched builds. Run browser first, then ASCIIomium 1024 colours at 15 FPS, then compare 256 and true-colour and 10/20 FPS. Test 80x30,120x40,160x50 terminals, resize, alpha/popup correctness, keyboard/mouse, viewport letterbox and quit-key restoration. Record actual frame generation, presentation/terminal write time and dropped/coalesced counts; do not estimate numbers.
+## Repeatable software checks
 
-For hardware, test normal direct browser, CEF WebSerial feature/permission/chooser, local bridge fallback, auto-neutralisation after >750ms without IMU, LED off after >600ms without valid frame, USB disconnect/reconnect, BOOT reset/flashing recovery and matrix thermals.
+The [README](../README.md) has host commands. Additional optional integration fixtures are:
 
-## CI discipline
+```sh
+python tests/bridge_loopback.py --output build/bridge-result.json
+python tests/browser_smoke.py --site build/site --offline --output build/browser-result.json
+python tests/browser_renderer.py --site build/site --offline --output build/browser-renderer-result.json
+python tests/browser_interaction.py --site build/site --output build/browser-interaction-result.json
+python tests/browser_bridge.py --site build/site --output build/browser-bridge-result.json
+```
 
-Prefer host tests: \`node --test tests/pocket.test.mjs\`, \`python -m unittest discover -s tests -v\`, and a single native C test binary. **Do not** add GPU/browser CI, an ESP-IDF build farm, nested validation workflow chains, or meta-tests without strong evidence of value. All physical/browser acceptance uses explicit operator evidence. No auto-merge; Draft/HOLD until owner approval.
+Browser fixtures require Playwright and a real installed browser, plus staged local assets; bridge fixtures require pyserial and websockets. Each fixture owns its local server and closes it. They block external asset requests and inspect real Pyodide/xterm output. The bridge fixture compiles the actual C parser/transmitter and uses a POSIX pseudo-terminal. `browser_interaction.py` explicitly substitutes WebSerial objects to test races; it cannot establish native device permission.
+
+The bounded workflow keeps host, browser, Windows packaging and a changed-firmware build within the existing qualification workflow. It does not provision GPU/hardware farms or chain validation workflows. Host checks remain the quick default. Actual CEF execution and source/package verification are performed on Windows, not inferred from headless Chromium.
+
+## Native and physical acceptance still required
+
+Compare source-matched ASCIIomium at 80×30, 120×40 and 160×50 with 256/1024/true-colour and 10/15/20 FPS. Record worker production, browser presentation and terminal writes separately. Inspect resize, alpha/popups, keyboard/mouse, letterboxing, CPU/RAM and quit restoration in a real terminal. Automated captured VT and CEF counters cannot establish all operator-visible terminal behaviour.
+
+With explicitly authorised hardware access, preserve the installed firmware/recovery route, then verify device identity and actual enumeration. Confirm six static orientations, signs, centre repeatability, gyro-rate response, BOOT, reconnect and sensor dropout. Check one-pixel/row/column/RGB patterns, host and device caps, and blackout on loss of valid output. Monitor current and temperature; stop on heating, resets or instability. The firmware watchdog is not electrical over-current protection.
+
+Probe the CEF windowless/Alloy chooser with a real device. If unsupported, qualify the explicit loopback bridge from the same packaged source. Touch remains zero until an independently verified driver/electrode implementation exists; GPIO4 is reserved as reference. No unit test establishes absolute heading from the six-axis IMU.

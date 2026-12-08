@@ -1,48 +1,96 @@
-# PocketPlasma: first executable showcase
+# Start PocketPlasma
 
-## 1. Prerequisites
+PocketPlasma runs the genuine pinned PlasmaTerm Python/WASM renderer through xterm.js. The simulator works without an ESP32. The optional ASCIIomium package hosts the same application through CEF and terminal colour blocks.
 
-Python 3.10+, a modern Chromium browser, optionally Windows Terminal with a **working release build of ASCIIomium**. **No ESP32 is required for the simulator.** Running PlasmaTerm for the first time needs Internet connectivity for the pinned Pyodide and xterm.js CDN assets in the upstream web demo; this is not yet an offline portable package.
+## Portable Windows evaluator
 
-## 2. Stage, serve and open
+Extract the **whole** evaluator ZIP to a writable directory. Run `Verify.cmd` to check its file inventory, then open `000PLAY.bat` or `Launch.cmd`. A local server opens the Studio in your ordinary browser. Keep its window open while using the application; Ctrl+C stops it.
 
-From the PocketPlasma repository root:
+The complete evaluator also includes `Launch-ASCIIomium.cmd`. Run that in Windows Terminal for the terminal-host presentation. The original donor remains unchanged; its version, source, hashes and notices are recorded in `ASCIIOMIUM.json` and `asciiomium/`. Direct CEF WebSerial selection and physical terminal interaction still need owner acceptance.
 
-~~~powershell
-python tools/prepare.py
-python -m http.server 8000 --directory build/site
-~~~
+The packages bundle Python, Pyodide, xterm and their licences. Startup does not need a Python installation or CDN access. `BUILD.json` identifies the exact integration commit; `source/` contains the complete corresponding PocketPlasma source. See [delivery and verification](DELIVERY.md) for source authentication and packaging commands.
 
-Browse to **http://localhost:8000/web/**. The genuine PlasmaTerm renderer is served from the pinned AGPL vendor snapshot. A PocketPlasma control panel appears as an overlay. Drag Pitch, Roll and Twist sliders and observe PlasmaTerm's transient frequency/hue/velocity response. Try Prev/Next LUT, Shake, Re-centre and Stage view. The 8×8 display previews actual sampled xterm foreground colours if available; before startup it shows a clearly fallback procedural field.
+If port 8000 is already occupied:
 
-### ASCIIomium / Windows Terminal
+```powershell
+Launch.cmd --port 8001
+```
 
-From the ASCIIomium repository root, using an existing Release build:
+Do not delete another application's files or stop an unrelated process to make that port available.
 
-~~~powershell
-.\build\bin\RELEASE\asciiomium_live.exe --url http://localhost:8000/web/ --width 1280 --height 800 --fps 15 --cef-fps 30 --colors 1024
-~~~
+## Launch from source
 
-**Important:** Run the HTTP server separately. On a physical terminal, use the existing Ctrl+Alt+Q quit chord. ASCIIomium's current windowless CEF does not yet have a proven WebSerial permission picker. The simulator and local bridge are intended to work without browser WebSerial; this must be confirmed by Windows tests.
+Use Python 3.10 or newer and a modern browser. Acquire the pinned runtime assets once while online, then stage and launch:
 
-## 3. Physical device transport
+```powershell
+python tools/local_assets.py --output build/assets
+python tools/prepare.py --assets build/assets
+python tools/launch.py
+```
 
-**Direct WebSerial:** after flashing PocketPlasma's *separate demo firmware*, click **Connect USB** on a localhost/HTTPS page and choose the device. The request is never automatic.
+Open the loopback URL printed by the launcher, normally **http://127.0.0.1:8000/web/**. Verified cached assets can be reused without network access. A failed asset check preserves the previous usable staged site.
 
-**Native bridge fallback:** when WebSerial is unavailable, install \`python -m pip install "pyserial>=3.5,<4" "websockets>=14,<17"\` and run \`python tools/serial_bridge.py --port COM5\` (replace COM5 with the actual USB CDC port). Click **Local bridge**. It binds only \`127.0.0.1:8765\`; only a page served at localhost or 127.0.0.1 port 8000 is permitted to connect. This is a locally trusted development aid, not an authentication or sandbox boundary.
+For a quick online development launch, `python tools/prepare.py` stages the donor's pinned CDN references. That mode requires network access and is distinct from the local-assets package.
 
-## 4. Host verification
+To use a separately installed compatible ASCIIomium binary:
 
-~~~powershell
-node --test tests/pocket.test.mjs
+```powershell
+python tools/launch.py --asciiomium "C:\path\asciiomium_live.exe"
+```
+
+The launcher owns both the HTTP server and that host process. Closing the host stops its local server. In ordinary-browser mode, close the server with Ctrl+C.
+
+## Make a first composition
+
+Choose a composition, then move **Roll**, **Pitch**, and **Twist rate**, or choose a smooth simulated motion path. **Field scale** and **Motion intensity** work across the gallery. **Re-centre** captures the current roll/pitch neutral; twist remains an angular rate.
+
+**Prev LUT**, **Next LUT**, and **Palette editor** retain the real PlasmaTerm palette controls. The donor toolbar still exposes the Keybed, modulation, font size, background and frame target. **Free windows** restores the donor's movable workspace. **Stage view** enlarges the visual field and retains an explicit exit and access to the Studio.
+
+Use **My presets** to name, save, replace, export and import a Studio setup. Presets store PocketPlasma's composition, field controls, mapping and companion mode. PlasmaTerm's palettes remain in its own editor. If local browser storage is unavailable, the simulator and in-memory presets still work; export anything you want to retain.
+
+**Record & replay** captures raw motion and its calibration. Play the take, pause it, scrub the timeline, loop it, or choose ¼× through 2× speed. Recording is bounded to ten minutes or 18,000 samples. A source, mapping or calibration change ends the current take before applying that change. These files are motion traces, not complete palette/creative-session recordings.
+
+**Capture PNG** exports actual terminal cell colours. The 8×8 companion identifies whether it is sampling live terminal backgrounds or showing a procedural fallback.
+
+## Connect an explicitly chosen board
+
+The independent firmware is a candidate for the Waveshare ESP32-S3-Matrix. Read [hardware commissioning](HARDWARE.md) before any separately authorized flashing. The application never flashes hardware or selects a serial device automatically.
+
+**Direct WebSerial:** click **Connect USB** in a supporting secure-context browser, then select the intended PocketPlasma CDC device. A browser exposing WebSerial does not prove that CEF's permission chooser works.
+
+**Local bridge:** Firefox and runtimes without a usable WebSerial chooser can use the explicit local bridge:
+
+```powershell
+python -m pip install "pyserial>=3.5,<4" "websockets>=14,<17"
+python tools/serial_bridge.py --port COM5
+```
+
+Replace `COM5` with the actual intended device port; no port is inferred. Then click **Local bridge**. With a non-default web-server port, use the matching origin port:
+
+```powershell
+python tools/launch.py --port 8001
+python tools/serial_bridge.py --port COM5 --web-port 8001
+```
+
+Run those commands in separate terminals. The bridge binds only `127.0.0.1:8765`, permits the exact selected localhost/127.0.0.1 browser origins, and owns one device session at a time. It relays only validated telemetry and fixed LED packets. Origin filtering is not authentication against other local programs.
+
+Missing sensor data neutralizes controls and inhibits browser LED writes after 750 ms. The renderer also expires stale motion independently. The firmware blanks stale LED output and retains its separate brightness limit. **Simulator** disconnects hardware and returns to the hardware-free controls.
+
+## Run the focused checks
+
+```powershell
+node --test tests/*.test.mjs
 python -m unittest discover -s tests -v
-~~~
+```
 
-If a C compiler is available: \`gcc -std=c11 -Wall -Wextra -Werror firmware/main/pocket_protocol.c tests/test_pocket_protocol.c -o pocket-proto-test && ./pocket-proto-test\`.
+With a C compiler, build `tests/test_pocket_protocol.c`, `tests/test_pocket_imu.c` and `tests/test_pocket_tx.c` against their matching `firmware/main/pocket_*.c` sources. The IMU fixture also links the math library on Unix (`-lm`).
 
-## Gaps and cautions
+Optional real-browser checks use Playwright 1.52.0 with its Chromium installed:
 
-- Source staging and host tests can run without Windows hardware, but do not establish browser rendering quality, CEF permission, COM enumeration, IMU axis convention, actual LED serpentine order or thermals.
-- The browser WebSerial chooser may not work in CEF windowless/Alloy; the local bridge is the designed fallback.
-- The current prototype uses upstream CDN resources (not an offline bundle); no CEF sandbox exception should be widened without review.
-- Independent TiltMouse firmware and its HID/ESP-NOW paths are **not modified**.
+```powershell
+python tests/browser_smoke.py --site build/site --offline --output build/browser-result.json
+```
+
+On POSIX, `tests/bridge_loopback.py` uses actual WebSockets, pyserial and pseudo-terminal streams; `tests/browser_bridge.py` extends that path through a real browser and the native packet parser. These fixtures never substitute a physical USB port, and their success does not qualify a board.
+
+See [acceptance evidence](ACCEPTANCE.md) for the separation between host, browser, Windows CEF and physical tests.
