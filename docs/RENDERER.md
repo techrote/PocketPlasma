@@ -195,7 +195,7 @@ staged Pyodide worker and xterm with Playwright/Chromium and serves the localize
 site through its own temporary loopback server. It checks focused-button commands, keyboard isolation,
 complete-cell capture, cached LED reads during async writes, worker-owned motion
 expiry, explicit visibility pause and LED sample expiry after stopping the renderer.
-The visibility segment overrides `Document.visibilityState` and dispatches
+The visibility segment overrides `Document.visibilityState`/`hidden` and dispatches
 `visibilitychange`; that driver is synthetic, while worker computation and xterm
 remain real. Its transition counters verify that no frames were generated while
 paused and that complete capture recovers afterwards. It runs in the browser

@@ -121,6 +121,7 @@ def run(url, offline=False, chromium_channel='headless-shell'):
         visibility_pause = page.evaluate("""async () => {
             const bridge=window.__pocketPlasmaBridge;
             const descriptor=Object.getOwnPropertyDescriptor(document,'visibilityState');
+            const hiddenDescriptor=Object.getOwnPropertyDescriptor(document,'hidden');
             let visibility='visible';
             const waitFor=async condition=>{
                 const deadline=performance.now()+5000;
@@ -130,6 +131,7 @@ def run(url, offline=False, chromium_channel='headless-shell'):
                 }
             };
             Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>visibility});
+            Object.defineProperty(document,'hidden',{configurable:true,get:()=>visibility==='hidden'});
             const change=value=>{visibility=value;document.dispatchEvent(new Event('visibilitychange'));};
             try{
                 const expiredBefore=bridge.diagnostics().expiredMotionCount;
@@ -149,13 +151,15 @@ def run(url, offline=False, chromium_channel='headless-shell'):
                     &&bridge.diagnostics().scheduling?.paused===false);
                 const resumed=bridge.diagnostics().scheduling;
                 const frame=await bridge.captureAsync(2500);
-                return {driver:'synthetic Document.visibilityState and visibilitychange',
+                return {driver:'synthetic Document.visibilityState/hidden and visibilitychange',
                     paused,resumed,hiddenDurationMs,motionRejected,immediateUnavailable,
                     hiddenCaptureUnavailable:captureHidden===null,hiddenSampleUnavailable:sampleHidden===null,
                     frame:frame&&{width:frame.width,height:frame.height,valid:frame.validPixels,bytes:frame.rgb.length}};
             }finally{
                 if(descriptor)Object.defineProperty(document,'visibilityState',descriptor);
                 else delete document.visibilityState;
+                if(hiddenDescriptor)Object.defineProperty(document,'hidden',hiddenDescriptor);
+                else delete document.hidden;
                 document.dispatchEvent(new Event('visibilitychange'));
             }
         }""")
