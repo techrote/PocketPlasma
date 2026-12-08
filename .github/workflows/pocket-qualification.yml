@@ -47,7 +47,7 @@ jobs:
           fi
           if [ "$EVENT_NAME" = workflow_dispatch ] || [ -z "$baseline" ]; then
             echo 'firmware_changed=true' >> "$GITHUB_OUTPUT"
-          elif git diff --quiet "$baseline" HEAD -- firmware .github/workflows/pocket-qualification.yml; then
+          elif git diff --quiet "$baseline" HEAD -- firmware tools/firmware_notices.py .github/workflows/pocket-qualification.yml; then
             echo 'firmware_changed=false' >> "$GITHUB_OUTPUT"
           else
             echo 'firmware_changed=true' >> "$GITHUB_OUTPUT"
