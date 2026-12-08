@@ -27,6 +27,10 @@ class PackageTests(unittest.TestCase):
                             ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'build', 'managed_components'))
         shutil.copyfile(ROOT / 'README.md', cls.repository / 'README.md')
         (cls.repository / 'tracked.txt').write_text('committed source')
+        (cls.repository / 'line-endings.txt').write_bytes(b'first line\nsecond line\n')
+        (cls.repository / 'substituted.txt').write_bytes(b'$Format:%H$\n')
+        (cls.repository / 'retained.txt').write_bytes(b'Complete corresponding source includes this blob.\n')
+        (cls.repository / '.gitattributes').write_text('substituted.txt export-subst\nretained.txt export-ignore\n')
         def git(*args):
             return subprocess.check_output(['git', '-C', str(cls.repository), *args], stderr=subprocess.DEVNULL)
         git('init', '-q')
@@ -109,6 +113,25 @@ class PackageTests(unittest.TestCase):
                         package_windows.export_source(Path(tmp), self.source)
             finally:
                 copied.write_bytes(original)
+
+    def test_source_export_ignores_checkout_conversions_and_archive_substitution(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(package_windows, 'ROOT', self.repository):
+            subprocess.run(['git', '-C', str(self.repository), 'config', 'core.autocrlf', 'true'], check=True)
+            try:
+                export = Path(tmp)
+                package_windows.export_source(export, self.source)
+                self.assertEqual((export / 'line-endings.txt').read_bytes(), b'first line\nsecond line\n')
+                self.assertEqual((export / 'substituted.txt').read_bytes(), b'$Format:%H$\n')
+                self.assertEqual((export / 'retained.txt').read_bytes(), b'Complete corresponding source includes this blob.\n')
+                for entry in subprocess.check_output(['git', '-C', str(self.repository), 'ls-tree', '-rz', self.source]).split(b'\0'):
+                    if not entry:
+                        continue
+                    metadata, name = entry.split(b'\t', 1)
+                    object_id = metadata.split()[2].decode()
+                    content = (export / name.decode()).read_bytes()
+                    self.assertEqual(hashlib.sha1(b'blob ' + str(len(content)).encode() + b'\0' + content).hexdigest(), object_id)
+            finally:
+                subprocess.run(['git', '-C', str(self.repository), 'config', '--unset', 'core.autocrlf'], check=True)
 
     def test_production_rejects_a_fake_python_runtime(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -14,7 +14,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
@@ -52,17 +51,41 @@ def export_source(destination, source):
     actual = git('rev-parse', '--verify', source + '^{commit}').decode().strip()
     if actual != source:
         raise ValueError('source is not the requested commit')
-    archive = git('archive', '--format=tar', source)
-    with tarfile.open(fileobj=io.BytesIO(archive), mode='r:') as stream:
-        for member in stream.getmembers():
-            if member.isdir():
-                continue
-            if not member.isfile() or not valid_name(member.name):
-                raise ValueError('unexpected source archive entry: ' + member.name)
-            target = destination / member.name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with stream.extractfile(member) as src, target.open('wb') as dst:
-                shutil.copyfileobj(src, dst)
+    # `git archive` applies working-tree conversions, including core.autocrlf
+    # on Windows. Read literal Git blobs so source custody never depends on
+    # checkout settings, export-subst/export-ignore attributes, or filters.
+    entries = []
+    seen = set()
+    for record in git('ls-tree', '-rz', source).split(b'\0'):
+        if not record:
+            continue
+        description, raw_name = record.split(b'\t', 1)
+        mode, kind, object_id = description.split(b' ')
+        name = raw_name.decode('utf-8')
+        if (kind != b'blob' or mode not in (b'100644', b'100755')
+                or not valid_name(name) or name.casefold() in seen):
+            raise ValueError('unexpected or colliding source entry: ' + name)
+        seen.add(name.casefold())
+        entries.append((name, object_id))
+    contents = subprocess.check_output(
+        ['git', '-C', str(ROOT), 'cat-file', '--batch'],
+        input=b''.join(object_id + b'\n' for _, object_id in entries),
+    )
+    stream = io.BytesIO(contents)
+    for name, object_id in entries:
+        actual, kind, raw_size = stream.readline().rstrip(b'\n').split(b' ')
+        size = int(raw_size)
+        if actual != object_id or kind != b'blob' or size < 0:
+            raise ValueError('unexpected Git source blob: ' + name)
+        content = stream.read(size)
+        checksum = hashlib.sha1(b'blob ' + str(size).encode('ascii') + b'\0' + content).hexdigest()
+        if len(content) != size or stream.read(1) != b'\n' or checksum != object_id.decode('ascii'):
+            raise ValueError('source blob identity mismatch: ' + name)
+        target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
+    if stream.read(1):
+        raise ValueError('unexpected trailing Git source data')
     # These are the build-time helpers imported by this process. The renderer,
     # launcher and all other sources below come only from the exported commit.
     for name in ('package_windows.py', 'verify_package.py', 'assets.lock.json', 'asciiomium.py',
