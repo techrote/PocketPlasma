@@ -4,6 +4,7 @@ import functools
 import http.server
 import io
 import json
+import os
 import subprocess
 import threading
 import webbrowser
@@ -18,6 +19,11 @@ class SiteHandler(http.server.SimpleHTTPRequestHandler):
         '.js': 'text/javascript',
         '.wasm': 'application/wasm',
     }
+
+    def log_message(self, format, *args):
+        # HTTP diagnostics must not overwrite the native host's terminal frame.
+        if getattr(self.server, 'pocket_verbose', False):
+            super().log_message(format, *args)
 
     def parse_request(self):
         if not super().parse_request():
@@ -81,9 +87,15 @@ def main():
     cli.add_argument('--port', type=int, default=8000, help='Loopback HTTP port (default: 8000)')
     cli.add_argument('--asciiomium', type=Path)
     cli.add_argument('--no-open', action='store_true')
+    cli.add_argument('--verbose', action='store_true', help='Log individual HTTP requests')
+    cli.add_argument('--fps', type=int, default=15, help='ASCIIomium terminal FPS cap')
+    cli.add_argument('--cef-fps', type=int, default=30, help='ASCIIomium source FPS cap')
+    cli.add_argument('--colors', choices=('16', '256', '512', '1024', 'true'), default='1024', help='ASCIIomium colour mode')
     args = cli.parse_args()
     if not 1 <= args.port <= 65535:
         cli.error('--port must be between 1 and 65535')
+    if not 1 <= args.fps <= 60 or not 1 <= args.cef_fps <= 60:
+        cli.error('--fps and --cef-fps must be between 1 and 60')
     exe = args.asciiomium.resolve() if args.asciiomium else None
     if exe and not exe.is_file():
         cli.error('ASCIIomium executable not found')
@@ -94,24 +106,32 @@ def main():
     except OSError as exc:
         cli.exit(1, f'Cannot serve on 127.0.0.1:{args.port}: {exc}. Close the other server or select --port.\n')
     with server:
+        server.pocket_verbose = args.verbose
         url = f'http://127.0.0.1:{server.server_port}/web/'
         print('PocketPlasma:', url, flush=True)
         print('Keep this window open. Press Ctrl+C to stop.', flush=True)
         child = None
         if exe:
+            profile = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'PocketPlasma' / 'ASCIIomiumProfile'
             try:
                 child = subprocess.Popen([
                     str(exe), '--url', url, '--width', '1280', '--height', '800',
-                    '--fps', '15', '--cef-fps', '30', '--colors', '1024',
+                    '--fps', str(args.fps), '--cef-fps', str(args.cef_fps), '--colors', args.colors,
+                    '--profile', str(profile),
                 ])
             except OSError as exc:
                 cli.exit(1, f'Could not launch ASCIIomium: {exc}\n')
+            def wait_for_host():
+                child.wait()
+                server.shutdown()
+            threading.Thread(target=wait_for_host, daemon=True).start()
         elif not args.no_open:
             threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+        interrupted = False
         try:
             server.serve_forever()
         except KeyboardInterrupt:
-            pass
+            interrupted = True
         finally:
             if child and child.poll() is None:
                 child.terminate()
@@ -120,6 +140,8 @@ def main():
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait()
+        if child and child.returncode and not interrupted:
+            cli.exit(1, f'ASCIIomium exited with status {child.returncode}.\n')
 
 
 if __name__ == '__main__':

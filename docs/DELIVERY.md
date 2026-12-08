@@ -109,3 +109,61 @@ compositions, live matrix sampling and saved composition recovery. `--offline`
 blocks and fails on every nonlocal request. The JSON records the actual browser
 version and sampled results. These are browser/host checks; physical axes,
 USB permissions, CEF's chooser, LED mapping and thermals remain manual gates.
+
+## Optional complete ASCIIomium evaluator
+
+The optional complete ZIP includes the unchanged ASCIIomium Windows donor pinned
+by `tools/asciiomium.lock.json`. Its source is
+`935d90461b8c9a2f2edc04391d54a0656690f593`, tree
+`82d9cbfd80d4bb4e20f87d35f43bf13437abcd02`, from
+[successful donor run 47475268418](https://github.com/techrote/ASCIIomium/actions/runs/47475268418)
+and artifact `15914267632`. The lock records the outer Actions artifact digest,
+inner ZIP digest, exact source/tree, and independent manifest/provenance/verifier
+hashes. Every original donor file and notice is retained, including all locales.
+
+```powershell
+python tools/asciiomium.py --output build/asciiomium-runtime
+python -m tools.package_windows `
+  --python-zip build/python-3.13.5-embed-amd64.zip `
+  --assets build/assets --asciiomium build/asciiomium-runtime `
+  --source (git rev-parse HEAD) `
+  --output build/PocketPlasma-ASCIIomium-Windows-x64.zip
+```
+
+Acquisition uses GitHub Actions read access supplied as `GH_TOKEN`, or accepts a
+previously downloaded matching inner ZIP/Actions artifact through `--archive`.
+The token is sent only to GitHub's API, never forwarded to the signed storage
+redirect. Existing verified caches require no network. If an artifact has
+expired or access is unavailable, retain/use a previously authenticated ZIP;
+the tool does not substitute a newer donor or weaken hash checks.
+
+The standard `000PLAY.bat` / `Launch.cmd` still opens the ordinary browser.
+`Launch-ASCIIomium.cmd` explicitly selects the included terminal host. For manual
+comparisons, pass `--colors 256`, `--colors 1024` or `--colors true`, and `--fps 10`,
+`--fps 15` or `--fps 20`. `--cef-fps` controls the separate CEF source cap. The
+host uses a PocketPlasma profile under `%LOCALAPPDATA%`, away from the package and
+other ASCIIomium profiles. Closing the native host also stops the local server;
+HTTP request logging is quiet unless `--verbose` is requested, so server logs do
+not overwrite the terminal picture.
+
+`ASCIIOMIUM.json` and `BUILD.json` identify the donor separately from the
+PocketPlasma source. The integrated verifier checks the donor's exact inventory
+and locked manifest in addition to the outer package manifest. It rejects a
+missing donor file even if someone regenerates the ordinary outer checksums.
+Large CEF files are hashed and compressed as streams.
+
+This remains the donor's unsigned development candidate with its existing
+sandbox-disabled direct executable posture. Upstream currently supplies no
+project-owned licence grant; PocketPlasma does not invent one. Original CEF and
+Chromium notices are retained. No upstream repository is modified.
+
+The Windows package job runs a bounded three-case native CEF/VT campaign against
+the complete extracted package: 256 colours / 10 FPS / 80×30, 1024 / 15 / 120×40,
+and true colour / 20 / 160×50. Each uses the unchanged app in a same-origin,
+full-viewport observation fixture, genuine Pyodide/xterm frames, programmatic
+simulator tilt, composition changes and recentering. Reports retain actual CEF
+paints, serialized terminal frames, timing, SVG/VT snapshots and cleanup. These
+are measured runtime paths; `--no-terminal` deliberately does not claim console
+writes, physical Windows Terminal interaction, USB, a device picker or hardware
+acceptance. The basic browser evaluator is uploaded before this optional native
+campaign, so a native failure cannot discard that independently qualified ZIP.

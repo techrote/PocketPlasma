@@ -14,19 +14,21 @@ from pathlib import Path, PurePosixPath
 SCHEMA = 'pocketplasma-package-v1'
 MANIFEST = 'MANIFEST.json'
 RESERVED = {'CON', 'PRN', 'AUX', 'NUL', *(f'COM{i}' for i in range(1, 10)), *(f'LPT{i}' for i in range(1, 10))}
+MAX_FILE_BYTES = 512 * 1024 * 1024
+MAX_TOTAL_BYTES = 1024 * 1024 * 1024
 
 
 def valid_name(name):
     if not isinstance(name, str):
         return False
     path = PurePosixPath(name)
-    return (isinstance(name, str) and name and '\\' not in name and ':' not in name
+    return (isinstance(name, str) and name and not re.search(r'[\\:<>"|?*\x00-\x1f\x7f]', name)
             and not path.is_absolute() and str(path) == name
             and all(part not in ('.', '..') and part.rstrip(' .') == part
                     and part.split('.')[0].upper() not in RESERVED for part in path.parts))
 
 
-def _validate(read, names, expected_source=None):
+def _validate(read, measure, names, expected_source=None):
     try:
         manifest = json.loads(read(MANIFEST))
         build = json.loads(read('BUILD.json'))
@@ -45,28 +47,57 @@ def _validate(read, names, expected_source=None):
     for name, row in files.items():
         if not valid_name(name) or not isinstance(row, dict):
             raise ValueError('unsafe package manifest entry')
-        content = read(name)
-        if (type(row.get('bytes')) is not int or len(content) != row['bytes'] or
-                hashlib.sha256(content).hexdigest() != row.get('sha256')):
+        if (type(row.get('bytes')) is not int or row != measure(name)):
             raise ValueError('package content mismatch: ' + name)
-    return {'source': source, 'files': len(files), 'local_assets': build.get('local_assets') is True}
+    donor = build.get('asciiomium')
+    if donor is not None:
+        pinned = json.loads(read('source/tools/asciiomium.lock.json'))
+        if donor != pinned or json.loads(read('ASCIIOMIUM.json')) != pinned:
+            raise ValueError('ASCIIomium identity differs from the source lock')
+        payload = read('asciiomium/SHA256SUMS.json')
+        if hashlib.sha256(payload).hexdigest() != pinned['manifest_sha256']:
+            raise ValueError('ASCIIomium manifest differs from the source lock')
+        donor_files = json.loads(payload)['files']
+        names = {name.removeprefix('asciiomium/') for name in files if name.startswith('asciiomium/')}
+        if names != set(donor_files) | {'SHA256SUMS.json'}:
+            raise ValueError('ASCIIomium inventory is incomplete or altered')
+        for name, row in donor_files.items():
+            if files['asciiomium/' + name] != row:
+                raise ValueError('ASCIIomium payload differs from its locked manifest: ' + name)
+    return {'source': source, 'files': len(files), 'local_assets': build.get('local_assets') is True,
+            'asciiomium_source': donor['source_revision'] if donor else None}
 
 
 def verify(path, expected_source=None):
     path = Path(path)
     if path.is_dir():
         files = {}
+        total = 0
         for item in path.rglob('*'):
-            if item.is_symlink():
-                raise ValueError('package contains a symlink')
+            info = item.lstat()
+            if item.is_symlink() or getattr(info, 'st_file_attributes', 0) & 0x400:
+                raise ValueError('package contains a symlink or reparse point')
             if item.is_file():
                 name = item.relative_to(path).as_posix()
                 if not valid_name(name):
                     raise ValueError('unsafe package filename')
                 files[name] = item
+                total += info.st_size
+                if info.st_size > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
+                    raise ValueError('unexpected package size')
+            elif not item.is_dir():
+                raise ValueError('package contains a non-regular file')
         if len({name.casefold() for name in files}) != len(files):
             raise ValueError('package contains Windows filename collisions')
-        return _validate(lambda name: files[name].read_bytes(), files, expected_source)
+        def read(name):
+            if files[name].stat().st_size > 4 * 1024 * 1024:
+                raise ValueError('unexpected package metadata size')
+            return files[name].read_bytes()
+        def measure(name):
+            with files[name].open('rb') as stream:
+                checksum = hashlib.file_digest(stream, 'sha256').hexdigest()
+            return {'bytes': files[name].stat().st_size, 'sha256': checksum}
+        return _validate(read, measure, files, expected_source)
     with zipfile.ZipFile(path) as archive:
         files = {}
         total = 0
@@ -79,12 +110,20 @@ def verify(path, expected_source=None):
                     or stat.S_ISLNK(mode) or name in files):
                 raise ValueError('unsafe or duplicate package ZIP entry')
             total += item.file_size
-            if item.file_size > 64 * 1024 * 1024 or total > 256 * 1024 * 1024:
+            if item.file_size > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
                 raise ValueError('unexpected package size')
             files[name] = item
         if len({name.casefold() for name in files}) != len(files):
             raise ValueError('package contains Windows filename collisions')
-        return _validate(lambda name: archive.read(files[name]), files, expected_source)
+        def read(name):
+            if files[name].file_size > 4 * 1024 * 1024:
+                raise ValueError('unexpected package metadata size')
+            return archive.read(files[name])
+        def measure(name):
+            with archive.open(files[name]) as stream:
+                checksum = hashlib.file_digest(stream, 'sha256').hexdigest()
+            return {'bytes': files[name].file_size, 'sha256': checksum}
+        return _validate(read, measure, files, expected_source)
 
 
 def main():

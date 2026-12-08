@@ -23,10 +23,12 @@ try:
     from tools.prepare import ROOT
     from tools.local_assets import verify as verify_assets
     from tools.verify_package import SCHEMA, valid_name, verify
+    from tools.asciiomium import install as install_asciiomium
 except ModuleNotFoundError:
     from prepare import ROOT
     from local_assets import verify as verify_assets
     from verify_package import SCHEMA, valid_name, verify
+    from asciiomium import install as install_asciiomium
 
 PYTHON_URL = 'https://www.python.org/ftp/python/3.13.5/python-3.13.5-embed-amd64.zip'
 PYTHON_SHA256 = '7d2650fd9d1b9d002d4a315d5f354247fd6a44f30517c7ef577b08f57a0fb6d9'
@@ -61,7 +63,7 @@ def export_source(destination, source):
                 shutil.copyfileobj(src, dst)
     # These are the build-time helpers imported by this process. The renderer,
     # launcher and all other sources below come only from the exported commit.
-    for name in ('package_windows.py', 'verify_package.py', 'assets.lock.json'):
+    for name in ('package_windows.py', 'verify_package.py', 'assets.lock.json', 'asciiomium.py', 'asciiomium.lock.json'):
         if (destination / 'tools' / name).read_bytes() != (ROOT / 'tools' / name).read_bytes():
             raise ValueError('packaging tools differ from --source; commit changes or use the matching checkout')
     return git('rev-parse', source + '^{tree}').decode().strip()
@@ -90,7 +92,7 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, sort_keys=True) + '\n', encoding='utf-8')
 
 
-def package(embedded, output, source, assets=None):
+def package(embedded, output, source, assets=None, asciiomium=None):
     embedded = Path(embedded).resolve()
     output = Path(output).resolve()
     assets = Path(assets).resolve() if assets is not None else None
@@ -113,6 +115,9 @@ def package(embedded, output, source, assets=None):
         shutil.copyfile(source_root / 'tools' / 'launch.py', root / 'launch.py')
         shutil.copyfile(source_root / 'tools' / 'verify_package.py', root / 'verify_package.py')
         shutil.copytree(source_root / 'docs', root / 'docs')
+        donor = install_asciiomium(asciiomium, root / 'asciiomium') if asciiomium is not None else None
+        if donor:
+            write_json(root / 'ASCIIOMIUM.json', donor)
         launch = (
             '@echo off\r\ncd /d "%~dp0"\r\n'
             '"%~dp0runtime\\python.exe" "%~dp0launch.py" --site "%~dp0site" %*\r\n'
@@ -120,6 +125,9 @@ def package(embedded, output, source, assets=None):
         )
         for name in ('Launch.cmd', '000PLAY.bat'):
             (root / name).write_bytes(launch.encode('ascii'))
+        if donor:
+            native = launch.replace('--site "%~dp0site"', '--site "%~dp0site" --asciiomium "%~dp0asciiomium\\asciiomium_live.exe"')
+            (root / 'Launch-ASCIIomium.cmd').write_bytes(native.encode('ascii'))
         (root / 'Verify.cmd').write_bytes((
             '@echo off\r\ncd /d "%~dp0"\r\n'
             '"%~dp0runtime\\python.exe" "%~dp0verify_package.py" "%~dp0." %*\r\n'
@@ -132,8 +140,9 @@ def package(embedded, output, source, assets=None):
             'Keep the server window open. Close it with Ctrl+C when finished.\n'
             + dependencies + '\nThe browser simulator needs no board.\n\n'
             'If port 8000 is in use: Launch.cmd --port 8001\n'
-            'For a matching serial bridge, start it separately with --web-port 8001.\n'
-            'Optional external ASCIIomium: Launch.cmd --asciiomium "C:\\path\\asciiomium_live.exe"\n'
+            'For a matching serial bridge, start it separately with --web-port 8001.\n' +
+            ('Optional included terminal host: Launch-ASCIIomium.cmd\n' if donor else
+             'Optional external ASCIIomium: Launch.cmd --asciiomium "C:\\path\\asciiomium_live.exe"\n') +
             'Verify.cmd checks every file. BUILD.json identifies the exact source commit.\n'
             'Complete corresponding source and licences are in source/.\n\n'
             'Draft/HOLD: this package is not proof of physical hardware, CEF permissions,\n'
@@ -142,6 +151,7 @@ def package(embedded, output, source, assets=None):
             'schema': SCHEMA, 'source': source, 'source_tree': source_tree,
             'python_url': PYTHON_URL, 'python_zip_sha256': PYTHON_SHA256,
             'local_assets': assets is not None, 'physical_tested': False,
+            'asciiomium': donor,
         })
         manifest = {'schema': SCHEMA, 'files': {}}
         for path in sorted(root.rglob('*')):
@@ -167,7 +177,9 @@ def package(embedded, output, source, assets=None):
                     info.compress_type = zipfile.ZIP_DEFLATED
                     info.create_system = 3
                     info.external_attr = 0o100644 << 16
-                    archive.writestr(info, path.read_bytes(), compresslevel=6)
+                    info.file_size = path.stat().st_size
+                    with path.open('rb') as src, archive.open(info, 'w') as dst:
+                        shutil.copyfileobj(src, dst, 1024 * 1024)
             result = verify(temporary, source)
             archive_sha = digest(temporary)
             os.replace(temporary, output)
@@ -183,9 +195,10 @@ def main():
     cli.add_argument('--output', required=True, type=Path)
     cli.add_argument('--source', required=True)
     cli.add_argument('--assets', type=Path)
+    cli.add_argument('--asciiomium', type=Path, help='Optional verified donor directory, package ZIP or Actions artifact')
     args = cli.parse_args()
     try:
-        result = package(args.python_zip, args.output, args.source, args.assets)
+        result = package(args.python_zip, args.output, args.source, args.assets, args.asciiomium)
     except (OSError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
         cli.exit(1, f'Packaging failed: {exc}\n')
     print(json.dumps(result, sort_keys=True))

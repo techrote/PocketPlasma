@@ -1,0 +1,12 @@
+# Keep executable adapters and exact-source build helpers stable on Windows.
+*.py text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+
+# The vendor snapshot is byte-for-byte upstream, including its original newlines.
+vendor/plasmaterm/** -text
