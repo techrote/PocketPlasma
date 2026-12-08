@@ -1,5 +1,6 @@
 // PocketPlasma serial protocol v1. Pure, host-testable.
 export const VERSION=1, LED_BYTES=192, LED_FRAME_BYTES=202;
+export const MAX_TELEMETRY_BYTES=512, MAX_TELEMETRY_CHUNK=8192;
 export function crc16(buf,start=0,end=buf.length){
   let crc=0xffff;
   for(let i=start;i<end;i++){
@@ -27,7 +28,8 @@ export function newerSequence(seq,prev){
 }
 export function validateTelemetry(value){
   if(!value||typeof value!=='object'||Array.isArray(value)||value.v!==VERSION)return null;
-  if(value.type==='hello') return value.device==='PocketPlasma-S3'&&value.leds===64?value:null;
+  if(value.type==='hello') return value.device==='PocketPlasma-S3'&&value.leds===64?
+    {v:VERSION,type:'hello',device:'PocketPlasma-S3',leds:64}:null;
   if(value.type!=='imu'||!Number.isInteger(value.seq)||value.seq<0||value.seq>65535||
      !Number.isInteger(value.ms)||value.ms<0||value.ms>0xffffffff||
      !Number.isInteger(value.touch)||value.touch<0||value.touch>3||
@@ -35,34 +37,43 @@ export function validateTelemetry(value){
   for(const [k,limit] of [['pitch',180],['roll',180],['yawRate',4000]]){
     if(typeof value[k]!=='number'||!Number.isFinite(value[k])||Math.abs(value[k])>limit)return null;
   }
-  return value;
+  // Keep only the public protocol. Unknown object properties must not become
+  // application state or inflate a motion recording.
+  return {v:VERSION,type:'imu',seq:value.seq,ms:value.ms,pitch:value.pitch,
+    roll:value.roll,yawRate:value.yawRate,shake:value.shake,touch:value.touch,boot:value.boot};
 }
 export class TelemetryDecoder{
-  constructor(){this.invalid=0;this.stale=0;this.reset();}
-  reset(){this.decoder=new TextDecoder('utf-8',{fatal:true});this.pending='';this.seq=null;this.discard=false;}
+  constructor(){this.invalid=0;this.stale=0;this.accepted=0;this.reset();}
+  reset(){
+    this.decoder=new TextDecoder('utf-8',{fatal:true});
+    this.buffer=new Uint8Array(MAX_TELEMETRY_BYTES);
+    this.length=0;this.seq=null;this.discard=false;
+  }
+  get pending(){return new TextDecoder().decode(this.buffer.subarray(0,this.length));}
   push(bytes){
     if(!(bytes instanceof Uint8Array))throw new TypeError('Uint8Array required');
-    if(bytes.length>8192){this.pending='';this.discard=true;this.invalid++;return [];}
-    let chunk;
-    try{chunk=this.decoder.decode(bytes,{stream:true});}
-    catch{this.decoder=new TextDecoder('utf-8',{fatal:true});this.pending='';this.discard=true;this.invalid++;return [];}
+    if(bytes.length>MAX_TELEMETRY_CHUNK){
+      this.length=0;this.discard=bytes.at(-1)!==10;this.invalid++;return [];
+    }
     const out=[];
-    for(const ch of chunk){
-      if(ch!=='\n'){
+    // Frame bytes first, decode UTF-8 only after a newline. A malformed byte in
+    // one record cannot swallow a good record later in the same USB read.
+    for(const byte of bytes){
+      if(byte!==10){
         if(!this.discard){
-          this.pending+=ch;
-          if(this.pending.length>512){this.pending='';this.discard=true;this.invalid++;}
+          if(this.length===MAX_TELEMETRY_BYTES){this.length=0;this.discard=true;this.invalid++;}
+          else this.buffer[this.length++]=byte;
         }
         continue;
       }
-      if(this.discard){this.discard=false;this.pending='';continue;}
-      const line=this.pending;this.pending='';
-      if(!line){this.invalid++;continue;}
-      let value;try{value=validateTelemetry(JSON.parse(line.trim()));}catch{}
+      if(this.discard){this.discard=false;this.length=0;continue;}
+      let value;
+      try{value=validateTelemetry(JSON.parse(this.decoder.decode(this.buffer.subarray(0,this.length))));}catch{}
+      this.length=0;
       if(!value){this.invalid++;continue;}
-      if(value.type==='hello'){this.seq=null;out.push(value);continue;}
+      if(value.type==='hello'){this.seq=null;this.accepted++;out.push(value);continue;}
       if(!newerSequence(value.seq,this.seq)){this.stale++;continue;}
-      this.seq=value.seq;out.push(value);
+      this.seq=value.seq;this.accepted++;out.push(value);
     }
     return out.slice(-64);
   }

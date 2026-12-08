@@ -41,3 +41,36 @@ test('overlong telemetry discards the complete bad line and resumes at delimiter
   assert.deepEqual(d.push(e.encode(imu(5))).map(x=>x.seq),[5]);
   assert.ok(d.invalid>=1);
 });
+
+test('malformed UTF-8 and discarded records do not swallow subsequent valid lines',()=>{
+  const d=new TelemetryDecoder(),enc=new TextEncoder();
+  const tail=enc.encode(imu(1));
+  const chunk=new Uint8Array(tail.length+3);chunk.set([0xff,0x80,10]);chunk.set(tail,3);
+  assert.deepEqual(d.push(chunk).map(frame=>frame.seq),[1]);
+  assert.equal(d.invalid,1);
+  // Every split of a complete packet is equivalent, including UTF-8 split
+  // points in ignored extension fields.
+  const wire=enc.encode(imu(2,{note:'aé☀'}));
+  for(let split=0;split<=wire.length;split++){
+    const parser=new TelemetryDecoder();
+    const frames=[...parser.push(wire.slice(0,split)),...parser.push(wire.slice(split))];
+    assert.equal(frames.length,1);assert.equal(frames[0].seq,2);
+    assert.equal('note' in frames[0],false);
+  }
+});
+
+test('telemetry rejects oversized byte-lines, resumes at delimiters, and resets sequence only on valid Hello',()=>{
+  const d=new TelemetryDecoder(),enc=new TextEncoder();
+  assert.equal(d.push(enc.encode(imu(500))).length,1);
+  assert.equal(d.push(enc.encode(imu(1))).length,0);
+  assert.equal(d.push(enc.encode('{"v":1,"type":"hello","device":"other","leds":64}\n')).length,0);
+  assert.equal(d.push(enc.encode(imu(1))).length,0);
+  assert.equal(d.push(enc.encode('{"v":1,"type":"hello","device":"PocketPlasma-S3","leds":64}\n'+imu(1))).length,2);
+  const byteLong=imu(2,{note:'é'.repeat(200)});
+  assert.ok(enc.encode(byteLong).length>512);
+  assert.equal(d.push(enc.encode(byteLong+imu(3))).at(-1).seq,3);
+  assert.ok(d.pending.length<=512);
+  assert.throws(()=>new MotionMapper([]));
+  assert.throws(()=>new MotionMapper().center({pitch:10000,roll:0}));
+  assert.throws(()=>new MotionMapper().update({pitch:181,roll:0,yawRate:0},0));
+});
