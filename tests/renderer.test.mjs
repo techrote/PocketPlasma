@@ -148,12 +148,16 @@ test('filtered matrix samples average a checkerboard in linear light instead of 
   assert.equal(display.reads(), display.recycled());
 });
 
-test('capture preserves exact cell colors, viewport offset and partial-cell confidence', () => {
+test('capture preserves exact cell colors and rejects partially reflowed buffers', () => {
   const display = terminal(2, 2, (x, y) => (x << 16) | (y << 8) | 17, {viewportY: 5});
   const result = sampleTerminalGrid(display, 2, 2);
   assert.deepEqual([...result.rgb], [0, 5, 17, 1, 5, 17, 0, 6, 17, 1, 6, 17]);
   assert.equal(sampleTerminalGrid(terminal(8, 8, (x, y) => y < 3 ? 0 : null), 8, 8), null);
-  assert.ok(sampleTerminalGrid(terminal(8, 8, (x, y) => y < 4 ? 0 : null), 8, 8));
+  assert.equal(sampleTerminalGrid(terminal(8, 8, (x, y) => y < 4 ? 0 : null), 8, 8), null);
+  assert.equal(sampleTerminalGrid(terminal(8, 8, (x, y) => x === 7 && y === 7 ? null : 0), 8, 8), null);
+  // Each filtered output has other valid taps, but a missing contributor still
+  // means this is not a complete sample of the selected source cells.
+  assert.equal(sampleTerminalGrid(terminal(16, 16, (x, y) => x === 0 && y === 0 ? null : 0), 8, 8, {filtered: true}), null);
 });
 
 test('matrix sampling has a fixed 1024-cell cost ceiling even on a large terminal', () => {

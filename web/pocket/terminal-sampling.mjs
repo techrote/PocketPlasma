@@ -87,7 +87,9 @@ export function sampleTerminalGrid(terminal, width, height, {filtered = false} =
       for (const line of lines) for (const column of xs[x]) {
         inspectedCells++;
         const color = backgroundRgb(line?.getCell(column, reusable), palette);
-        if (color === null) continue;
+        // Resizing can leave a partially reflowed buffer before the next plasma
+        // frame. Never fill missing cells with black or average a partial tap set.
+        if (color === null) return null;
         first = color;
         red += LINEAR[(color >>> 16) & 255];
         green += LINEAR[(color >>> 8) & 255];
@@ -103,5 +105,5 @@ export function sampleTerminalGrid(terminal, width, height, {filtered = false} =
     }
   }
   // Default/blank cells are not evidence that the plasma has actually rendered.
-  return validPixels >= width * height / 2 ? {width, height, rgb, validPixels, inspectedCells} : null;
+  return validPixels === width * height ? {width, height, rgb, validPixels, inspectedCells} : null;
 }

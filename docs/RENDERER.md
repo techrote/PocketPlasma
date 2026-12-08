@@ -69,6 +69,11 @@ frame through `bridge.captureAsync(timeoutMs)`; one pending capture is shared
 and the timeout is bounded to 100–3,000 ms. The synchronous `capture()` remains
 available. Captures are limited to 320×240 sampled cells.
 
+Resize invalidates sampling until another terminal write completes. Every
+inspected cell must have an explicit valid background, including every tap of a
+filtered matrix sample. This prevents a partially reflowed buffer from being
+accepted as a complete capture while the worker commits new geometry.
+
 LED smoothing now uses the sRGB transfer function. The host brightness limit
 and independent firmware cap are unchanged. None of this establishes physical
 matrix orientation, USB enumeration, safe thermals or CEF compatibility.

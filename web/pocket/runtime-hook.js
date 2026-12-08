@@ -6,7 +6,7 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
   // This viewport is an animated instrument, not a terminal prompt. Hiding the
   // text cursor leaves keyboard input intact and removes a white cell overlay.
   terminal.write('\x1b[?25l');
-  let ledCache = null, sampledFrame = -1, sampledAt = 0, samplingErrors = 0;
+  let ledCache = null, sampledFrame = -1, sampledAt = 0, samplingErrors = 0, resizedAtFrame = -1;
   let capturePending = null, expiredMotionCount = 0, controlErrors = 0, lastControlError = null;
 
   const inStudio = element => Boolean(element?.closest?.('#pocket-controller'));
@@ -31,7 +31,8 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
   }
 
   function sample(width, height, filtered = false) {
-    if (!runtimeReady || !metrics.presentedFrames || terminalWriting || liveResizing) return null;
+    if (!runtimeReady || !metrics.presentedFrames || metrics.presentedFrames <= resizedAtFrame
+        || terminalWriting || liveResizing) return null;
     try {
       return sampleTerminalGrid(terminal, width, height, {filtered});
     } catch {
@@ -102,6 +103,7 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
   terminal.onResize?.(() => {
     ledCache = null;
     sampledFrame = -1;
+    resizedAtFrame = metrics.presentedFrames;
   });
   worker.addEventListener('message', ({data}) => {
     if (data?.type === 'pocketMotionExpired') expiredMotionCount++;
