@@ -69,8 +69,9 @@ the host-global counter cannot identify victims or prove an application leak,
 and the unsampled tail cannot exclude a brief allocation burst.
 
 Independent reviews retain the relevant samples and exact evidence identities:
-[replay-trial review](evidence/renderer-003-sustained-independent-review.json)
-and [exclusive-kill review](evidence/renderer-003-sustained-exclusive-review.json).
+[replay-trial review](evidence/renderer-003-sustained-independent-review.json),
+[exclusive-kill review](evidence/renderer-003-sustained-exclusive-review.json)
+and [Firefox control review](evidence/firefox-control-independent-review.json).
 The [archive index](evidence/sustained-003-archive-index.json) identifies original
 result files, full ten-minute takes, journals and process logs preserved as gzip files.
 

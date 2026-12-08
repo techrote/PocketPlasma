@@ -1,12 +1,18 @@
 # PocketPlasma acceptance — evidence ladder
 
 Working status for the December 2026 Studio continuation. The latest completed
-[delivery checkpoint](evidence/delivery-6c424f3.json) records all four jobs passing
-for source `6c424f306d777c68e419e4a53e9f08b5b73efe14` in
-[run 47982727164](https://github.com/techrote/PocketPlasma/actions/runs/47982727164).
+[delivery checkpoint](evidence/delivery-4a75134.json) records the host, browser
+and Windows jobs passing for source
+`4a75134ee1260ef78f18f8e7c9e131ee5997dc5c` in
+[run 47985363443](https://github.com/techrote/PocketPlasma/actions/runs/47985363443).
 It includes actual Windows batch entry, source-exact browser and native-host
-packages, the committed firmware dependency lock, the resolved USB console
-configuration, and the original SDK/component notice inventory. The
+packages, Stage Escape state retention and full-library deleted-preset recovery.
+The unchanged firmware job was skipped. Its latest
+[four-job checkpoint](evidence/delivery-6c424f3.json), source
+`6c424f306d777c68e419e4a53e9f08b5b73efe14` in
+[run 47982727164](https://github.com/techrote/PocketPlasma/actions/runs/47982727164),
+retains its own artifact identity and independently verified dependency lock,
+resolved USB console configuration and original SDK/component notice inventory. The
 [preceding checkpoint](evidence/delivery-1aa7a31.json) closed both packaging defects
 recorded in the [earlier artifact audit](evidence/checkpoint-eb34e02.json).
 
@@ -36,12 +42,12 @@ scope; another published revision is not silently substituted for them.
 |---|---|---|
 | Source ownership | Vendor snapshot compared against the inherited source; adapters remain outside `vendor/plasmaterm` | No upstream donor changes |
 | Protocol and motion | Node/Python tests; native C parser, IMU and CDC transmitter under address/undefined sanitizers | Synthetic host execution, not board accuracy |
-| Simulator | Genuine offline Pyodide/xterm: Chromium 136 smoke/renderer/interaction fixtures at `6c424f3`, plus the frozen `1aa7a31` Chromium 151 rehearsal through all twelve compositions | Headless browser evidence; each execution identifies its own source |
+| Simulator | Genuine offline Pyodide/xterm: Chromium 136 smoke/renderer/interaction fixtures at `4a75134`, plus the frozen `1aa7a31` Chromium 151 rehearsal through all twelve compositions | Headless browser evidence; each execution identifies its own source |
 | Studio | Actual browser preset/file round trips, recording/replay/seek/loop, Stage exit and mobile pointer access | Hardware transport doubles are labelled synthetic |
-| Bridge | Real loopback WebSocket + pyserial pseudo-terminal, then browser-to-native-C LED frames | No physical COM port or USB device |
-| Windows browser package | Run `47982727164`, source `6c424f3`: all 139 corresponding-source files match raw Git blobs; the 265-file base inventory, official Python 3.14.10 bytes and isolated wheel imports are independently verified. The generated `000PLAY.bat` served source-matched health and Studio HTML from a path with spaces and unrelated working directory, then its owned process shut down | Batch-entry evidence proves package startup, not browser or device interaction |
-| Firmware compile | Same run/source: exact 60-file artifact inventory and all 59 declared hashes verified. The committed component lock is byte-identical; `sdkconfig` confirms UART0 primary and no secondary USB Serial/JTAG console. The notice index accounts for 52 original files from the selected SDK and all three managed components | Unflashed. Compilation, configuration and notice custody do not establish physical USB or board behavior |
-| Native ASCIIomium | Same Windows run/source: all three actual CEF/Pyodide/xterm → serialized VT cases passed, including Stage; all nine evidence-file hashes and cleanup results independently verified. CI verified the 523-file complete bundle; this checkpoint's complete bundle was not independently downloaded again | Captured VT uses `--no-terminal`; physical terminal interaction and the CEF device picker remain separate |
+| Bridge | Real loopback WebSocket + pyserial pseudo-terminal, then browser-to-native-C LED frames. A separate [900.27-second persistent campaign](evidence/bridge-reconnect-10047fc.json) on `10047fc` completed 898 connection cycles, 770 byte-exact round trips and 128 directly observed blocked-write cancellations; every cycle returned to 13 descriptors and 2 tasks, with cached executor workers idle | No physical COM port or USB device. The production bridge and loopback fixture bytes also match `4a75134`; this does not relabel the original run source |
+| Windows browser package | Run `47985363443`, source `4a75134`: all 149 corresponding-source files match raw Git blobs; the 281-file base inventory, official Python 3.14.10 bytes and isolated wheel imports are independently verified. The generated `000PLAY.bat` served source-matched health and Studio HTML from a path with spaces and unrelated working directory, then its owned process shut down | Batch-entry evidence proves package startup, not browser or device interaction |
+| Firmware compile | Run `47982727164`, source `6c424f3`: exact 60-file artifact inventory and all 59 declared hashes verified. The committed component lock is byte-identical; `sdkconfig` confirms UART0 primary and no secondary USB Serial/JTAG console. The notice index accounts for 52 original files from the selected SDK and all three managed components. Firmware source, notice collector and workflow are unchanged at `4a75134` | Unflashed. Compilation, configuration and notice custody do not establish physical USB or board behavior |
+| Native ASCIIomium | Windows run `47985363443`, source `4a75134`: all three actual CEF/Pyodide/xterm → serialized VT cases passed, including Stage; all nine evidence-file hashes and cleanup results independently verified. CI verified the complete bundle; this checkpoint's complete bundle was not independently downloaded again | Captured VT uses `--no-terminal`; physical terminal interaction and the CEF device picker remain separate |
 | Physical board | No execution in this session | USB enumeration, sensor axes/calibration, matrix order, watchdog timing and thermals remain unqualified |
 | Sustained operation | [171.55-second Chromium 151 rehearsal](SUSTAINED_QUALIFICATION.md) passed all twelve modes. Longer Chromium failures and an executor interruption are retained. The separate Firefox control on frozen `1aa7a31` failed after 2,769.29 s and 35 cycles; its content process received signal 9 during recorded host OOM activity | No completed multi-hour or leak-free claim. Host-global OOM counters do not identify their victims or establish an application leak; later source changes need separate checks |
 
