@@ -64,8 +64,24 @@ def _validate(read, measure, names, expected_source=None):
         for name, row in donor_files.items():
             if files['asciiomium/' + name] != row:
                 raise ValueError('ASCIIomium payload differs from its locked manifest: ' + name)
+    bridge = build.get('bridge')
+    if bridge is not None:
+        pinned = json.loads(read('source/tools/bridge.lock.json'))
+        if bridge != pinned or pinned.get('schema') != 'pocketplasma-bridge-wheels-v1':
+            raise ValueError('portable bridge identity differs from the source lock')
+        wheel_paths = []
+        for row in pinned['packages'].values():
+            name = 'runtime/wheels/' + row['filename']
+            if files.get(name) != {'bytes': row['bytes'], 'sha256': row['sha256']}:
+                raise ValueError('portable bridge wheel differs from its source lock: ' + name)
+            wheel_paths.append('wheels/' + row['filename'])
+        paths = [line.strip() for line in read('runtime/python313._pth').decode('utf-8').splitlines()
+                 if line.strip() and not line.lstrip().startswith('#')]
+        if paths != ['python313.zip', '.', *wheel_paths] or 'Bridge.cmd' not in files:
+            raise ValueError('portable bridge runtime search path or launcher is incomplete')
     return {'source': source, 'files': len(files), 'local_assets': build.get('local_assets') is True,
-            'asciiomium_source': donor['source_revision'] if donor else None}
+            'asciiomium_source': donor['source_revision'] if donor else None,
+            'portable_bridge': bridge is not None}
 
 
 def verify(path, expected_source=None):

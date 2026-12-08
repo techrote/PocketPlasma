@@ -46,6 +46,26 @@ python tools/verify_package.py build/PocketPlasma-Windows-x64.zip `
   --expected-source (git rev-parse HEAD)
 ```
 
+To include the offline native serial fallback, acquire the locked universal
+wheels at build time and add the explicit packaging input:
+
+```powershell
+python tools/bridge_deps.py --output build/bridge-wheels
+python -m tools.package_windows `
+  --python-zip build/python-3.13.5-embed-amd64.zip `
+  --assets build/assets --bridge-wheels build/bridge-wheels `
+  --source (git rev-parse HEAD) --output build/PocketPlasma-Windows-x64.zip
+```
+
+CI includes these dependencies in both evaluator variants. `tools/bridge.lock.json`
+pins PySerial 3.5 and websockets 15.0.1 to the original PyPI universal wheels,
+totalling 260,328 bytes. The wheels remain intact, including their BSD notices;
+embedded Python imports them directly from fixed relative paths. No pip,
+system Python, native extension, user site packages or runtime network access is
+needed. The package's original embedded `python313._pth` gains only these two
+wheel paths, and `import site` remains disabled. `--verify` checks an existing
+wheel cache without making network requests.
+
 Commit packaging tool changes before using `--source`: the tool refuses to label
 uncommitted build helpers with an earlier commit. It exports the full requested
 Git tree, invokes **that export's staging script**, and copies that source's
@@ -81,9 +101,24 @@ ASCIIomium executable explicitly:
 Launch.cmd --asciiomium "C:\path\asciiomium_live.exe"
 ```
 
-An external host is not silently downloaded or started. This option does not
-prove CEF WebSerial support, interactive Windows Terminal behaviour or physical
-hardware acceptance.
+The external host remains an explicit launch choice. CEF WebSerial support,
+interactive Windows Terminal behaviour and physical hardware acceptance have
+separate gates.
+
+Packages built with the bridge wheels provide `Bridge.cmd`. Run it separately
+only when the native fallback is wanted, naming the actual USB CDC port:
+
+```powershell
+Bridge.cmd --port COM5
+```
+
+For `Launch.cmd --port 8001`, use `Bridge.cmd --port COM5 --web-port 8001` so the
+bridge permits that exact loopback origin. Then select **Local bridge** in the
+app. The bridge never chooses or opens a serial port automatically. Closing its
+window or pressing Ctrl+C stops it. Embedded-runtime imports and CLI startup
+are checked on Windows; the real loopback/serial fixture uses a POSIX
+pseudo-terminal, so neither establishes physical COM enumeration or USB
+operation on a board.
 
 ## Executed qualification versus manual gates
 
@@ -123,9 +158,11 @@ hashes. Every original donor file and notice is retained, including all locales.
 
 ```powershell
 python tools/asciiomium.py --output build/asciiomium-runtime
+python tools/bridge_deps.py --output build/bridge-wheels
 python -m tools.package_windows `
   --python-zip build/python-3.13.5-embed-amd64.zip `
   --assets build/assets --asciiomium build/asciiomium-runtime `
+  --bridge-wheels build/bridge-wheels `
   --source (git rev-parse HEAD) `
   --output build/PocketPlasma-ASCIIomium-Windows-x64.zip
 ```

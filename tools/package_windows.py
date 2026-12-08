@@ -24,11 +24,13 @@ try:
     from tools.local_assets import verify as verify_assets
     from tools.verify_package import SCHEMA, valid_name, verify
     from tools.asciiomium import install as install_asciiomium
+    from tools.bridge_deps import install as install_bridge_wheels
 except ModuleNotFoundError:
     from prepare import ROOT
     from local_assets import verify as verify_assets
     from verify_package import SCHEMA, valid_name, verify
     from asciiomium import install as install_asciiomium
+    from bridge_deps import install as install_bridge_wheels
 
 PYTHON_URL = 'https://www.python.org/ftp/python/3.13.5/python-3.13.5-embed-amd64.zip'
 PYTHON_SHA256 = '7d2650fd9d1b9d002d4a315d5f354247fd6a44f30517c7ef577b08f57a0fb6d9'
@@ -63,7 +65,8 @@ def export_source(destination, source):
                 shutil.copyfileobj(src, dst)
     # These are the build-time helpers imported by this process. The renderer,
     # launcher and all other sources below come only from the exported commit.
-    for name in ('package_windows.py', 'verify_package.py', 'assets.lock.json', 'asciiomium.py', 'asciiomium.lock.json'):
+    for name in ('package_windows.py', 'verify_package.py', 'assets.lock.json', 'asciiomium.py',
+                 'asciiomium.lock.json', 'bridge_deps.py', 'bridge.lock.json'):
         if (destination / 'tools' / name).read_bytes() != (ROOT / 'tools' / name).read_bytes():
             raise ValueError('packaging tools differ from --source; commit changes or use the matching checkout')
     return git('rev-parse', source + '^{tree}').decode().strip()
@@ -92,7 +95,7 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, sort_keys=True) + '\n', encoding='utf-8')
 
 
-def package(embedded, output, source, assets=None, asciiomium=None):
+def package(embedded, output, source, assets=None, asciiomium=None, bridge_wheels=None):
     embedded = Path(embedded).resolve()
     output = Path(output).resolve()
     assets = Path(assets).resolve() if assets is not None else None
@@ -104,6 +107,7 @@ def package(embedded, output, source, assets=None, asciiomium=None):
         source_root = root / 'source'
         source_tree = export_source(source_root, source)
         extract_python(embedded, root / 'runtime')
+        bridge = install_bridge_wheels(bridge_wheels, root / 'runtime') if bridge_wheels is not None else None
         command = [sys.executable, '-B', str(source_root / 'tools' / 'prepare.py'), '--output', str(root / 'site')]
         if assets is not None:
             command += ['--assets', str(assets)]
@@ -111,6 +115,8 @@ def package(embedded, output, source, assets=None, asciiomium=None):
         provenance = root / 'site' / 'POCKETPLASMA_PROVENANCE.json'
         metadata = json.loads(provenance.read_text(encoding='utf-8'))
         metadata['integration_sha'] = source
+        metadata['integration_tree'] = source_tree
+        metadata['integration_dirty'] = False
         write_json(provenance, metadata)
         shutil.copyfile(source_root / 'tools' / 'launch.py', root / 'launch.py')
         shutil.copyfile(source_root / 'tools' / 'verify_package.py', root / 'verify_package.py')
@@ -128,6 +134,15 @@ def package(embedded, output, source, assets=None, asciiomium=None):
         if donor:
             native = launch.replace('--site "%~dp0site"', '--site "%~dp0site" --asciiomium "%~dp0asciiomium\\asciiomium_live.exe"')
             (root / 'Launch-ASCIIomium.cmd').write_bytes(native.encode('ascii'))
+        if bridge:
+            (root / 'Bridge.cmd').write_bytes((
+                '@echo off\r\ncd /d "%~dp0"\r\n'
+                '"%~dp0runtime\\python.exe" -B "%~dp0source\\tools\\serial_bridge.py" %*\r\n'
+                'if errorlevel 1 (\r\n  echo.\r\n'
+                '  echo Specify the actual CDC port: Bridge.cmd --port COM5\r\n'
+                '  echo For an alternate web port: Bridge.cmd --port COM5 --web-port 8001\r\n'
+                '  pause\r\n)\r\n'
+            ).encode('ascii'))
         (root / 'Verify.cmd').write_bytes((
             '@echo off\r\ncd /d "%~dp0"\r\n'
             '"%~dp0runtime\\python.exe" "%~dp0verify_package.py" "%~dp0." %*\r\n'
@@ -141,6 +156,8 @@ def package(embedded, output, source, assets=None, asciiomium=None):
             + dependencies + '\nThe browser simulator needs no board.\n\n'
             'If port 8000 is in use: Launch.cmd --port 8001\n'
             'For a matching serial bridge, start it separately with --web-port 8001.\n' +
+            ('Offline serial fallback is included: Bridge.cmd --port COM5\n'
+             'Choose the actual CDC port, then select Local bridge in the application.\n' if bridge else '') +
             ('Optional included terminal host: Launch-ASCIIomium.cmd\n' if donor else
              'Optional external ASCIIomium: Launch.cmd --asciiomium "C:\\path\\asciiomium_live.exe"\n') +
             'Verify.cmd checks every file. BUILD.json identifies the exact source commit.\n'
@@ -152,6 +169,7 @@ def package(embedded, output, source, assets=None, asciiomium=None):
             'python_url': PYTHON_URL, 'python_zip_sha256': PYTHON_SHA256,
             'local_assets': assets is not None, 'physical_tested': False,
             'asciiomium': donor,
+            'bridge': bridge,
         })
         manifest = {'schema': SCHEMA, 'files': {}}
         for path in sorted(root.rglob('*')):
@@ -196,9 +214,10 @@ def main():
     cli.add_argument('--source', required=True)
     cli.add_argument('--assets', type=Path)
     cli.add_argument('--asciiomium', type=Path, help='Optional verified donor directory, package ZIP or Actions artifact')
+    cli.add_argument('--bridge-wheels', type=Path, help='Include the locked offline serial bridge dependencies')
     args = cli.parse_args()
     try:
-        result = package(args.python_zip, args.output, args.source, args.assets, args.asciiomium)
+        result = package(args.python_zip, args.output, args.source, args.assets, args.asciiomium, args.bridge_wheels)
     except (OSError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
         cli.exit(1, f'Packaging failed: {exc}\n')
     print(json.dumps(result, sort_keys=True))

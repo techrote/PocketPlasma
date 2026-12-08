@@ -34,6 +34,7 @@ class PackageTests(unittest.TestCase):
         git('-c', 'user.name=Package fixture', '-c', 'user.email=fixture@example.invalid',
             '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Controlled source fixture')
         cls.source = git('rev-parse', 'HEAD').decode().strip()
+        cls.source_tree = git('rev-parse', 'HEAD^{tree}').decode().strip()
         (cls.repository / 'tracked.txt').write_text('uncommitted source must not leak')
         (cls.repository / 'untracked.txt').write_text('untracked source must not leak')
         cls.runtime = cls.root / 'fake-python.zip'
@@ -72,6 +73,8 @@ class PackageTests(unittest.TestCase):
                 self.assertIn('PocketPlasma/' + name, names)
             provenance = json.loads(archive.read('PocketPlasma/site/POCKETPLASMA_PROVENANCE.json'))
             self.assertEqual(provenance['integration_sha'], self.source)
+            self.assertEqual(provenance['integration_tree'], self.source_tree)
+            self.assertFalse(provenance['integration_dirty'])
 
     def test_verifier_detects_tampering_missing_extra_and_wrong_source(self):
         with self.assertRaisesRegex(ValueError, 'source mismatch'):

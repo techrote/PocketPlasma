@@ -131,6 +131,10 @@ jobs:
         with:
           path: build/assets
           key: pocket-renderer-assets-${{ hashFiles('tools/assets.lock.json') }}
+      - uses: actions/cache@v4
+        with:
+          path: build/bridge-wheels
+          key: pocket-bridge-wheels-${{ hashFiles('tools/bridge.lock.json') }}
       - name: Build, verify and launch the source-exact portable evaluator
         shell: pwsh
         run: |
@@ -140,7 +144,9 @@ jobs:
           $head = git rev-parse HEAD
           python tools/local_assets.py --output build/assets
           if ($LASTEXITCODE -ne 0) { throw 'asset acquisition failed' }
-          python -m tools.package_windows --python-zip $zip --output build/PocketPlasma-Windows-x64.zip --source $head --assets build/assets
+          python tools/bridge_deps.py --output build/bridge-wheels
+          if ($LASTEXITCODE -ne 0) { throw 'portable bridge dependency acquisition failed' }
+          python -m tools.package_windows --python-zip $zip --output build/PocketPlasma-Windows-x64.zip --source $head --assets build/assets --bridge-wheels build/bridge-wheels
           if ($LASTEXITCODE -ne 0) { throw 'packaging failed' }
           python tools/verify_package.py build/PocketPlasma-Windows-x64.zip --expected-source $head
           if ($LASTEXITCODE -ne 0) { throw 'archive verification failed' }
@@ -151,6 +157,10 @@ jobs:
           $site = Join-Path $root 'site'
           & $exe (Join-Path $root 'verify_package.py') $root --expected-source $head
           if ($LASTEXITCODE -ne 0) { throw 'extracted-package verification failed' }
+          & $exe -I -c "import serial, serial.serialwin32, websockets; from websockets.asyncio.server import serve; assert serial.VERSION == '3.5' and websockets.__version__ == '15.0.1'; assert '.whl' in serial.__file__ and '.whl' in websockets.__file__; print('Offline embedded bridge imports PASS; no device opened')"
+          if ($LASTEXITCODE -ne 0) { throw 'portable bridge dependency import failed' }
+          & $exe -B (Join-Path $root 'source/tools/serial_bridge.py') --help
+          if ($LASTEXITCODE -ne 0) { throw 'portable bridge CLI startup failed' }
           $proc = Start-Process -FilePath $exe -ArgumentList @('"' + $script + '"', '--site', '"' + $site + '"', '--no-open') -PassThru
           try {
             $success = $false
@@ -191,7 +201,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $head = git rev-parse HEAD
           $zip = Join-Path $env:RUNNER_TEMP 'python-3.13.5-embed-amd64.zip'
-          python -m tools.package_windows --python-zip $zip --assets build/assets --asciiomium build/asciiomium-runtime --source $head --output build/PocketPlasma-ASCIIomium-Windows-x64.zip
+          python -m tools.package_windows --python-zip $zip --assets build/assets --asciiomium build/asciiomium-runtime --bridge-wheels build/bridge-wheels --source $head --output build/PocketPlasma-ASCIIomium-Windows-x64.zip
           if ($LASTEXITCODE -ne 0) { throw 'complete evaluator packaging failed' }
           Expand-Archive build/PocketPlasma-ASCIIomium-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/pocket native extract"
           $root = Join-Path $env:RUNNER_TEMP 'pocket native extract/PocketPlasma'
