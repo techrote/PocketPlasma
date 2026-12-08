@@ -1,0 +1,155 @@
+{
+  "schema": "pocket-studio-replay-import-review-v1",
+  "base_commit": "6a650c9328454301b80395f575e6cac81e167756",
+  "base_tree": "6a79dcee4ba71765aae047612cef9e141e2b9c02",
+  "node": "v24.22.3",
+  "source_sha256": {
+    "web/pocket/controller.mjs": "01cdb363f98ddc6c5781b5b566107a0cf9ba4f56397e357cf44bae1087d259dd",
+    "web/pocket/motion.mjs": "58b0bd11ecf373e0736e14ba0b613454c26d87b455b2a10367a36a8c4b31d91a",
+    "web/pocket/recording.mjs": "0b3244ae959b7062131f4dfb1d4523450830781fdb03448238d63b028be07d7d",
+    "tests/replay_import.test.mjs": "04fcdb897d6be127449d73a6cfd516e1e8a49bd55170b3e823ac4bd18c5833c3",
+    "tests/browser_interaction.py": "9253bb42218317c9e6609ceab6f4c55c5271870666d5a02bd77559cdd22c5904"
+  },
+  "baseline_controller_sha256": "0141b19f2622fe274f54d337537781ffa5ebb1b6b390af65f4b6edcf06f3e6b2",
+  "reproduced_defects": [
+    {
+      "case": "Import finishes while inactive",
+      "driver": "Begin File.text at 100 ms; suspend at 120 ms; finish file at 200 ms; resume at 10200 ms.",
+      "before": {
+        "suspended_at_load": true,
+        "playing_at_load": true,
+        "position_after_return_ms": 10000,
+        "gestures_before_explicit_play": 1
+      },
+      "after": "The imported timeline remains paused at zero through return. Explicit Play establishes its clock; a 500 ms advance delivers only the expected 500 ms gesture."
+    },
+    {
+      "case": "Older import overwrites newer recording",
+      "driver": "Begin reading a valid 18000-frame, 1670713-byte JSON file; start Record and capture two newer samples before completion.",
+      "before": {
+        "mode": "replay",
+        "new_take_active": false,
+        "exportable_take_frames": 18000,
+        "new_take_samples_still_internal_but_not_exportable": 2
+      },
+      "after": "A successful Record start advances the existing import token. Late success or failure is ignored before publishing state/status; the newer three-sample take exports its original roll values [42,43,44]."
+    }
+  ],
+  "focused_command": "node --test --test-reporter=tap tests/replay_import.test.mjs",
+  "baseline": {
+    "tests": 5,
+    "pass": 1,
+    "fail": 4,
+    "cases": [
+      {
+        "name": "an import completed on an inactive page stays paused until explicit Play after return",
+        "passed": false
+      },
+      {
+        "name": "a new recording keeps ownership and remains exportable after an older maximum-sized import finishes",
+        "passed": false
+      },
+      {
+        "name": "a superseded file-read failure cannot replace the newer recording status",
+        "passed": false
+      },
+      {
+        "name": "only the newest file import can publish its take or completion status",
+        "passed": false
+      },
+      {
+        "name": "an explicit source change still cancels a pending import",
+        "passed": true
+      }
+    ]
+  },
+  "candidate": {
+    "tests": 5,
+    "pass": 5,
+    "fail": 0,
+    "cases": [
+      {
+        "name": "an import completed on an inactive page stays paused until explicit Play after return",
+        "passed": true
+      },
+      {
+        "name": "a new recording keeps ownership and remains exportable after an older maximum-sized import finishes",
+        "passed": true
+      },
+      {
+        "name": "a superseded file-read failure cannot replace the newer recording status",
+        "passed": true
+      },
+      {
+        "name": "only the newest file import can publish its take or completion status",
+        "passed": true
+      },
+      {
+        "name": "an explicit source change still cancels a pending import",
+        "passed": true
+      }
+    ]
+  },
+  "full_node_suite": {
+    "command": "node --test tests/*.test.mjs",
+    "tests": 98,
+    "pass": 98,
+    "fail": 0
+  },
+  "additional_review": {
+    "initial_state": "Existing snapshot/replay regressions pass for settled filtering, held buttons, cooldown, sparse first samples and invalid-state preservation. State is canonicalized and copied before recording starts.",
+    "duplicate_timestamps": {
+      "trace_ms_touch": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          2
+        ],
+        [
+          100,
+          0
+        ]
+      ],
+      "first_update_frames": 3,
+      "previous_edges": 1,
+      "repeated_same_time_update_frames": 0,
+      "seek_historical_edges": 0,
+      "loop_beginning_previous_edges": 1,
+      "loop_historical_next_edges": 0
+    },
+    "bounded_work": "Accepted takes contain at most 18000 frames and 600000 ms. Precomputation is per take; position lookup uses binary search. An update retains at most 120 delivered frames and the controller applies at most four gesture-bearing entries; whole elapsed loops are skipped. No unbounded-work defect found within these supported limits.",
+    "stale_and_source_ownership": "Stale input and page inactivity finish an open take and neutralize motion. Source callbacks are generation guarded; returning hardware input waits for fresh telemetry. Invalid imports validate before release replaces the active source.",
+    "replacement": "An accepted replacement releases the previous timeline/captured references. Recorder history and each validated or precomputed frame array remain bounded by the sample cap; no accumulating replay history was found."
+  },
+  "browser_follow_up": {
+    "file": "tests/browser_interaction.py",
+    "syntax_command": "python -m py_compile tests/browser_interaction.py",
+    "syntax_check": "PASS",
+    "execution": "NOT RUN locally; included in the existing browser qualification fixture for remote integration.",
+    "cases": [
+      "New recording survives an older maximum-size import and exports its raw roll=27 samples.",
+      "Imported replay completed during synthetic blur remains paused after focus and ordinary animation callbacks until explicit Play."
+    ],
+    "driver_scope": "File.text completion and blur/focus are explicitly synthetic; ordinary controller, replay, renderer and download paths are real when the fixture runs."
+  },
+  "scope": [
+    "The new Node fixture executes actual controller callbacks extracted from the current source, with a minimal deterministic DOM/file boundary and real recording/mapper classes.",
+    "No local browser, renderer benchmark, native CEF or physical hardware was run for this follow-up.",
+    "Source review and bounded host regressions do not establish long-duration browser stability."
+  ]
+}

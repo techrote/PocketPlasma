@@ -225,25 +225,86 @@ def synthetic_device_cases(page):
 def late_import_case(page):
     page.evaluate(r"""() => {
       const original = File.prototype.text;
+      window.__pocketOriginalFileText = original;
+      window.__pocketDelayedFiles = {};
       File.prototype.text = function() {
-        if (this.name === 'delayed-fixture.json') {
-          return new Promise(resolve => {
-            window.__resolvePocketFile = () => original.call(this).then(resolve);
+        if (this.name.startsWith('delayed-')) {
+          return new Promise((resolve, reject) => {
+            window.__pocketDelayedFiles[this.name] = () => original.call(this).then(resolve, reject);
           });
         }
         return original.call(this);
       };
     }""")
-    page.locator('#pp-file').set_input_files({
-        'name': 'delayed-fixture.json', 'mimeType': 'application/json',
-        'buffer': json.dumps(fixture_recording()).encode('utf-8'),
-    })
-    page.wait_for_function('typeof __resolvePocketFile === "function"')
+
+    def begin(name, data):
+        page.locator('#pp-file').set_input_files({
+            'name': name, 'mimeType': 'application/json',
+            'buffer': json.dumps(data).encode('utf-8'),
+        })
+        page.wait_for_function('name => typeof __pocketDelayedFiles[name] === "function"', arg=name)
+
+    def complete(name):
+        page.evaluate('name => __pocketDelayedFiles[name]()', name)
+        page.wait_for_function('document.querySelector("#pp-file").value === ""')
+
+    begin('delayed-source.json', fixture_recording())
     page.locator('#pp-sim').click()
-    page.evaluate('__resolvePocketFile()')
+    complete('delayed-source.json')
     page.wait_for_function('document.querySelector("#pp-status").textContent.includes("import cancelled")')
     assert page.evaluate('__pocketDiagnostics().mode') == 'sim'
     assert page.evaluate('__pocketDiagnostics().replay') is None
+
+    # File completion is deliberately deferred. A newer Record action owns the
+    # session even when the older file is at the accepted 18,000-sample limit.
+    large = fixture_recording()
+    large['frames'] = [{'ms': index * 33, 'sample': large['frames'][0]['sample']} for index in range(18000)]
+    begin('delayed-new-take.json', large)
+    page.locator('#pp-roll').evaluate('''node => {
+      node.value = '27'; node.dispatchEvent(new Event('input', {bubbles: true}));
+    }''')
+    if page.locator('#pp-recording').get_attribute('open') is None:
+        page.locator('#pp-recording > summary').click()
+    page.locator('#pp-record').click()
+    page.wait_for_function('__pocketDiagnostics().recording.samples >= 3')
+    recording_status = page.locator('#pp-status').inner_text()
+    complete('delayed-new-take.json')
+    assert page.evaluate('__pocketDiagnostics().mode') == 'sim'
+    assert page.evaluate('__pocketDiagnostics().replay') is None
+    assert page.evaluate('__pocketDiagnostics().recording.active')
+    assert page.locator('#pp-status').inner_text() == recording_status
+    page.locator('#pp-record').click()
+    recorded_samples = page.evaluate('__pocketDiagnostics().recording.samples')
+    with page.expect_download() as preserved:
+        page.locator('#pp-export').click()
+    exported = json.loads(Path(preserved.value.path()).read_text(encoding='utf-8'))
+    assert len(exported['frames']) == recorded_samples < 18000
+    assert all(frame['sample']['roll'] == 27 for frame in exported['frames'])
+
+    # These are synthetic lifecycle events and delayed I/O; the controller,
+    # replay timeline and ordinary rendering callbacks remain real.
+    begin('delayed-inactive.json', fixture_recording())
+    page.evaluate('window.dispatchEvent(new Event("blur"))')
+    assert page.evaluate('__pocketDiagnostics().suspended')
+    complete('delayed-inactive.json')
+    assert not page.evaluate('__pocketDiagnostics().replay.playing')
+    assert page.evaluate('__pocketDiagnostics().replay.position') == 0
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+    assert not page.evaluate('__pocketDiagnostics().suspended')
+    assert not page.evaluate('__pocketDiagnostics().replay.playing')
+    assert page.evaluate('__pocketDiagnostics().replay.position') == 0
+    assert page.evaluate('__pocketDiagnostics().motion') == {'x': 0, 'y': 0, 'twist': 0, 'magnitude': 0}
+    page.locator('#pp-play').click()
+    page.wait_for_function('__pocketDiagnostics().replay.playing && __pocketDiagnostics().replay.position > 0')
+    page.locator('#pp-sim').click()
+    page.evaluate('''() => {
+      File.prototype.text = __pocketOriginalFileText;
+      delete window.__pocketOriginalFileText; delete window.__pocketDelayedFiles;
+    }''')
+    return {'source_change_cancelled': True, 'new_recording_preserved_and_exported': recorded_samples,
+            'maximum_pending_import_frames': 18000, 'inactive_import_waits_for_play': True,
+            'driver': 'Synthetic delayed File.text and blur/focus events; real controller, replay and export.'}
 
 
 def playback_speed_cases(page):
@@ -787,7 +848,7 @@ def run(url, browser_name='chromium', screenshot=None):
             assert not page.evaluate('document.body.classList.contains("pocket-stage-active")')
             device = synthetic_device_cases(page)
             print('PASS synthetic device interruptions and retained diagnostics', flush=True)
-            late_import_case(page)
+            imports = late_import_case(page)
             speeds = playback_speed_cases(page)
             print('PASS imports and all four playback speeds', flush=True)
             matrix = matrix_preview_cases(page)
@@ -821,6 +882,7 @@ def run(url, browser_name='chromium', screenshot=None):
                 'browser': browser_name + ' headless', 'browser_version': browser.version,
                 'physical_hardware_tested': False, 'device_fixture': 'synthetic ReadableStream/WritableStream CDC',
                 'synthetic_device': device, 'late_import_cancelled': True,
+                'replay_import_ownership': imports,
                 'playback_speeds': speeds,
                 'matrix_preview': matrix,
                 'diagnostics_export': diagnostics,

@@ -733,6 +733,8 @@ $('pp-record').addEventListener('click', () => {
   if (recordingOpen) { finishRecording(); return; }
   const now = performance.now();
   recording.start(now, mapper.neutral, mapper.mapping, mapper.snapshot(now)); recordingOpen = true;
+  // A newly started take owns the session ahead of an older asynchronous read.
+  importGeneration++;
   updateMode(); status('Recording motion. Changing source or mapping ends this take.');
 });
 $('pp-export').addEventListener('click', () => {
@@ -741,9 +743,11 @@ $('pp-export').addEventListener('click', () => {
 function startReplay(data) {
   const timeline = new ReplayTimeline(data, {rate: Number($('pp-rate').value), loop: $('pp-loop').checked});
   release(); mode = 'replay'; resetInput(); replay = timeline; replaySkipped = 0;
-  captured = timeline.recording; replay.play(performance.now());
+  captured = timeline.recording;
+  if (!suspended) replay.play(performance.now());
   $('pp-recording').open = true; updateMode(); syncControls(); showNeutral(timeline.recording.neutral);
-  status('Motion replay running. Pause, scrub or loop this take without a device.');
+  status(replay.playing ? 'Motion replay running. Pause, scrub or loop this take without a device.'
+    : 'Motion replay loaded and paused. Press Play when the page is active.');
 }
 $('pp-play-take').addEventListener('click', () => { if (captured) startReplay(captured); });
 $('pp-replay').addEventListener('click', () => $('pp-file').click());
@@ -752,10 +756,13 @@ $('pp-file').addEventListener('change', async () => {
   try {
     const file = $('pp-file').files[0]; if (!file) return;
     if (file.size > MAX_RECORDING_BYTES) throw new Error('Motion file is too large');
-    const data = parseRecording(await file.text());
-    if (token !== importGeneration || source !== generation) { status('Replay import cancelled because the motion source changed.'); return; }
-    startReplay(data);
-  } catch (error) { status('Replay: ' + error.message); }
+    const text = await file.text();
+    if (token !== importGeneration) return;
+    if (source !== generation) { status('Replay import cancelled because the motion source changed.'); return; }
+    startReplay(parseRecording(text));
+  } catch (error) {
+    if (token === importGeneration && source === generation) status('Replay: ' + error.message);
+  }
   finally { $('pp-file').value = ''; }
 });
 function syncReplayControls() {

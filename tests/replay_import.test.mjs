@@ -1,0 +1,134 @@
+/* Execute the actual controller callbacks with deterministic file I/O and a
+ * minimal DOM boundary. This checks source ownership, not browser timing.
+ */
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+import {MotionMapper, DEFAULT_MAPPING} from '../web/pocket/motion.mjs';
+import {MotionRecording, ReplayTimeline, parseRecording, formatDuration, MAX_RECORDING_BYTES} from '../web/pocket/recording.mjs';
+
+const sample = (roll = 0, touch = 0) => ({roll, pitch: 0, yawRate: 0, boot: false, shake: false, touch});
+const take = (frames = [{ms: 0, sample: sample()}, {ms: 500, sample: sample(20, 2)}, {ms: 20000, sample: sample()}]) => ({
+  schema: 'pocket-motion-v1', neutral: {roll: 0, pitch: 0}, mapping: {...DEFAULT_MAPPING}, frames,
+});
+
+function controllerHost() {
+  const source = readFileSync(new URL('../web/pocket/controller.mjs', import.meta.url), 'utf8');
+  function block(start, end) {
+    const from = source.indexOf(start), to = source.indexOf(end, from);
+    assert.ok(from >= 0 && to > from, `controller block: ${start}`);
+    return source.slice(from, to);
+  }
+  const nodes = new Map(), gestures = [], downloads = [];
+  let now = 100;
+  function element(id) {
+    if (!nodes.has(id)) nodes.set(id, {
+      value: id === 'pp-rate' ? '1' : '', checked: false, files: [], handlers: new Map(), attributes: new Map(),
+      addEventListener(name, callback) { this.handlers.set(name, callback); },
+      setAttribute(name, value) { this.attributes.set(name, value); },
+      click() { return this.handlers.get('click')?.(); },
+    });
+    return nodes.get(id);
+  }
+  const context = vm.createContext({
+    $: element, MotionMapper, ReplayTimeline, parseRecording, formatDuration, MAX_RECORDING_BYTES, Blob,
+    preset: {mapping: {...DEFAULT_MAPPING}}, mapper: new MotionMapper(), recording: new MotionRecording(),
+    importGeneration: 0, generation: 0, mode: 'sim', replay: null, captured: null, replaySkipped: 0,
+    recordingOpen: false, suspended: false, document: {hidden: false}, performance: {now: () => now},
+    device: null, connectionState: 'idle', connectionReason: '', previousConnection: null,
+    measurement: {reset() {}}, hasSample: false, stale: false, lastSample: 0, count: 0,
+    lastRgb: null, raw: sample(), lastMotion: {x: 0, y: 0, twist: 0, magnitude: 0},
+    lastTick: 0, lastSim: 0, lastLed: 0, statusMessage: '',
+    hardwareMode: () => context.mode === 'usb' || context.mode === 'bridge',
+    idleMotion: () => ({x: 0, y: 0, twist: 0, magnitude: 0}), plasma: () => ({motion() {}}),
+    updateMode() { if (context.replay) context.syncReplayControls(); }, syncControls() {}, stopMatrixTest() {},
+    applyGestures: result => gestures.push(result), download: (name, blob) => downloads.push({name, blob}),
+  });
+  vm.runInContext("'use strict';\n" + [
+    block('function zeroSample()', 'function setActionBusy('),
+    block('function move(', 'function command('),
+    block('function finishRecording(', 'function setComposition('),
+    block('function showNeutral(', 'function onFrame('),
+    block('function release()', 'function simulate()'),
+    block("$('pp-record').addEventListener", 'function suspendMotion('),
+    block('function suspendMotion(', "window.addEventListener('blur'"),
+  ].join('\n'), context);
+  return {
+    context, gestures, downloads, element, at: value => { now = value; }, click: id => element(id).click(),
+    sample: value => context.onSample(value, now),
+    import(data) {
+      const text = JSON.stringify(data);
+      let resolve, reject;
+      element('pp-file').files = [{size: Buffer.byteLength(text), text: () => new Promise((yes, no) => { resolve = yes; reject = no; })}];
+      const completion = element('pp-file').handlers.get('change')();
+      return {completion, resolve: () => resolve(text), reject: () => reject(new Error('fixture delayed file failure'))};
+    },
+  };
+}
+
+test('an import completed on an inactive page stays paused until explicit Play after return', async () => {
+  for (const hidden of [false, true]) {
+    const host = controllerHost(), pending = host.import(take());
+    host.at(120); host.context.document.hidden = hidden; host.context.suspendMotion('Page inactive.');
+    host.at(200); pending.resolve(); await pending.completion;
+    assert.equal(host.context.suspended, true);
+    assert.equal(host.context.replay.playing, false);
+    assert.equal(host.context.replay.position, 0);
+    assert.match(host.context.statusMessage, /paused/);
+    host.at(10200); host.context.document.hidden = false; host.context.resumeMotion(); host.context.advanceReplay(10200);
+    assert.equal(host.context.replay.position, 0);
+    assert.equal(host.gestures.length, 0);
+    assert.deepEqual({...host.context.lastMotion}, {x: 0, y: 0, twist: 0, magnitude: 0});
+    host.click('pp-play'); host.context.advanceReplay(10700);
+    assert.equal(host.context.replay.position, 500);
+    assert.equal(host.gestures.length, 1);
+    assert.equal(host.gestures[0].next, true);
+  }
+});
+
+test('a new recording keeps ownership and remains exportable after an older maximum-sized import finishes', async () => {
+  const host = controllerHost();
+  const pending = host.import(take(Array.from({length: 18000}, (_, index) => ({ms: index * 33, sample: sample()}))));
+  host.at(120); host.click('pp-record');
+  host.at(150); host.sample(sample(42)); host.at(180); host.sample(sample(43));
+  const status = host.context.statusMessage;
+  host.at(200); pending.resolve(); await pending.completion;
+  assert.equal(host.context.mode, 'sim');
+  assert.equal(host.context.replay, null);
+  assert.equal(host.context.recordingOpen, true);
+  assert.equal(host.context.statusMessage, status);
+  host.at(210); host.sample(sample(44)); host.click('pp-record'); host.click('pp-export');
+  const exported = parseRecording(await host.downloads.at(-1).blob.text());
+  assert.deepEqual(exported.frames.map(frame => frame.sample.roll), [42, 43, 44]);
+});
+
+test('a superseded file-read failure cannot replace the newer recording status', async () => {
+  const host = controllerHost(), pending = host.import(take());
+  host.at(120); host.click('pp-record'); host.at(150); host.sample(sample(42));
+  const status = host.context.statusMessage;
+  pending.reject(); await pending.completion;
+  assert.equal(host.context.statusMessage, status);
+  assert.equal(host.context.recordingOpen, true);
+  assert.equal(host.context.recording.frames.length, 1);
+});
+
+test('only the newest file import can publish its take or completion status', async () => {
+  const host = controllerHost(), older = host.import(take());
+  const newer = host.import(take([{ms: 0, sample: sample(30)}, {ms: 2000, sample: sample()}]));
+  newer.resolve(); await newer.completion;
+  const status = host.context.statusMessage;
+  older.resolve(); await older.completion;
+  assert.equal(host.context.replay.duration, 2000);
+  assert.equal(host.context.captured.frames[0].sample.roll, 30);
+  assert.equal(host.context.statusMessage, status);
+});
+
+test('an explicit source change still cancels a pending import', async () => {
+  const host = controllerHost(), pending = host.import(take());
+  host.context.release();
+  pending.resolve(); await pending.completion;
+  assert.equal(host.context.mode, 'sim');
+  assert.equal(host.context.replay, null);
+  assert.match(host.context.statusMessage, /import cancelled because the motion source changed/);
+});
