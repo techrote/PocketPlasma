@@ -18,7 +18,9 @@ Native PNG, motion, preset and diagnostic exports require an explicit download d
 .\Launch-ASCIIomium.cmd --stage --downloads "C:\Users\YourName\Documents\PocketPlasma-exports"
 ```
 
-Without `--downloads`, the native host denies downloads. Check the chosen folder for an exported file; the page's status cannot confirm that the host saved it. See [delivery](DELIVERY.md) for the host's download directory and filename policy.
+Without `--downloads`, the native host denies downloads. Each accepted export uses a new `download-…` subfolder containing `download.bin`; the page's suggested filename is not retained. Wait for the host's completion notice and check its reported path. Rename a completed preset, motion or diagnostic export to a meaningful `.json` filename, or a PNG capture to `.png`, before opening it. A page export status alone cannot confirm that the host saved the file; cancelled/interrupted files may be incomplete.
+
+The pinned native host deliberately cancels local file pickers, so **Import preset** and **Replay file** need the ordinary browser. Native sessions can still save/load their own named presets, record and **Play take** in memory, and export with the launch option above. Browser and native profiles keep separate libraries. See [delivery](DELIVERY.md) for the exact donor policy and evidence boundary.
 
 The CI evaluator packages bundle Python, Pyodide, xterm, the serial bridge dependencies and their licences. Startup does not need a Python installation or CDN access. `BUILD.json` identifies the exact integration commit; `source/` contains the complete corresponding PocketPlasma source. See [delivery and verification](DELIVERY.md) for source authentication and packaging commands.
 

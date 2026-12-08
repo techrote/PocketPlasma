@@ -230,10 +230,24 @@ If the native command overlay is open, Escape first closes that overlay.
 The host uses a PocketPlasma profile under `%LOCALAPPDATA%`, away from the package and
 other ASCIIomium profiles. To explicitly enable PNG, motion, preset or diagnostic exports,
 pass `--downloads "C:\path\PocketPlasma-exports"`; without this opt-in the donor
-retains its default download-denial policy. It stores each accepted export in a
-separate download directory using its existing generic filename policy.
-Check that directory for the file; a page export status cannot confirm the host's
-download decision. **Ctrl+Alt+Q** closes the native host and its local server.
+retains its default download-denial policy. The pinned host's
+[download allocator](https://github.com/techrote/ASCIIomium/blob/935d90461b8c9a2f2edc04391d54a0656690f593/src/browser/profile_session.cpp)
+creates a fresh `download-…` subdirectory for each accepted export and uses the
+fixed filename `download.bin`. It does not use the page's suggested filename or
+intentionally reuse a previous download directory. Its
+[download and dialog handlers](https://github.com/techrote/ASCIIomium/blob/935d90461b8c9a2f2edc04391d54a0656690f593/src/browser/osr_client.cpp)
+limit active downloads to four, report the completed path, and warn when an
+interrupted file may remain. Check that completion/path, then rename completed
+JSON exports to `.json` or a PNG capture to `.png` for use in other applications.
+A page export status cannot confirm the host's download decision.
+
+The same pinned handler explicitly cancels local file pickers. **Import preset**
+and **Replay file** therefore use the ordinary browser; native sessions retain
+their own saved presets, in-memory Record/Play take, and opt-in exports. This is
+an inspected donor policy, not a newly executed Windows download/import test.
+The actual CEF USB chooser remains a separate acceptance question.
+
+**Ctrl+Alt+Q** closes the native host and its local server.
 Ctrl+C is forwarded to the page in native interactive mode; it remains the
 server-stop shortcut for an ordinary-browser launch in its separate server window.
 HTTP request logging is quiet unless `--verbose` is requested, so server logs do

@@ -36,14 +36,18 @@ for interactive observations; serialized VT captures do not establish these.
 | Launch without a board; move Roll/Pitch/Twist, change compositions, use Keybed/Modulation/LUT. | NOT RUN | NOT RUN | |
 | Keyboard/mouse access, resize and narrow layout; inspect popup/alpha behavior, letterboxing and retained focus. | NOT RUN | NOT RUN | |
 | Enter Stage, reopen controls with **+**, then **Exit stage** or Escape. Check restored point size/window and usable focus. | NOT RUN | NOT RUN | |
-| Save preset; select → **Load** → **Export preset**. Import; **Save new** adds it to the library. Check setup and saved file. | NOT RUN | NOT RUN | |
+| Save preset; select → **Load** → **Export preset**. Check setup and saved file. | NOT RUN | NOT RUN | |
+| **Import preset**, then **Save new**; **Replay file** with an exported take. | NOT RUN | UNSUPPORTED: pinned host cancels file pickers | |
 | Record, stop, **Export motion**; replay, pause, seek, change rate and **Rewind**. After inactivity use **Play**; **Simulator** leaves replay. Check retained/exported take. | NOT RUN | NOT RUN | |
 | **Capture PNG**, **Export report**; open files and identify terminal-cell image, source and measurements. | NOT RUN | NOT RUN | |
 | Quit and relaunch at the same profile/origin; inspect retained presets and restored terminal state. Export the in-memory take before quitting. | NOT RUN | NOT RUN | |
 
 For native exports, launch with `--downloads "C:\path\PocketPlasma-exports"`.
 Without that option the host denies downloads; page status alone does not prove
-a file was saved. **Ctrl+Alt+Q** closes the native host and its server. Native
+a file was saved. Each native export uses a new `download-…/download.bin` path.
+Wait for the host's completion notice, then rename completed JSON exports to
+`.json` and PNG captures to `.png`; use the ordinary browser for file imports.
+**Ctrl+Alt+Q** closes the native host and its server. Native
 Ctrl+C goes to the page; in ordinary-browser mode, Ctrl+C in the server window
 stops the server. An open native command overlay consumes Escape first.
 

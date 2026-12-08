@@ -197,7 +197,9 @@ def package(embedded, output, source, assets=None, asciiomium=None, bridge_wheel
              'Optional external ASCIIomium: Launch.cmd --asciiomium "C:\\path\\asciiomium_live.exe"\n') +
             'In ASCIIomium, Ctrl+Alt+Q closes the host and its server; Ctrl+C goes to the page.\n'
             'For native exports, add --downloads "C:\\path\\PocketPlasma-exports" when launching.\n'
-            'Without that option the host denies downloads. Check the chosen folder for saved files.\n' +
+            'Without that option the host denies downloads. Each export uses a new download-* folder/download.bin.\n'
+            'Wait for the host completion notice; rename completed JSON exports to .json and PNG captures to .png.\n'
+            'The pinned native host cancels file pickers. Use the ordinary browser for Import preset and Replay file.\n' +
             'Presentation view also works with Launch.cmd --stage. Use Exit stage or Escape to return.\n' +
             'See docs/QUICKSTART.md for launch, export and recovery guidance.\n'
             'Verify.cmd checks every file. BUILD.json identifies the exact source commit.\n'
