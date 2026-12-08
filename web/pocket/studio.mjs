@@ -105,14 +105,25 @@ export function validateLibrary(value) {
 }
 
 export class PresetLibrary {
+  #acceptedRaw;
+
   constructor(storage) {
     this.storage = storage;
-    this.persisted = Boolean(storage);
+    this.persisted = false;
+    this.storageIssue = 'unavailable';
     this.entries = [];
+    let text;
     try {
-      const text = storage?.getItem(LIBRARY_KEY);
-      if (text) this.entries = validateLibrary(JSON.parse(text)).entries;
-    } catch { this.persisted = false; }
+      if (!storage) return;
+      text = storage.getItem(LIBRARY_KEY);
+    } catch { return; }
+    try {
+      if (text !== null && typeof text !== 'string') throw new TypeError('Invalid stored library');
+      this.entries = text === null ? [] : validateLibrary(JSON.parse(text)).entries;
+      this.#acceptedRaw = text;
+      this.persisted = true;
+      this.storageIssue = null;
+    } catch { this.storageIssue = 'invalid'; }
   }
 
   save(name, preset, {id = null, now = Date.now()} = {}) {
@@ -151,11 +162,23 @@ export class PresetLibrary {
 
   flush() {
     const text = JSON.stringify(validateLibrary({schema: 'pocket-studio-library-v1', entries: this.entries}));
+    this.persisted = false;
+    // Unknown initial data and observed external changes never become an
+    // overwrite permission. Keep local edits exportable until a fresh load.
+    // The following read/write pair detects stale snapshots; it is not atomic.
+    if (this.#acceptedRaw === undefined || this.storageIssue === 'conflict') return false;
     try {
-      if (!this.storage) throw new Error('Local storage unavailable');
+      if (this.storage.getItem(LIBRARY_KEY) !== this.#acceptedRaw) {
+        this.storageIssue = 'conflict';
+        return false;
+      }
+    } catch { this.storageIssue = 'unavailable'; return false; }
+    try {
       this.storage.setItem(LIBRARY_KEY, text);
+      this.#acceptedRaw = text;
       this.persisted = true;
-    } catch { this.persisted = false; }
+      this.storageIssue = null;
+    } catch { this.storageIssue = 'write-failed'; }
     return this.persisted;
   }
 }

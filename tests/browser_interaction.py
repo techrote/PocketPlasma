@@ -7,9 +7,10 @@ axis orientation, LED wiring or thermal qualification.
 import argparse
 import contextlib
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 from playwright.sync_api import sync_playwright
 from browser_smoke import serve
@@ -491,6 +492,108 @@ def action_focus_cases(page):
             'busy_capture_ignores_repeat_enter': True, 'capture_encoding_fixture': 'completion delayed; genuine terminal frame'}
 
 
+def preset_storage_conflict_case(page, url, page_error, observe_crashes):
+    # Reuse the existing browser/context. The second same-origin document loads
+    # only the real library model and localStorage; it starts no Pyodide worker.
+    selected = page.locator('#pp-saved option').nth(1).get_attribute('value')
+    initial_count = page.evaluate('__pocketDiagnostics().presetCount')
+    assert initial_count == 24
+    target = urlsplit(url)
+    peer_url = urlunsplit(target._replace(path='/__pocketplasma__/preset-library-peer', query='', fragment=''))
+    peer = page.context.new_page()
+    peer.on('pageerror', page_error)
+    observe_crashes(peer)
+    try:
+        peer.route(peer_url, lambda route: route.fulfill(
+            status=200, content_type='text/html', body='<!doctype html><title>Preset storage peer fixture</title>',
+        ))
+        peer.goto(peer_url, wait_until='domcontentloaded')
+        external = peer.evaluate('''async ({moduleUrl, selected}) => {
+          const {PresetLibrary, DEFAULT_PRESET, LIBRARY_KEY} = await import(moduleUrl);
+          const library = new PresetLibrary(localStorage);
+          const removed = library.remove(selected);
+          const added = library.save('Other document setup', {...DEFAULT_PRESET, composition: 11});
+          return {stored: localStorage.getItem(LIBRARY_KEY), persisted: library.persisted,
+            removed: removed.name, added: added.id, count: library.entries.length};
+        }''', {'moduleUrl': urljoin(url, 'pocket/studio.mjs'), 'selected': selected})
+        assert external['persisted'] and external['count'] == initial_count
+    finally:
+        peer.close()
+    page.bring_to_front()
+    page.wait_for_function('!__pocketDiagnostics().suspended')
+
+    def stored_unchanged():
+        assert page.evaluate('localStorage.getItem("pocket-studio-library-v1")') == external['stored']
+
+    page.locator('#pp-saved').select_option(selected)
+    page.locator('#pp-composition').select_option('4')
+    page.locator('#pp-preset-name').fill('Local replacement')
+    page.locator('#pp-replace-preset').click()
+    stored_unchanged()
+    assert page.locator('#pp-library-label').inner_text() == 'Presets in this tab'
+    assert page.locator('#pp-preset-count').inner_text() == '24 in this tab'
+    assert 'session only' in page.locator('#pp-status').inner_text()
+    assert page.locator('#pp-library-note').is_visible()
+    assert 'changed elsewhere' in page.locator('#pp-library-note').inner_text()
+    replacement_scale = float(page.locator('#pp-scale').input_value())
+
+    # Writes to the independent current-setup and matrix keys must not dismiss
+    # the named-library conflict or promote local entries to "saved" status.
+    page.locator('#pp-scale').focus()
+    page.keyboard.press('Home')
+    page.keyboard.press('ArrowRight')
+    assert float(page.locator('#pp-scale').input_value()) == 0.55
+    page.locator('#pp-reset-layout').click()
+    assert page.locator('#pp-library-note').is_visible()
+    assert 'changed elsewhere' in page.locator('#pp-library-note').inner_text()
+    stored_unchanged()
+    with page.expect_download() as current:
+        page.locator('#pp-export-preset').click()
+    current_preset = json.loads(Path(current.value.path()).read_text(encoding='utf-8'))
+    assert current_preset['preset']['scale'] == 0.55
+
+    page.locator('#pp-delete-preset').click()
+    assert page.locator('#pp-preset-count').inner_text() == '23 in this tab'
+    assert 'from this tab only' in page.locator('#pp-status').inner_text()
+    with page.expect_download() as deleted:
+        page.locator('#pp-export-deleted').click()
+    deleted_preset = json.loads(Path(deleted.value.path()).read_text(encoding='utf-8'))
+    assert deleted_preset['name'] == 'Local replacement'
+    assert deleted_preset['preset']['composition'] == 4
+    page.locator('#pp-undo-delete').click()
+    assert page.locator('#pp-preset-count').inner_text() == '24 in this tab'
+    assert 'session only' in page.locator('#pp-status').inner_text()
+    stored_unchanged()
+
+    page.locator('#pp-composition').select_option('1')
+    page.locator('#pp-load-preset').click()
+    assert page.locator('#pp-composition').input_value() == '4'
+    with page.expect_download() as retained:
+        page.locator('#pp-export-preset').click()
+    retained_preset = json.loads(Path(retained.value.path()).read_text(encoding='utf-8'))
+    assert retained_preset['preset']['composition'] == 4
+    assert retained_preset['preset']['scale'] == replacement_scale
+    assert page.locator('#pp-library-note').is_visible()
+
+    page.locator('#pp-delete-preset').click()
+    page.locator('#pp-composition').select_option('2')
+    page.locator('#pp-preset-name').fill('New local only')
+    page.locator('#pp-save-new').click()
+    assert page.locator('#pp-saved option:checked').text_content() == 'New local only'
+    assert page.locator('#pp-preset-count').inner_text() == '24 in this tab'
+    assert 'session only' in page.locator('#pp-status').inner_text()
+    stored_unchanged()
+    return {
+        'driver': 'Primary real Studio UI; secondary same-origin actual PresetLibrary/localStorage document without a renderer.',
+        'scope': 'Sequential stale-snapshot detection, not simultaneous-write atomicity.',
+        'stored_library_sha256': hashlib.sha256(external['stored'].encode()).hexdigest(),
+        'stored_entries': external['count'], 'session_entries': 24,
+        'replace_delete_undo_save_preserve_external_library': True,
+        'current_then_deleted_and_loaded_local_presets_exported': True,
+        'independent_setup_and_matrix_saves_preserve_warning': True,
+    }
+
+
 def mobile_donor_cases(page, screenshot=None):
     page.set_viewport_size({'width': 390, 'height': 844})
     page.wait_for_function('''() => {
@@ -855,6 +958,8 @@ def run(url, browser_name='chromium', screenshot=None):
             diagnostics = diagnostics_export_case(page)
             action_focus = action_focus_cases(page)
             print('PASS matrix commissioning and source-aware export', flush=True)
+            storage_conflict = preset_storage_conflict_case(page, url, page_error, observe_crashes)
+            print('PASS same-origin stale preset recovery with one renderer', flush=True)
             mobile = mobile_donor_cases(page, screenshot)
             context.close()
             context = guarded_context(browser, url, external)
@@ -887,6 +992,7 @@ def run(url, browser_name='chromium', screenshot=None):
                 'matrix_preview': matrix,
                 'diagnostics_export': diagnostics,
                 'action_focus': action_focus,
+                'preset_storage_conflict': storage_conflict,
                 'stage_entry': stage,
                 'startup_failures': startup,
                 'mobile_donor_controls': mobile, 'denied_storage': denied_storage,

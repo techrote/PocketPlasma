@@ -112,9 +112,10 @@ root.innerHTML = `
       <summary><span>My presets</span><span id="pp-preset-count" class="pp-summary-note">0 saved</span></summary>
       <div class="pp-detail-body">
         <p class="pp-help">Save composition, field controls, mapping and companion mode. PlasmaTerm palettes stay in its palette editor.</p>
+        <p id="pp-library-note" class="pp-storage-note" hidden></p>
         <label for="pp-preset-name">Preset name<input id="pp-preset-name" type="text" maxlength="64" autocomplete="off" placeholder="Name this setup"></label>
         <div class="pp-row"><button id="pp-save-new">Save new</button><button id="pp-replace-preset" disabled>Replace selected</button></div>
-        <label for="pp-saved">Saved on this browser<select id="pp-saved"><option value="">Choose a saved preset</option></select></label>
+        <label for="pp-saved"><span id="pp-library-label">Saved on this browser</span><select id="pp-saved" aria-describedby="pp-library-note"><option value="">Choose a saved preset</option></select></label>
         <div class="pp-row"><button id="pp-load-preset" disabled>Load</button><button id="pp-delete-preset" disabled>Delete</button><button id="pp-undo-delete" aria-describedby="pp-deleted-info" hidden>Undo delete</button><button id="pp-export-deleted" aria-describedby="pp-deleted-info" hidden>Export deleted preset</button></div>
         <p id="pp-deleted-info" class="pp-help" hidden></p>
         <div class="pp-row"><button id="pp-export-preset">Export preset</button><button id="pp-import-preset">Import preset</button><input id="pp-preset-file" type="file" accept=".json,application/json" aria-label="Open studio preset" hidden></div>
@@ -236,7 +237,21 @@ function persist() {
   storageAvailable = savePreset(storage, preset);
   updateStorageNote();
 }
-function updateStorageNote() { $('pp-storage-note').hidden = storageAvailable && library.persisted && companion.persisted; }
+function updateStorageNote() {
+  $('pp-storage-note').hidden = storageAvailable && companion.persisted;
+  const note = $('pp-library-note');
+  note.hidden = library.persisted;
+  const reason = {
+    conflict: 'The saved preset library changed elsewhere.',
+    invalid: 'The saved preset library could not be loaded because its data is invalid.',
+    unavailable: 'The saved preset library could not be read.',
+    'write-failed': 'Browser storage did not accept the preset library update.',
+  }[library.storageIssue] ?? 'The preset library is not saved.';
+  note.textContent = library.persisted ? '' : reason
+    + ' Changes here are kept only in this tab. Export the current setup and any motion take first (stop recording before Export motion).'
+    + ' Then select each local preset, choose Load, and Export preset.'
+    + ' Use Export deleted preset for a retained deletion. Export before reloading to read the stored library.';
+}
 function move(motion) {
   lastMotion = suspended ? idleMotion() : {...motion};
   plasma()?.motion(lastMotion);
@@ -571,7 +586,7 @@ function fileName(name) { return 'pocket-' + name.toLowerCase().replace(/[^a-z0-
 function syncLibrary(selected = $('pp-saved').value) {
   const focused = document.activeElement;
   const select = $('pp-saved'); select.replaceChildren();
-  const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = library.entries.length ? 'Choose a saved preset' : 'No saved presets yet'; select.append(placeholder);
+  const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = library.entries.length ? 'Choose a preset' : 'No presets in this tab'; select.append(placeholder);
   for (const entry of library.entries) {
     const option = document.createElement('option'); option.value = entry.id; option.textContent = entry.name; select.append(option);
   }
@@ -579,7 +594,8 @@ function syncLibrary(selected = $('pp-saved').value) {
   if (!select.value) select.value = '';
   const hasSelection = Boolean(select.value);
   for (const id of ['pp-load-preset', 'pp-delete-preset', 'pp-replace-preset']) $(id).disabled = !hasSelection;
-  $('pp-preset-count').textContent = `${library.entries.length} saved`;
+  $('pp-preset-count').textContent = `${library.entries.length} ${library.persisted ? 'saved' : 'in this tab'}`;
+  $('pp-library-label').textContent = library.persisted ? 'Saved on this browser' : 'Presets in this tab';
   const full = library.entries.length >= MAX_PRESETS;
   $('pp-undo-delete').hidden = $('pp-export-deleted').hidden = $('pp-deleted-info').hidden = !deletedPreset;
   $('pp-undo-delete').disabled = !deletedPreset || full;
@@ -609,7 +625,7 @@ function saveNamed(replace = false) {
   try {
     const entry = library.save($('pp-preset-name').value || COMPOSITIONS[preset.composition].name, preset, replace ? {id: $('pp-saved').value} : {});
     $('pp-preset-name').value = entry.name; syncLibrary(entry.id);
-    status(library.persisted ? `Saved “${entry.name}” on this browser.` : `“${entry.name}” is kept for this session. Export it because local saving is unavailable.`);
+    status(library.persisted ? `Saved “${entry.name}” on this browser.` : `“${entry.name}” is kept for this session only. See the preset storage note before reloading.`);
   } catch (error) { status(error.message); }
 }
 $('pp-save-new').addEventListener('click', () => saveNamed());
@@ -625,7 +641,8 @@ $('pp-delete-preset').addEventListener('click', () => {
   syncLibrary('');
   if (deletedPreset) {
     if (refocus) $('pp-undo-delete').focus();
-    status(`Deleted “${deletedPreset.name}”. Use Undo delete or Export deleted preset.`);
+    status((library.persisted ? `Deleted “${deletedPreset.name}”.` : `Removed “${deletedPreset.name}” from this tab only.`)
+      + ' Use Undo delete or Export deleted preset.');
   }
 });
 $('pp-undo-delete').addEventListener('click', () => {
@@ -634,7 +651,7 @@ $('pp-undo-delete').addEventListener('click', () => {
   try {
     library.restore(deletedPreset); const entry = deletedPreset; deletedPreset = null; syncLibrary(entry.id);
     if (refocus) $('pp-saved').focus();
-    status(`Restored “${entry.name}”.`);
+    status(library.persisted ? `Restored “${entry.name}”.` : `Restored “${entry.name}” for this session only. Load and export it before reloading.`);
   } catch (error) { status(error.message); }
 });
 function exportPresetFile(name, value) {

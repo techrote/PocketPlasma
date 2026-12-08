@@ -37,6 +37,10 @@ Selecting a saved name chooses the library entry; **Load** applies it to the con
 
 Browser profiles and URL origins have separate preset libraries. Changing between `localhost` and `127.0.0.1`, or changing the server port, selects another store. Export/import transfers presets between them. [Quickstart](QUICKSTART.md) identifies the persistent profile used by normal native launch; the native qualification fixture uses temporary isolated profiles instead.
 
+Before changing the stored library, a tab checks that it still matches the library that tab loaded or last saved. If another document changed it, this tab keeps its edits in memory and leaves the stored library untouched. The count and storage note identify presets kept only in this tab. Export any current unsaved setup with **Export preset**, and stop/export any motion take first. Then select each local entry, choose **Load**, and **Export preset** before reloading; use **Export deleted preset** for a retained deletion. A reload reads the stored library. There is no automatic merge or reload.
+
+An unreadable or invalid library at startup also blocks library writes for that tab; export local work before resolving storage and reloading. A later storage-read or quota failure can retry against the last accepted stored data. This check detects stale snapshots, but `localStorage.getItem()` and `setItem()` are not an atomic transaction: it does not guarantee safety for simultaneous writes. Keep one editing tab when a shared library matters.
+
 The library holds 24 presets. Delete retains one preset for **Undo delete** or **Export deleted preset** until the next deletion or page reload. If saving a new preset fills the freed slot, Undo is disabled and the capacity note identifies the retained preset. Export it before deleting another item; the file can be imported after making space. Exporting the retained preset leaves the current composition and saved library intact.
 
 ## Recording, replay and capture
