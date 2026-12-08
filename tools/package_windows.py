@@ -31,9 +31,11 @@ except ModuleNotFoundError:
     from asciiomium import install as install_asciiomium
     from bridge_deps import install as install_bridge_wheels
 
-PYTHON_URL = 'https://www.python.org/ftp/python/3.13.5/python-3.13.5-embed-amd64.zip'
-PYTHON_SHA256 = '7d2650fd9d1b9d002d4a315d5f354247fd6a44f30517c7ef577b08f57a0fb6d9'
-PYTHON_BYTES = 10903542
+PYTHON_VERSION = '3.14.10'
+PYTHON_ABI = ''.join(PYTHON_VERSION.split('.')[:2])
+PYTHON_URL = f'https://www.python.org/ftp/python/{PYTHON_VERSION}/python-{PYTHON_VERSION}-embed-amd64.zip'
+PYTHON_SHA256 = '90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159'
+PYTHON_BYTES = 12619664
 
 
 def digest(path):
@@ -109,7 +111,7 @@ def extract_python(embedded, destination):
             names.add(name.casefold())
             with archive.open(member) as src, (destination / name).open('wb') as dst:
                 shutil.copyfileobj(src, dst)
-    for name in ('python.exe', 'python313.dll', 'python313.zip', 'python313._pth', 'LICENSE.txt'):
+    for name in ('python.exe', f'python{PYTHON_ABI}.dll', f'python{PYTHON_ABI}.zip', f'python{PYTHON_ABI}._pth', 'LICENSE.txt'):
         if not (destination / name).is_file():
             raise ValueError('incomplete Windows embeddable Python distribution')
 
@@ -192,6 +194,7 @@ def package(embedded, output, source, assets=None, asciiomium=None, bridge_wheel
         write_json(root / 'BUILD.json', {
             'schema': SCHEMA, 'source': source, 'source_tree': source_tree,
             'python_url': PYTHON_URL, 'python_zip_sha256': PYTHON_SHA256,
+            'python_version': PYTHON_VERSION,
             'local_assets': assets is not None, 'physical_tested': False,
             'asciiomium': donor,
             'bridge': bridge,

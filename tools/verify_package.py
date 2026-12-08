@@ -81,9 +81,14 @@ def _validate(read, measure, names, expected_source=None):
             if files.get(name) != {'bytes': row['bytes'], 'sha256': row['sha256']}:
                 raise ValueError('portable bridge wheel differs from its source lock: ' + name)
             wheel_paths.append('wheels/' + row['filename'])
-        paths = [line.strip() for line in read('runtime/python313._pth').decode('utf-8').splitlines()
+        configurations = [name for name in files if re.fullmatch(r'runtime/python[0-9]+\._pth', name)]
+        if len(configurations) != 1:
+            raise ValueError('portable bridge requires one isolated embedded Python search path')
+        configuration = configurations[0]
+        stdlib = PurePosixPath(configuration).name.removesuffix('._pth') + '.zip'
+        paths = [line.strip() for line in read(configuration).decode('utf-8').splitlines()
                  if line.strip() and not line.lstrip().startswith('#')]
-        if paths != ['python313.zip', '.', *wheel_paths] or 'Bridge.cmd' not in files:
+        if paths != [stdlib, '.', *wheel_paths] or 'Bridge.cmd' not in files:
             raise ValueError('portable bridge runtime search path or launcher is incomplete')
     return {'source': source, 'files': len(files), 'local_assets': build.get('local_assets') is True,
             'asciiomium_source': donor['source_revision'] if donor else None,

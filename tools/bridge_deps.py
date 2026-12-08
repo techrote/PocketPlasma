@@ -84,11 +84,15 @@ def install(directory, runtime):
     runtime = Path(runtime)
     wheels = runtime / 'wheels'
     wheels.mkdir()
-    paths = runtime / 'python313._pth'
+    candidates = [path for path in runtime.glob('python*._pth') if re.fullmatch(r'python[0-9]+\._pth', path.name)]
+    if len(candidates) != 1:
+        raise ValueError('embedded Python must have one unambiguous isolated search path')
+    paths = candidates[0]
+    stdlib = paths.name.removesuffix('._pth') + '.zip'
     original = paths.read_bytes()
     active = [line.strip() for line in original.decode('utf-8').splitlines()
               if line.strip() and not line.lstrip().startswith('#')]
-    if active != ['python313.zip', '.']:
+    if active != [stdlib, '.']:
         raise ValueError('unexpected embedded Python search path')
     additions = b'\r\n# Exact PocketPlasma bridge dependencies; site import remains disabled.\r\n'
     for row in pinned['packages'].values():

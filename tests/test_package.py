@@ -43,7 +43,8 @@ class PackageTests(unittest.TestCase):
         (cls.repository / 'untracked.txt').write_text('untracked source must not leak')
         cls.runtime = cls.root / 'fake-python.zip'
         with zipfile.ZipFile(cls.runtime, 'w') as archive:
-            for name in ('python.exe', 'python313.dll', 'python313.zip', 'python313._pth', 'LICENSE.txt'):
+            tag = 'python' + package_windows.PYTHON_ABI
+            for name in ('python.exe', tag + '.dll', tag + '.zip', tag + '._pth', 'LICENSE.txt'):
                 archive.writestr(name, b'NONEXECUTABLE HOST TEST FIXTURE')
         cls.runtime_hash = hashlib.sha256(cls.runtime.read_bytes()).hexdigest()
         with patch.object(package_windows, 'ROOT', cls.repository), \

@@ -1,9 +1,15 @@
 # Offline evaluator and source custody
 
-PocketPlasma's browser evaluator bundles Python 3.13.5 for Windows x64, the
+PocketPlasma's browser evaluator bundles Python 3.14.10 for Windows x64, the
 pinned PlasmaTerm source, Pyodide 0.28.2, xterm 6.0.0 and addon-fit 0.11.0. It
 runs without a board. The repository's separate ASCIIomium and physical device
 acceptance gates still apply.
+
+The Python pin was reviewed on 2026-12-08 against the official
+[Python 3.14.10 release](https://www.python.org/downloads/release/python-31410/),
+a maintained bugfix release with current Windows binaries. The ZIP must match
+its published SHA256, and the Windows gate executes that exact embedded
+interpreter before checking the bridge imports and local HTTP startup.
 
 ## Build and launch locally
 
@@ -33,12 +39,12 @@ listings, hidden paths and symlinks pointing outside the staged site.
 ## Build a Windows ZIP
 
 Obtain the official
-[Python 3.13.5 embeddable x64 ZIP](https://www.python.org/ftp/python/3.13.5/python-3.13.5-embed-amd64.zip).
+[Python 3.14.10 embeddable x64 ZIP](https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip).
 The packager checks its pinned SHA256 and length before extraction.
 
 ```powershell
 python -m tools.package_windows `
-  --python-zip build/python-3.13.5-embed-amd64.zip `
+  --python-zip build/python-3.14.10-embed-amd64.zip `
   --assets build/assets `
   --source (git rev-parse HEAD) `
   --output build/PocketPlasma-Windows-x64.zip
@@ -52,7 +58,7 @@ wheels at build time and add the explicit packaging input:
 ```powershell
 python tools/bridge_deps.py --output build/bridge-wheels
 python -m tools.package_windows `
-  --python-zip build/python-3.13.5-embed-amd64.zip `
+  --python-zip build/python-3.14.10-embed-amd64.zip `
   --assets build/assets --bridge-wheels build/bridge-wheels `
   --source (git rev-parse HEAD) --output build/PocketPlasma-Windows-x64.zip
 ```
@@ -65,7 +71,7 @@ original BSD notice is also retained as `docs/licenses/pyserial-3.5-LICENSE.txt`
 locked to the release's source commit and exact bytes. Embedded Python imports
 the wheels directly from fixed relative paths. No pip,
 system Python, native extension, user site packages or runtime network access is
-needed. The package's original embedded `python313._pth` gains only these two
+needed. The package's original embedded `python314._pth` gains only these two
 wheel paths, and `import site` remains disabled. `--verify` checks an existing
 wheel cache without making network requests.
 
@@ -175,7 +181,7 @@ hashes. Every original donor file and notice is retained, including all locales.
 python tools/asciiomium.py --output build/asciiomium-runtime
 python tools/bridge_deps.py --output build/bridge-wheels
 python -m tools.package_windows `
-  --python-zip build/python-3.13.5-embed-amd64.zip `
+  --python-zip build/python-3.14.10-embed-amd64.zip `
   --assets build/assets --asciiomium build/asciiomium-runtime `
   --bridge-wheels build/bridge-wheels `
   --source (git rev-parse HEAD) `

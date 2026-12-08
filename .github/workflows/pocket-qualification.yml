@@ -126,7 +126,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
+          python-version: '3.14'
       - uses: actions/cache@v4
         with:
           path: build/assets
@@ -139,8 +139,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $zip = Join-Path $env:RUNNER_TEMP 'python-3.13.5-embed-amd64.zip'
-          Invoke-WebRequest 'https://www.python.org/ftp/python/3.13.5/python-3.13.5-embed-amd64.zip' -OutFile $zip
+          $zip = Join-Path $env:RUNNER_TEMP 'python-3.14.10-embed-amd64.zip'
+          Invoke-WebRequest 'https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip' -OutFile $zip
           $head = git rev-parse HEAD
           python tools/local_assets.py --output build/assets
           if ($LASTEXITCODE -ne 0) { throw 'asset acquisition failed' }
@@ -157,7 +157,7 @@ jobs:
           $site = Join-Path $root 'site'
           & $exe (Join-Path $root 'verify_package.py') $root --expected-source $head
           if ($LASTEXITCODE -ne 0) { throw 'extracted-package verification failed' }
-          & $exe -I -c "import serial, serial.serialwin32, websockets; from websockets.asyncio.server import serve; assert serial.VERSION == '3.5' and websockets.__version__ == '15.0.1'; assert '.whl' in serial.__file__ and '.whl' in websockets.__file__; print('Offline embedded bridge imports PASS; no device opened')"
+          & $exe -I -c "import sys, serial, serial.serialwin32, websockets; from websockets.asyncio.server import serve; assert sys.version_info[:3] == (3, 14, 10); assert serial.VERSION == '3.5' and websockets.__version__ == '15.0.1'; assert '.whl' in serial.__file__ and '.whl' in websockets.__file__; print('Python', sys.version.split()[0], '- offline embedded bridge imports PASS; no device opened')"
           if ($LASTEXITCODE -ne 0) { throw 'portable bridge dependency import failed' }
           & $exe -B (Join-Path $root 'source/tools/serial_bridge.py') --help
           if ($LASTEXITCODE -ne 0) { throw 'portable bridge CLI startup failed' }
@@ -200,7 +200,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $head = git rev-parse HEAD
-          $zip = Join-Path $env:RUNNER_TEMP 'python-3.13.5-embed-amd64.zip'
+          $zip = Join-Path $env:RUNNER_TEMP 'python-3.14.10-embed-amd64.zip'
           python -m tools.package_windows --python-zip $zip --assets build/assets --asciiomium build/asciiomium-runtime --bridge-wheels build/bridge-wheels --source $head --output build/PocketPlasma-ASCIIomium-Windows-x64.zip
           if ($LASTEXITCODE -ne 0) { throw 'complete evaluator packaging failed' }
           Expand-Archive build/PocketPlasma-ASCIIomium-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/pocket native extract"

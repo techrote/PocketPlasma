@@ -71,6 +71,15 @@ class BridgeDependencyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unexpected embedded Python search path'):
             bridge_deps.install(self.cache, self.runtime)
 
+    def test_newer_embedded_python_keeps_the_same_isolated_wheel_imports(self):
+        (self.runtime / 'python313._pth').unlink()
+        paths = self.runtime / 'python314._pth'
+        paths.write_bytes(b'python314.zip\r\n.\r\n\r\n#import site\r\n')
+        bridge_deps.install(self.cache, self.runtime)
+        active = [line for line in paths.read_text().splitlines() if line and not line.startswith('#')]
+        self.assertEqual(active[:2], ['python314.zip', '.'])
+        self.assertEqual(active[2:], ['wheels/' + row['filename'] for row in self.pinned['packages'].values()])
+
     def test_package_rejects_removed_wheels_and_widened_paths_after_rehashing(self):
         package = self.root / 'package'
         package.mkdir()
