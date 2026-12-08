@@ -1,0 +1,38 @@
+{
+  "schema": "pocket-keybed-pointer-ownership-review-v1",
+  "recorded_utc": "2026-12-08T06:12:09.954893+00:00",
+  "base_commit": "42c9397e3440fac428b09e429178f4d9e8b77f08",
+  "scope": "Actual pinned donor keyboard/pointer handlers and staged ownership adapter executed in a deterministic VM. DOM focus, pointer capture and propagation are simulated; no browser, hardware or performance claim.",
+  "defect": "With Keybed already open and a Studio field focused, donor pointerdown prevents default and then requests keyboard ownership. The Studio guard refuses while the field remains active, so sendKeyDown emits no key event.",
+  "fix": "On primary pointerdown outside Studio, focus the actual registered donor Keybed button with preventScroll before the donor target handler. Studio controls and unrelated or secondary pointer presses retain their ownership guard.",
+  "source_sha256": {
+    "baseline_web/pocket/runtime-hook.js": "80b749c8b55847609fc0a444cd5419f33c30cd2c008040b3b47bb5dc5299421e",
+    "candidate_web/pocket/runtime-hook.js": "32222bab348ea143aca39d5c79d08562c9f67a271076fb843b9b4688eaff78eb",
+    "tests/runtime_keyboard.test.mjs": "d74793bc2adee8c004b5a23b2ccb5ed4fcf3c7c0920603fb15aa43d25a6aa980",
+    "vendor/plasmaterm/web/plasma-browser.js": "e162e15b4f17115b1ef937269b07fb48022b7233d99c5095fad028e8d74af4cf"
+  },
+  "baseline": {
+    "command": "node --test tests/runtime_keyboard.test.mjs",
+    "tests": 4,
+    "passed": 2,
+    "failed": 2,
+    "observed": "Primary pointer key-down list remained empty; held-key release setup could not acquire the key. Studio protection and unrelated-pointer controls passed."
+  },
+  "candidate": {
+    "command": "node --test tests/runtime_keyboard.test.mjs tests/runtime_visibility.test.mjs tests/stage_keyboard.test.mjs",
+    "tests": 10,
+    "passed": 10,
+    "failed": 0
+  },
+  "new_regressions": [
+    "A primary pointer press on a nested key label transfers focused Studio input synchronously and emits one down/up pair.",
+    "Pointer cancellation, leaving the key, and returning focus to Studio preserve release and pointer-capture cleanup.",
+    "Studio input and button focus continue to block physical donor shortcuts and unsolicited ownership requests.",
+    "Secondary pointers, unrelated buttons and unregistered lookalike key buttons do not steal Studio focus."
+  ],
+  "vendor_changed": false,
+  "limits": [
+    "Real browser coverage is supplied by the separately maintained interaction fixture and requires its own execution result.",
+    "This change affects the explicit primary Keybed pointer handoff; renderer scheduling, capture and worker messages are unchanged."
+  ]
+}

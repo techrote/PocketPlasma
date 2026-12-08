@@ -31,6 +31,12 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
   });
   document.addEventListener('pointerdown', event => {
     if (inStudio(event.target)) setKeyboardOwnership(false);
+    else if (event.button === 0 && inStudio(document.activeElement)) {
+      const button = event.target?.closest?.('button[data-key]');
+      // The donor prevents pointer default before claiming keyboard ownership.
+      // Move focus explicitly so a previously edited Studio field can yield it.
+      if (button && keyButtons.get(button.dataset.key) === button) button.focus({preventScroll: true});
+    }
   }, {capture: true});
 
   function completeCapture(sample) {
