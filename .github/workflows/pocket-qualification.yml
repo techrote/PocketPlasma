@@ -110,7 +110,7 @@ jobs:
             build/browser-bridge-result.json
             build/browser-interaction-result.json
             build/browser.png
-            build/browser-mobile.png
+            build/browser-mobile*.png
           if-no-files-found: warn
   windows-package:
     needs: host
@@ -153,33 +153,20 @@ jobs:
           Expand-Archive build/PocketPlasma-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/pocket extract"
           $root = Join-Path $env:RUNNER_TEMP 'pocket extract/PocketPlasma'
           $exe = Join-Path $root 'runtime/python.exe'
-          $script = Join-Path $root 'launch.py'
-          $site = Join-Path $root 'site'
           & $exe (Join-Path $root 'verify_package.py') $root --expected-source $head
           if ($LASTEXITCODE -ne 0) { throw 'extracted-package verification failed' }
           & $exe -I -c "import sys, serial, serial.serialwin32, websockets; from websockets.asyncio.server import serve; assert sys.version_info[:3] == (3, 14, 10); assert serial.VERSION == '3.5' and websockets.__version__ == '15.0.1'; assert '.whl' in serial.__file__ and '.whl' in websockets.__file__; print('Python', sys.version.split()[0], '- offline embedded bridge imports PASS; no device opened')"
           if ($LASTEXITCODE -ne 0) { throw 'portable bridge dependency import failed' }
           & $exe -B (Join-Path $root 'source/tools/serial_bridge.py') --help
           if ($LASTEXITCODE -ne 0) { throw 'portable bridge CLI startup failed' }
-          $proc = Start-Process -FilePath $exe -ArgumentList @('"' + $script + '"', '--site', '"' + $site + '"', '--no-open') -PassThru
-          try {
-            $success = $false
-            for ($i=0; $i -lt 40; $i++) {
-              if ($proc.HasExited) { throw 'portable launcher exited early' }
-              try {
-                $health = Invoke-RestMethod 'http://127.0.0.1:8000/__pocketplasma__/health' -TimeoutSec 2
-                if ($health.application -eq 'PocketPlasma' -and $health.source -eq $head -and $health.local_assets) {
-                  $response = Invoke-WebRequest 'http://127.0.0.1:8000/web/' -TimeoutSec 2
-                  if ($response.StatusCode -eq 200 -and $response.Content.Contains('pocket/controller.mjs')) { $success = $true; break }
-                }
-              } catch {}
-              Start-Sleep -Milliseconds 250
-            }
-            if (-not $success) { throw 'portable startup failed' }
-            Write-Host "Source $head - verified portable embedded-Python HTTP startup PASS (not CEF or physical hardware)"
-          } finally {
-            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id }
-          }
+          python tests/windows_entry_smoke.py --package $root --expected-source $head --output build/windows-entry-result.json
+          if ($LASTEXITCODE -ne 0) { throw 'generated Windows batch-entry startup failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PocketPlasma-Windows-entry-evidence
+          path: build/windows-entry-result.json
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: PocketPlasma-Windows-x64-local-assets-evaluator
