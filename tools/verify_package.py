@@ -1,0 +1,103 @@
+"""Verify an extracted PocketPlasma evaluator or its ZIP without extra packages.
+
+The manifest detects corruption and unintended changes. Authenticate the outer
+ZIP's SHA256 and source commit against the published build before trusting it.
+"""
+import argparse
+import hashlib
+import json
+import re
+import stat
+import zipfile
+from pathlib import Path, PurePosixPath
+
+SCHEMA = 'pocketplasma-package-v1'
+MANIFEST = 'MANIFEST.json'
+RESERVED = {'CON', 'PRN', 'AUX', 'NUL', *(f'COM{i}' for i in range(1, 10)), *(f'LPT{i}' for i in range(1, 10))}
+
+
+def valid_name(name):
+    if not isinstance(name, str):
+        return False
+    path = PurePosixPath(name)
+    return (isinstance(name, str) and name and '\\' not in name and ':' not in name
+            and not path.is_absolute() and str(path) == name
+            and all(part not in ('.', '..') and part.rstrip(' .') == part
+                    and part.split('.')[0].upper() not in RESERVED for part in path.parts))
+
+
+def _validate(read, names, expected_source=None):
+    try:
+        manifest = json.loads(read(MANIFEST))
+        build = json.loads(read('BUILD.json'))
+    except (KeyError, OSError, ValueError) as exc:
+        raise ValueError('missing or invalid package metadata') from exc
+    files = manifest.get('files') if isinstance(manifest, dict) else None
+    if not isinstance(manifest, dict) or manifest.get('schema') != SCHEMA or not isinstance(files, dict):
+        raise ValueError('invalid package manifest')
+    source = build.get('source') if isinstance(build, dict) else None
+    if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+        raise ValueError('package has no full source commit')
+    if expected_source is not None and source != expected_source:
+        raise ValueError(f'package source mismatch: expected {expected_source}, got {source}')
+    if set(names) != set(files) | {MANIFEST}:
+        raise ValueError('package file list differs from the manifest')
+    for name, row in files.items():
+        if not valid_name(name) or not isinstance(row, dict):
+            raise ValueError('unsafe package manifest entry')
+        content = read(name)
+        if (type(row.get('bytes')) is not int or len(content) != row['bytes'] or
+                hashlib.sha256(content).hexdigest() != row.get('sha256')):
+            raise ValueError('package content mismatch: ' + name)
+    return {'source': source, 'files': len(files), 'local_assets': build.get('local_assets') is True}
+
+
+def verify(path, expected_source=None):
+    path = Path(path)
+    if path.is_dir():
+        files = {}
+        for item in path.rglob('*'):
+            if item.is_symlink():
+                raise ValueError('package contains a symlink')
+            if item.is_file():
+                name = item.relative_to(path).as_posix()
+                if not valid_name(name):
+                    raise ValueError('unsafe package filename')
+                files[name] = item
+        if len({name.casefold() for name in files}) != len(files):
+            raise ValueError('package contains Windows filename collisions')
+        return _validate(lambda name: files[name].read_bytes(), files, expected_source)
+    with zipfile.ZipFile(path) as archive:
+        files = {}
+        total = 0
+        for item in archive.infolist():
+            if item.is_dir():
+                continue
+            name = item.filename.removeprefix('PocketPlasma/')
+            mode = item.external_attr >> 16
+            if (not item.filename.startswith('PocketPlasma/') or not valid_name(name)
+                    or stat.S_ISLNK(mode) or name in files):
+                raise ValueError('unsafe or duplicate package ZIP entry')
+            total += item.file_size
+            if item.file_size > 64 * 1024 * 1024 or total > 256 * 1024 * 1024:
+                raise ValueError('unexpected package size')
+            files[name] = item
+        if len({name.casefold() for name in files}) != len(files):
+            raise ValueError('package contains Windows filename collisions')
+        return _validate(lambda name: archive.read(files[name]), files, expected_source)
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('package', nargs='?', type=Path, default=Path(__file__).resolve().parent)
+    cli.add_argument('--expected-source')
+    args = cli.parse_args()
+    try:
+        result = verify(args.package, args.expected_source)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
+        cli.exit(1, f'Package verification FAILED: {exc}\n')
+    print(json.dumps({'verified': True, **result}, sort_keys=True))
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,60 @@
+{
+  "schema": "pocketplasma-assets-v1",
+  "assets": {
+    "pyodide/pyodide.mjs": {
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.28.2/full/pyodide.mjs",
+      "sha256": "cb1097b9da02894673f8596d23e8ca58f122ff36b5202a83cc463608870e9c2d",
+      "bytes": 16356
+    },
+    "pyodide/pyodide.asm.js": {
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.28.2/full/pyodide.asm.js",
+      "sha256": "d95b16f8e3114c802ba89ef50f2727dd53ac253ed8c420a805261c5dfa73e0c0",
+      "bytes": 1072977
+    },
+    "pyodide/pyodide.asm.wasm": {
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.28.2/full/pyodide.asm.wasm",
+      "sha256": "bfc24d3d89379e529aabea84e989294cffa797adcdbf8ff74019e690a06488d9",
+      "bytes": 8645911
+    },
+    "pyodide/python_stdlib.zip": {
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.28.2/full/python_stdlib.zip",
+      "sha256": "9fb268300c752b54e507b196fcb753e7a15326971e192ebe0396e12778a0df84",
+      "bytes": 2416715
+    },
+    "pyodide/pyodide-lock.json": {
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.28.2/full/pyodide-lock.json",
+      "sha256": "f6e6f42f451f42affbbcddb00e8c9a3278dcbf399f57aab9f3f568839a7ff4a6",
+      "bytes": 109732
+    },
+    "pyodide/LICENSE": {
+      "url": "https://raw.githubusercontent.com/pyodide/pyodide/0.28.2/LICENSE",
+      "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+      "bytes": 16725
+    },
+    "xterm/xterm.mjs": {
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/lib/xterm.mjs",
+      "sha256": "b336ec65a086c056d4804b3d4c2347da5663d3f23c3f25be866467bd8857ad59",
+      "bytes": 344970
+    },
+    "xterm/xterm.css": {
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/css/xterm.css",
+      "sha256": "854a7c0fb70e8b1a083c16797ab827299fb18744f5ad34f227b48337e33293c6",
+      "bytes": 7112
+    },
+    "xterm/LICENSE": {
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/LICENSE",
+      "sha256": "b569f629d00f2626a8100df2a1798210535621e42164dfd426a6fe5aac7b0ccd",
+      "bytes": 1261
+    },
+    "fit/addon-fit.mjs": {
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.11.0/lib/addon-fit.mjs",
+      "sha256": "2d87e1bddc73be9111de8beee5370c3bb7aac9c94e18e6f245f02ca741ef1769",
+      "bytes": 1967
+    },
+    "fit/LICENSE": {
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.11.0/LICENSE",
+      "sha256": "e256f01188af527e4d06d21d06fbf785ae9c50d4b328bf03cbe0ba7f0aa4228f",
+      "bytes": 1103
+    }
+  }
+}

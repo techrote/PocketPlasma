@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'web/pocket/**'
+      - 'vendor/plasmaterm/**'
       - 'tools/**'
       - 'firmware/**'
       - 'tests/**'
@@ -11,76 +12,104 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: pocket-qualification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   host:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integration/interactive-device-convergence-002'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      firmware_changed: ${{ steps.changes.outputs.firmware_changed }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact baseline host campaign
+      - name: Identify firmware changes for this update
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          git worktree add --detach "$RUNNER_TEMP/pocket-baseline" 446a8d9cf2e0ded0e8c08de722254b12325ed829
-          cd "$RUNNER_TEMP/pocket-baseline"
-          git rev-parse HEAD
-          python tools/prepare.py
-          node --test tests/pocket.test.mjs
-          python -m unittest discover -s tests -v
-          gcc -std=c11 -Wall -Wextra -Werror firmware/main/pocket_protocol.c tests/test_pocket_protocol.c -o /tmp/pocket-base
-          /tmp/pocket-base
-      - name: Exact successor host campaign
-        if: always()
+          baseline="$PR_BASE"
+          if [ -n "$EVENT_BEFORE" ] && git cat-file -e "$EVENT_BEFORE^{commit}" 2>/dev/null; then
+            baseline="$EVENT_BEFORE"
+          fi
+          if [ "$EVENT_NAME" = workflow_dispatch ] || [ -z "$baseline" ]; then
+            echo 'firmware_changed=true' >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$baseline" HEAD -- firmware .github/workflows/pocket-qualification.yml; then
+            echo 'firmware_changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'firmware_changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Exact-source host qualification
         run: |
           git rev-parse HEAD
           git diff --exit-code 446a8d9cf2e0ded0e8c08de722254b12325ed829 HEAD -- vendor/plasmaterm
           python tools/prepare.py
           node --test tests/*.test.mjs
           python -m unittest discover -s tests -v
-          gcc -std=c11 -Wall -Wextra -Werror firmware/main/pocket_protocol.c tests/test_pocket_protocol.c -o /tmp/pocket-current
-          /tmp/pocket-current
-          gcc -std=c11 -Wall -Wextra -Werror firmware/main/pocket_imu.c tests/test_pocket_imu.c -lm -o /tmp/pocket-imu
+          gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined firmware/main/pocket_protocol.c tests/test_pocket_protocol.c -o /tmp/pocket-protocol
+          /tmp/pocket-protocol
+          gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined firmware/main/pocket_imu.c tests/test_pocket_imu.c -lm -o /tmp/pocket-imu
           /tmp/pocket-imu
   browser:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integration/interactive-device-convergence-002'
+    needs: host
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: |
+      - uses: actions/cache@v4
+        with:
+          path: build/assets
+          key: pocket-renderer-assets-${{ hashFiles('tools/assets.lock.json') }}
+      - name: Exercise the real offline Pyodide and xterm pipeline
+        run: |
           python -m pip install playwright==1.52.0
           python -m playwright install --with-deps chromium
           python tools/local_assets.py --output build/assets
           python tools/prepare.py --assets build/assets
-          python tools/launch.py --no-open > /tmp/pocket-launch.log 2>&1 &
-          trap 'cat /tmp/pocket-launch.log' EXIT
-          for i in $(seq 1 50); do if curl -fsS http://127.0.0.1:8000/web/ >/dev/null; then break; fi; sleep 0.2; done
-          python tests/browser_smoke.py --offline
+          python tests/browser_smoke.py --site build/site --offline --output build/browser-result.json --screenshot build/browser.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PocketPlasma-browser-evidence
+          path: |
+            build/browser-result.json
+            build/browser.png
+          if-no-files-found: warn
   windows-package:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integration/interactive-device-convergence-002'
+    needs: host
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Build and extract portable evaluator
+      - uses: actions/cache@v4
+        with:
+          path: build/assets
+          key: pocket-renderer-assets-${{ hashFiles('tools/assets.lock.json') }}
+      - name: Build, verify and launch the source-exact portable evaluator
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -91,33 +120,44 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'asset acquisition failed' }
           python -m tools.package_windows --python-zip $zip --output build/PocketPlasma-Windows-x64.zip --source $head --assets build/assets
           if ($LASTEXITCODE -ne 0) { throw 'packaging failed' }
+          python tools/verify_package.py build/PocketPlasma-Windows-x64.zip --expected-source $head
+          if ($LASTEXITCODE -ne 0) { throw 'archive verification failed' }
           Expand-Archive build/PocketPlasma-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/pocket extract"
           $root = Join-Path $env:RUNNER_TEMP 'pocket extract/PocketPlasma'
           $exe = Join-Path $root 'runtime/python.exe'
           $script = Join-Path $root 'launch.py'
           $site = Join-Path $root 'site'
-          $proc = Start-Process -FilePath $exe -ArgumentList @('"' + $script + '"','--site','"' + $site + '"','--no-open') -PassThru
+          & $exe (Join-Path $root 'verify_package.py') $root --expected-source $head
+          if ($LASTEXITCODE -ne 0) { throw 'extracted-package verification failed' }
+          $proc = Start-Process -FilePath $exe -ArgumentList @('"' + $script + '"', '--site', '"' + $site + '"', '--no-open') -PassThru
           try {
             $success = $false
             for ($i=0; $i -lt 40; $i++) {
+              if ($proc.HasExited) { throw 'portable launcher exited early' }
               try {
-                $response = Invoke-WebRequest 'http://127.0.0.1:8000/web/' -TimeoutSec 2
-                if ($response.StatusCode -eq 200 -and $response.Content.Contains('pocket/controller.mjs')) { $success = $true; break }
+                $health = Invoke-RestMethod 'http://127.0.0.1:8000/__pocketplasma__/health' -TimeoutSec 2
+                if ($health.application -eq 'PocketPlasma' -and $health.source -eq $head -and $health.local_assets) {
+                  $response = Invoke-WebRequest 'http://127.0.0.1:8000/web/' -TimeoutSec 2
+                  if ($response.StatusCode -eq 200 -and $response.Content.Contains('pocket/controller.mjs')) { $success = $true; break }
+                }
               } catch {}
               Start-Sleep -Milliseconds 250
             }
             if (-not $success) { throw 'portable startup failed' }
-            Write-Host 'Portable embedded-Python evaluator startup and staged HTML PASS (not CEF)'
+            Write-Host "Source $head - verified portable embedded-Python HTTP startup PASS (not CEF or physical hardware)"
           } finally {
             if (-not $proc.HasExited) { Stop-Process -Id $proc.Id }
           }
       - uses: actions/upload-artifact@v4
         with:
           name: PocketPlasma-Windows-x64-local-assets-evaluator
-          path: build/PocketPlasma-Windows-x64.zip
+          path: |
+            build/PocketPlasma-Windows-x64.zip
+            build/PocketPlasma-Windows-x64.zip.sha256
           if-no-files-found: error
   firmware:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integration/interactive-device-convergence-002'
+    needs: host
+    if: needs.host.outputs.firmware_changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     container: espressif/idf:v6.1
@@ -125,6 +165,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - name: Compile candidate, never flash
         shell: bash
         run: |
@@ -133,6 +174,13 @@ jobs:
           idf.py --version
           idf.py set-target esp32s3
           idf.py build
+          python - <<'PY'
+          import hashlib, json, pathlib, subprocess
+          root = pathlib.Path('build')
+          binaries = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*.bin')}
+          source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          (root / 'SOURCE.json').write_text(json.dumps({'source': source, 'flashed': False, 'sha256': binaries}, indent=2) + '\n')
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: PocketPlasma-ESP32S3-unflashed-build
@@ -141,4 +189,5 @@ jobs:
             firmware/build/bootloader/bootloader.bin
             firmware/build/partition_table/partition-table.bin
             firmware/build/flasher_args.json
+            firmware/build/SOURCE.json
           if-no-files-found: error

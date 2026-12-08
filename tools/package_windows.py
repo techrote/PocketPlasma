@@ -1,45 +1,195 @@
-"""Build a Windows x64 evaluator from a supplied official Python embeddable ZIP.
-The pinned vendor remains in the package; web dependencies still use CDN URLs.
+"""Build an auditable Windows evaluator from a full Git commit and pinned Python.
+
+The bundle includes the complete corresponding source, renderer licences, an
+integrity manifest and a standalone verifier. No working-tree edits are staged
+under an unrelated source identity.
 """
 import argparse
+import datetime
 import hashlib
+import io
 import json
+import os
+import re
 import shutil
+import subprocess
+import sys
+import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
-from tools.prepare import ROOT,stage
 
-def package(embedded,output,source,assets=None):
-    embedded=Path(embedded);output=Path(output)
-    with tempfile.TemporaryDirectory() as tmp:
-        root=Path(tmp)/'PocketPlasma';root.mkdir()
-        stage(root/'site',assets)
-        runtime=root/'runtime';runtime.mkdir()
-        with zipfile.ZipFile(embedded) as z:
-            for member in z.infolist():
-                # Python embeddable distribution is flat; refuse unexpected paths.
-                if member.is_dir() or Path(member.filename).name!=member.filename or '/' in member.filename or '\\' in member.filename:
-                    raise ValueError('unexpected embedded Python member')
-                with z.open(member) as src,(runtime/member.filename).open('wb') as dst:shutil.copyfileobj(src,dst)
-        if not (runtime/'python.exe').is_file():raise ValueError('not a Windows embeddable Python distribution')
-        shutil.copyfile(ROOT/'tools'/'launch.py',root/'launch.py')
-        shutil.copytree(ROOT/'vendor'/'plasmaterm',root/'source'/'vendor'/'plasmaterm')
-        shutil.copytree(ROOT/'web'/'pocket',root/'source'/'web'/'pocket')
-        shutil.copytree(ROOT/'docs',root/'docs')
-        (root/'Launch.cmd').write_text('@echo off\ncd /d "%~dp0"\n"%~dp0runtime\\python.exe" "%~dp0launch.py" --site "%~dp0site" %*\n',encoding='ascii')
-        dependencies='Renderer assets are bundled locally.' if assets is not None else 'Internet is required for pinned Pyodide and xterm assets.'
-        (root/'START HERE.txt').write_text('Double-click Launch.cmd. Keep its window open. '+dependencies+' Browser simulator needs no board. Optional: Launch.cmd --asciiomium "C:\\path\\asciiomium_live.exe". Not a physical or CEF qualification.\n')
-        (root/'BUILD.json').write_text(json.dumps({'source':source,'python_zip_sha256':hashlib.sha256(embedded.read_bytes()).hexdigest(),'local_assets':assets is not None,'physical_tested':False},indent=2)+'\n')
-        output.parent.mkdir(parents=True,exist_ok=True)
-        with zipfile.ZipFile(output,'w',compression=zipfile.ZIP_DEFLATED) as z:
-            for path in sorted(root.rglob('*')):
-                if path.is_file():z.write(path,path.relative_to(root.parent).as_posix())
-if __name__=='__main__':
-    cli=argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('--python-zip',required=True,type=Path)
-    cli.add_argument('--output',required=True,type=Path)
-    cli.add_argument('--source',required=True)
-    cli.add_argument('--assets',type=Path)
-    args=cli.parse_args()
-    package(args.python_zip,args.output,args.source,args.assets)
+try:
+    from tools.prepare import ROOT
+    from tools.local_assets import verify as verify_assets
+    from tools.verify_package import SCHEMA, valid_name, verify
+except ModuleNotFoundError:
+    from prepare import ROOT
+    from local_assets import verify as verify_assets
+    from verify_package import SCHEMA, valid_name, verify
+
+PYTHON_URL = 'https://www.python.org/ftp/python/3.13.5/python-3.13.5-embed-amd64.zip'
+PYTHON_SHA256 = '7d2650fd9d1b9d002d4a315d5f354247fd6a44f30517c7ef577b08f57a0fb6d9'
+PYTHON_BYTES = 10903542
+
+
+def digest(path):
+    with Path(path).open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def git(*args):
+    return subprocess.check_output(['git', '-C', str(ROOT), *args])
+
+
+def export_source(destination, source):
+    if not re.fullmatch(r'[0-9a-f]{40}', source):
+        raise ValueError('--source must be the full 40-character Git commit SHA')
+    actual = git('rev-parse', '--verify', source + '^{commit}').decode().strip()
+    if actual != source:
+        raise ValueError('source is not the requested commit')
+    archive = git('archive', '--format=tar', source)
+    with tarfile.open(fileobj=io.BytesIO(archive), mode='r:') as stream:
+        for member in stream.getmembers():
+            if member.isdir():
+                continue
+            if not member.isfile() or not valid_name(member.name):
+                raise ValueError('unexpected source archive entry: ' + member.name)
+            target = destination / member.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with stream.extractfile(member) as src, target.open('wb') as dst:
+                shutil.copyfileobj(src, dst)
+    # These are the build-time helpers imported by this process. The renderer,
+    # launcher and all other sources below come only from the exported commit.
+    for name in ('package_windows.py', 'verify_package.py', 'assets.lock.json'):
+        if (destination / 'tools' / name).read_bytes() != (ROOT / 'tools' / name).read_bytes():
+            raise ValueError('packaging tools differ from --source; commit changes or use the matching checkout')
+    return git('rev-parse', source + '^{tree}').decode().strip()
+
+
+def extract_python(embedded, destination):
+    if embedded.stat().st_size != PYTHON_BYTES or digest(embedded) != PYTHON_SHA256:
+        raise ValueError('Python ZIP does not match the pinned official Windows x64 runtime: ' + PYTHON_URL)
+    destination.mkdir()
+    with zipfile.ZipFile(embedded) as archive:
+        names = set()
+        for member in archive.infolist():
+            name = member.filename
+            if (member.is_dir() or not valid_name(name) or '/' in name
+                    or name.casefold() in names):
+                raise ValueError('unexpected embedded Python member')
+            names.add(name.casefold())
+            with archive.open(member) as src, (destination / name).open('wb') as dst:
+                shutil.copyfileobj(src, dst)
+    for name in ('python.exe', 'python313.dll', 'python313.zip', 'python313._pth', 'LICENSE.txt'):
+        if not (destination / name).is_file():
+            raise ValueError('incomplete Windows embeddable Python distribution')
+
+
+def write_json(path, data):
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+
+
+def package(embedded, output, source, assets=None):
+    embedded = Path(embedded).resolve()
+    output = Path(output).resolve()
+    assets = Path(assets).resolve() if assets is not None else None
+    if assets is not None:
+        verify_assets(assets)
+    with tempfile.TemporaryDirectory(prefix='pocket-package-') as tmp:
+        root = Path(tmp) / 'PocketPlasma'
+        root.mkdir()
+        source_root = root / 'source'
+        source_tree = export_source(source_root, source)
+        extract_python(embedded, root / 'runtime')
+        command = [sys.executable, '-B', str(source_root / 'tools' / 'prepare.py'), '--output', str(root / 'site')]
+        if assets is not None:
+            command += ['--assets', str(assets)]
+        subprocess.run(command, cwd=source_root, check=True)
+        provenance = root / 'site' / 'POCKETPLASMA_PROVENANCE.json'
+        metadata = json.loads(provenance.read_text(encoding='utf-8'))
+        metadata['integration_sha'] = source
+        write_json(provenance, metadata)
+        shutil.copyfile(source_root / 'tools' / 'launch.py', root / 'launch.py')
+        shutil.copyfile(source_root / 'tools' / 'verify_package.py', root / 'verify_package.py')
+        shutil.copytree(source_root / 'docs', root / 'docs')
+        launch = (
+            '@echo off\r\ncd /d "%~dp0"\r\n'
+            '"%~dp0runtime\\python.exe" "%~dp0launch.py" --site "%~dp0site" %*\r\n'
+            'if errorlevel 1 (\r\n  echo.\r\n  echo PocketPlasma could not start. See the message above.\r\n  pause\r\n)\r\n'
+        )
+        for name in ('Launch.cmd', '000PLAY.bat'):
+            (root / name).write_bytes(launch.encode('ascii'))
+        (root / 'Verify.cmd').write_bytes((
+            '@echo off\r\ncd /d "%~dp0"\r\n'
+            '"%~dp0runtime\\python.exe" "%~dp0verify_package.py" "%~dp0." %*\r\n'
+            'pause\r\n'
+        ).encode('ascii'))
+        dependencies = 'Renderer assets are bundled locally.' if assets is not None else 'Internet is required for pinned Pyodide and xterm assets.'
+        (root / 'START-HERE.txt').write_text(
+            'PocketPlasma - Windows x64 evaluator\n\n'
+            'Extract the complete ZIP, then double-click 000PLAY.bat or Launch.cmd.\n'
+            'Keep the server window open. Close it with Ctrl+C when finished.\n'
+            + dependencies + '\nThe browser simulator needs no board.\n\n'
+            'If port 8000 is in use: Launch.cmd --port 8001\n'
+            'For a matching serial bridge, start it separately with --web-port 8001.\n'
+            'Optional external ASCIIomium: Launch.cmd --asciiomium "C:\\path\\asciiomium_live.exe"\n'
+            'Verify.cmd checks every file. BUILD.json identifies the exact source commit.\n'
+            'Complete corresponding source and licences are in source/.\n\n'
+            'Draft/HOLD: this package is not proof of physical hardware, CEF permissions,\n'
+            'sensor orientation, LED wiring or thermal acceptance. See docs/.\n', encoding='utf-8')
+        write_json(root / 'BUILD.json', {
+            'schema': SCHEMA, 'source': source, 'source_tree': source_tree,
+            'python_url': PYTHON_URL, 'python_zip_sha256': PYTHON_SHA256,
+            'local_assets': assets is not None, 'physical_tested': False,
+        })
+        manifest = {'schema': SCHEMA, 'files': {}}
+        for path in sorted(root.rglob('*')):
+            if path.is_file():
+                manifest['files'][path.relative_to(root).as_posix()] = {
+                    'sha256': digest(path), 'bytes': path.stat().st_size,
+                }
+        write_json(root / 'MANIFEST.json', manifest)
+        # Use a fixed timestamp and permissions so equivalent inputs yield the
+        # same archive; host filesystem metadata must not change its identity.
+        timestamp = int(git('show', '-s', '--format=%ct', source).decode().strip())
+        epoch = max(315532800, min(timestamp, 4354819198))
+        date = datetime.datetime.fromtimestamp(epoch, datetime.timezone.utc).timetuple()[:6]
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(prefix='.' + output.name, suffix='.tmp', dir=output.parent, delete=False) as handle:
+            temporary = Path(handle.name)
+        try:
+            with zipfile.ZipFile(temporary, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+                for path in sorted(root.rglob('*')):
+                    if not path.is_file():
+                        continue
+                    info = zipfile.ZipInfo(path.relative_to(root.parent).as_posix(), date_time=date)
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    info.create_system = 3
+                    info.external_attr = 0o100644 << 16
+                    archive.writestr(info, path.read_bytes(), compresslevel=6)
+            result = verify(temporary, source)
+            archive_sha = digest(temporary)
+            os.replace(temporary, output)
+            output.with_suffix(output.suffix + '.sha256').write_text(archive_sha + '  ' + output.name + '\n', encoding='utf-8')
+        finally:
+            temporary.unlink(missing_ok=True)
+        return {'output': str(output), 'sha256': archive_sha, **result}
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('--python-zip', required=True, type=Path)
+    cli.add_argument('--output', required=True, type=Path)
+    cli.add_argument('--source', required=True)
+    cli.add_argument('--assets', type=Path)
+    args = cli.parse_args()
+    try:
+        result = package(args.python_zip, args.output, args.source, args.assets)
+    except (OSError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+        cli.exit(1, f'Packaging failed: {exc}\n')
+    print(json.dumps(result, sort_keys=True))
+
+
+if __name__ == '__main__':
+    main()

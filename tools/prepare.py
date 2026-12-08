@@ -3,6 +3,7 @@
 import argparse
 import json
 import shutil
+import tempfile
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -11,23 +12,47 @@ REQUIRED=('LICENSE','plasma.py','plasma_config_gen.py','web/index.html',
           'web/plasma-browser.js','web/plasma-worker.js','web/plasma-lut-editor.mjs')
 PIN='dfad2ddbdaa62438194a771ad4086ed1c2cfbff0'
 
-def stage(dest,assets=None):
+def _check_destination(dest):
     dest=Path(dest)
     if dest.exists() and not dest.is_dir():raise ValueError('staging destination must be a directory')
     resolved=dest.resolve()
-    protected=(ROOT.resolve(),UPSTREAM.resolve(),(ROOT/'web').resolve(),(ROOT/'tools').resolve(),(ROOT/'firmware').resolve(),(ROOT/'tests').resolve(),(ROOT/'docs').resolve(),(ROOT/'.git').resolve())
+    protected=(ROOT.resolve(),*(ROOT/name for name in ('vendor','web','tools','firmware','tests','docs','.git','.github')))
+    protected=tuple(path.resolve() for path in protected)
     if any(resolved==p or resolved in p.parents for p in protected) or any(p in resolved.parents for p in protected[1:]):
         raise ValueError('unsafe staging destination')
     if dest.is_symlink():raise ValueError('staging destination must not be a symlink')
     if dest.exists():
         try:marker=json.loads((dest/'POCKETPLASMA_PROVENANCE.json').read_text(encoding='utf-8'))
         except (OSError,ValueError):raise ValueError('refusing to replace an unmarked directory')
-        if marker.get('schema')!='pocketplasma-stage-v1' or marker.get('source')!='techrote/PlasmaTerm':
+        if not isinstance(marker,dict) or marker.get('schema')!='pocketplasma-stage-v1' or marker.get('source')!='techrote/PlasmaTerm':
             raise ValueError('refusing to replace an unmarked directory')
+
+def stage(dest,assets=None):
+    """Build a replacement completely before removing the last usable site.
+
+    Missing or corrupt offline assets used to leave a half-staged, unmarked site
+    that could not be retried without manually deleting it. Both the replacement
+    and the rollback live beside the destination, on the same filesystem.
+    """
+    dest=Path(dest)
+    _check_destination(dest)
     for name in REQUIRED:
         if not (UPSTREAM/name).is_file():
             raise FileNotFoundError(UPSTREAM/name)
-    if dest.exists():shutil.rmtree(dest)
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.'+dest.name+'-stage-',dir=dest.parent) as tmp:
+        replacement=Path(tmp)/'site'
+        metadata=_build(replacement,assets)
+        _check_destination(dest)
+        previous=Path(tmp)/'previous'
+        if dest.exists():dest.rename(previous)
+        try:replacement.rename(dest)
+        except OSError:
+            if previous.exists():previous.rename(dest)
+            raise
+    return metadata
+
+def _build(dest,assets):
     shutil.copytree(UPSTREAM,dest)
     pocket=ROOT/'web'/'pocket'
     target=dest/'web'/'pocket'
