@@ -1,0 +1,31 @@
+{
+  "schema": "pocketplasma-webgl-experiment-v1",
+  "version": "0.19.0",
+  "xterm_version": "6.0.0",
+  "official_package_source": "https://github.com/xtermjs/xterm.js/blob/6.0.0/addons/addon-webgl/package.json",
+  "npm_tarball": {
+    "shasum": "02533c3f7c0af3ac9a44bbb095cbd47d48e90c25",
+    "tarball": "https://registry.npmjs.org/@xterm/addon-webgl/-/addon-webgl-0.19.0.tgz",
+    "fileCount": 27,
+    "integrity": "sha512-b3fMOsyLVuCeNJWxolACEUED0vm7qC0cy4wRvf3oURSzDTYVQiGPhTnhWZwIHdvC48Y+oLhvYXnY4XDXPoJo6A==",
+    "signatures": [
+      {
+        "sig": "MEYCIQDtwNtMbCwqgs+6lFsi04lQRra5hUNKWNHtCitpgVxpRwIhAPCJnPOMEuuBy2jtbVCvioPOL+oxK4/ANbQs0pQzcTKK",
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      }
+    ],
+    "unpackedSize": 2358509
+  },
+  "assets": {
+    "webgl/addon-webgl.mjs": {
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/addon-webgl@0.19.0/lib/addon-webgl.mjs",
+      "bytes": 126558,
+      "sha256": "5ac2cbbb8a861ba99176eda0ee91f10c08de32d091e3488edf699ad111131ebb"
+    },
+    "webgl/LICENSE": {
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/addon-webgl@0.19.0/LICENSE",
+      "bytes": 1103,
+      "sha256": "21b975c39532001d431dc3b2c29fbff691d83f370833a66b54698bda290fde0e"
+    }
+  }
+}

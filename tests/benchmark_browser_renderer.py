@@ -42,7 +42,15 @@ ADAPTER = r"""
     setCharacterSize(12,false,false);setTerminalLetterSpacing(0);
   }
   prepareLayout();
-  let active=null, expected=null, dimensions=null, paused=false;
+  let active=null, expected=null, dimensions=null, paused=false, renderEvents=0;
+  terminal.onRender(()=>{renderEvents+=1;});
+  function observeAnimation(timestamp){
+    if(!active)return;
+    if(active.previousAnimation!==null&&active.animationIntervals.length<2000)
+      active.animationIntervals.push(timestamp-active.previousAnimation);
+    active.previousAnimation=timestamp;
+    active.animationHandle=requestAnimationFrame(observeAnimation);
+  }
   const donorWrite=terminal.write.bind(terminal);
   terminal.write=function(data,callback){
     const started=performance.now();
@@ -76,13 +84,18 @@ ADAPTER = r"""
     state(){return {ready:bridge.ready,paused,dimensions,terminal:{columns:terminal.cols,lines:terminal.rows}};},
     begin(){
       active={started:performance.now(),presented:metrics.presentedFrames,
-        received:metrics.receivedFrames,dropped:metrics.droppedFrames,metrics:[],writes:[]};
+        received:metrics.receivedFrames,dropped:metrics.droppedFrames,renderEvents,
+        metrics:[],writes:[],animationIntervals:[],previousAnimation:null};
+      active.animationHandle=requestAnimationFrame(observeAnimation);
     },
     end(){
       const capture=active;active=null;
+      cancelAnimationFrame(capture.animationHandle);
+      delete capture.animationHandle;delete capture.previousAnimation;
       return {...capture,elapsedMs:performance.now()-capture.started,
         presented:metrics.presentedFrames-capture.presented,received:metrics.receivedFrames-capture.received,
-        dropped:metrics.droppedFrames-capture.dropped,dimensions};
+        dropped:metrics.droppedFrames-capture.dropped,renderEvents:renderEvents-capture.renderEvents,dimensions,
+        graphics:window.__pocketGraphics?.status()||{requested:'dom',active:'dom'}};
     },
   });
 })();
@@ -93,7 +106,7 @@ def git(*args):
     return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
 
 
-def prepare_revision(ref, label, work, assets):
+def prepare_revision(ref, label, work, assets, webgl_assets=None):
     sha = git('rev-parse', f'{ref}^{{commit}}')
     source = work / (label + '-source')
     source.mkdir()
@@ -103,11 +116,18 @@ def prepare_revision(ref, label, work, assets):
     site = work / 'sites' / label
     subprocess.run([sys.executable, str(source / 'tools/prepare.py'), '--output', str(site), '--assets', str(assets)],
                    check=True, cwd=source, stdout=subprocess.DEVNULL)
+    experiment = None
+    if webgl_assets is not None:
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from tools.graphics_experiment import install
+        experiment = install(site, webgl_assets)
     browser = site / 'web/plasma-browser.js'
     browser.write_text(browser.read_text(encoding='utf-8') + '\n' + ADAPTER, encoding='utf-8')
     return {'commit': sha, 'tree': git('rev-parse', f'{sha}^{{tree}}'),
             'python_hook_sha256': hashlib.sha256((source / 'web/pocket/python-hook.py').read_bytes()).hexdigest(),
-            'worker_hook_sha256': hashlib.sha256((source / 'web/pocket/worker-hook.js').read_bytes()).hexdigest()}, source
+            'worker_hook_sha256': hashlib.sha256((source / 'web/pocket/worker-hook.js').read_bytes()).hexdigest(),
+            'graphics_experiment': experiment}, source
 
 
 def configuration(source, destination):
@@ -125,6 +145,7 @@ def configuration(source, destination):
 
 def summarize(result):
     samples = result.pop('writes')
+    animation = result.pop('animationIntervals')
     worker = result['metrics']
     if not worker:
         raise RuntimeError('measurement interval contained no worker metrics; increase --sample-ms')
@@ -134,12 +155,16 @@ def summarize(result):
     result['terminal_write_ms_median'] = statistics.median(samples) if samples else None
     result['terminal_write_ms_p95'] = sorted(samples)[int(.95 * (len(samples) - 1))] if samples else None
     result['terminal_write_samples'] = len(samples)
+    result['render_event_fps'] = result['renderEvents'] * 1000 / result['elapsedMs']
+    result['animation_callback_interval_ms_median'] = statistics.median(animation) if animation else None
+    result['animation_callback_interval_ms_p95'] = sorted(animation)[int(.95 * (len(animation) - 1))] if animation else None
+    result['animation_callback_samples'] = len(animation)
     return result
 
 
 def performance_snapshot(session):
     values = {item['name']: item['value'] for item in session.send('Performance.getMetrics')['metrics']}
-    return {name: values[name] for name in ('JSHeapUsedSize', 'JSHeapTotalSize', 'Nodes', 'Documents',
+    return {name: values[name] for name in ('Timestamp', 'JSHeapUsedSize', 'JSHeapTotalSize', 'Nodes', 'Documents',
             'TaskDuration', 'ScriptDuration', 'LayoutDuration', 'RecalcStyleDuration') if name in values}
 
 
@@ -171,8 +196,9 @@ def run(args):
     results = []
     with tempfile.TemporaryDirectory(prefix='pocket-browser-benchmark-') as tmp:
         work = Path(tmp)
-        before, source = prepare_revision(args.baseline, 'before', work, assets)
-        after, _ = prepare_revision(args.candidate, 'after', work, assets)
+        before, source = prepare_revision(args.baseline, 'before', work, assets, args.webgl_assets)
+        after, _ = prepare_revision(args.candidate, 'after', work, assets, args.webgl_assets)
+        before['graphics_requested'], after['graphics_requested'] = args.graphics_before, args.graphics_after
         config = configuration(source, work / 'benchmark.conf')
         handler = functools.partial(QuietHandler, directory=str(work / 'sites'))
         server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
@@ -183,9 +209,13 @@ def run(args):
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(headless=True)
                 browser_session = browser.new_browser_cdp_session()
+                system_info = browser_session.send('SystemInfo.getInfo')['gpu']
+                gpu = {'devices': system_info.get('devices', []),
+                    'auxAttributes': {key: value for key, value in system_info.get('auxAttributes', {}).items()
+                                      if key in ('glRenderer', 'glVendor', 'glVersion', 'displayType', 'passthroughCmdDecoder')}}
                 pages, sessions, contexts, errors, blocked, crashes = [], [], [], [], [], []
                 phase = {'phase': 'startup'}
-                for label in ('before', 'after'):
+                for label, renderer in (('before', args.graphics_before), ('after', args.graphics_after)):
                     context = browser.new_context(viewport={'width': 1280, 'height': 900}, service_workers='block')
                     context.add_init_script("localStorage.setItem('plasmaterm.web-v0.2b.config', " + json.dumps(config) + ');')
                     def route(request):
@@ -204,8 +234,13 @@ def run(args):
                             'status': 'crashed', 'before': before, 'after': after, 'crashes': crashes,
                             'results': results}, indent=2) + '\n', encoding='utf-8')
                     page.on('crash', crashed)
-                    page.goto(origin + label + '/web/', wait_until='domcontentloaded', timeout=90000)
+                    page.goto(origin + label + '/web/?graphics=' + renderer, wait_until='domcontentloaded', timeout=90000)
                     page.wait_for_function('window.__pocketBenchmark?.state().ready && window.__plasmaMetrics.presentedFrames > 3', timeout=120000)
+                    if args.webgl_assets is not None:
+                        page.wait_for_function('window.__pocketGraphics && !window.__pocketGraphics.status().pending', timeout=10000)
+                        graphics = page.evaluate('window.__pocketGraphics.status()')
+                        if graphics['active'] != renderer:
+                            raise RuntimeError(f'requested {renderer} renderer unavailable: {graphics}')
                     page.evaluate('window.__pocketBenchmark.pause()')
                     page.wait_for_function('window.__pocketBenchmark.state().paused', timeout=10000)
                     session = context.new_cdp_session(page)
@@ -226,6 +261,9 @@ def run(args):
                             page.evaluate('window.__pocketBenchmark.begin()')
                             page.wait_for_timeout(args.sample_ms)
                             readings[version] = summarize(page.evaluate('window.__pocketBenchmark.end()'))
+                            expected_renderer = (args.graphics_before, args.graphics_after)[version]
+                            if readings[version]['graphics']['active'] != expected_renderer:
+                                raise RuntimeError(f'graphics changed during measurement: {readings[version]["graphics"]}')
                             after_performance = performance_snapshot(sessions[version])
                             readings[version]['main_thread_before'] = before_performance
                             readings[version]['main_thread_after'] = after_performance
@@ -249,14 +287,17 @@ def run(args):
             server.shutdown(); server.server_close(); thread.join(timeout=5)
     return {'schema': 'pocket-browser-renderer-comparison-v1', 'status': 'complete', 'before': before, 'after': after,
             'browser': 'Chromium ' + version, 'platform': platform.platform(),
+            'gpu': gpu,
             'asset_manifest_sha256': hashlib.sha256((assets / 'MANIFEST.json').read_bytes()).hexdigest(),
             'measurement_adapter_sha256': hashlib.sha256(ADAPTER.encode()).hexdigest(),
+            'benchmark_script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             'configuration_sha256': hashlib.sha256(config.encode()).hexdigest(),
             'warmup_ms': args.warmup_ms, 'sample_ms': args.sample_ms,
             'font_px': 12, 'viewport': {'width': 1280, 'height': 900}, 'target_fps': 60, 'motion': 'neutral',
             'scope': 'Real local-asset Pyodide/ANSI/xterm, matched fixed grids/font/config, hidden panels and frozen controller inputs; '
                      'inactive worker paused; alternating order. Presented counts are donor terminal.write completions, '
-                     'not compositor paints. Linux headless observation, not CEF/Windows/hardware qualification.',
+                     'not compositor paints. Render events and animation callbacks likewise do not establish compositor paints. '
+                     'Linux headless observation, not CEF/Windows/hardware qualification.',
             'results': results}
 
 
@@ -265,6 +306,9 @@ if __name__ == '__main__':
     cli.add_argument('--baseline', default=BASELINE)
     cli.add_argument('--candidate', default='HEAD')
     cli.add_argument('--assets', type=Path, required=True)
+    cli.add_argument('--webgl-assets', type=Path, help='Optional verified addon asset directory; stages identical graphics experiment in both pages')
+    cli.add_argument('--graphics-before', choices=('dom', 'webgl'), default='dom')
+    cli.add_argument('--graphics-after', choices=('dom', 'webgl'), default='dom')
     cli.add_argument('--output', type=Path, required=True)
     cli.add_argument('--warmup-ms', type=int, default=2000)
     cli.add_argument('--sample-ms', type=int, default=1200)
@@ -280,6 +324,8 @@ if __name__ == '__main__':
             raise ValueError('modes must be 0..11')
         if args.warmup_ms < 1000 or args.sample_ms < 1000:
             raise ValueError('warmup and sampling windows must be at least 1000 ms')
+        if 'webgl' in (args.graphics_before, args.graphics_after) and args.webgl_assets is None:
+            raise ValueError('WebGL measurements require --webgl-assets')
     except ValueError as error:
         cli.error(str(error))
     result = run(args)
