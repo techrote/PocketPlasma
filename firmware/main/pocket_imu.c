@@ -1,6 +1,7 @@
 #include "pocket_imu.h"
 #include <math.h>
 #define DEG 57.295779513f
+#define RAD .01745329252f
 static float wrap(float value){
     float w=fmodf(value+180.f,360.f);
     if(w<0.f)w+=360.f;
@@ -16,20 +17,37 @@ bool pp_imu_update(pp_imu_state_t *s,float ax,float ay,float az,
     if(!isfinite(g)||g<.1f||g>16.f)return false;
     *gravity=g;
     if(dt<=0.f||dt>.2f)pp_imu_reset(s);
-    const float p=atan2f(-ax,hypotf(ay,az))*DEG,r=atan2f(ay,az)*DEG;
+    ax/=g;ay/=g;az/=g;
     // Trust gravity only near 1g. Linear acceleration at ~1g remains ambiguous.
     const float trust=fmaxf(0.f,1.f-fabsf(g-1.f)/.35f);
     if(!s->valid){
         if(trust<.5f)return false;
-        s->pitch=p;s->roll=r;s->valid=true;
-        return true;
+        s->gravity_x=ax;s->gravity_y=ay;s->gravity_z=az;
+        s->valid=true;
+    }else{
+        /* Rotate gravity in BODY coordinates by the inverse gyro rotation.
+         * Independent Euler angle integration fails on combined rotations,
+         * particularly near a 90-degree roll. A gravity vector uses all three
+         * angular rates while deliberately keeping no absolute yaw state. */
+        const float wx=gx*RAD,wy=gy*RAD,wz=gz*RAD;
+        const float speed=hypotf(hypotf(wx,wy),wz);
+        if(!isfinite(speed))return false;
+        float x=s->gravity_x,y=s->gravity_y,z=s->gravity_z;
+        if(speed>1e-7f){
+            const float ux=wx/speed,uy=wy/speed,uz=wz/speed;
+            const float c=cosf(speed*dt),sn=sinf(speed*dt),dot=ux*x+uy*y+uz*z;
+            const float next_x=x*c+(y*uz-z*uy)*sn+ux*dot*(1.f-c);
+            const float next_y=y*c+(z*ux-x*uz)*sn+uy*dot*(1.f-c);
+            const float next_z=z*c+(x*uy-y*ux)*sn+uz*dot*(1.f-c);
+            x=next_x;y=next_y;z=next_z;
+        }
+        const float correction=(1.f-expf(-dt/.92f))*trust;
+        x+=(ax-x)*correction;y+=(ay-y)*correction;z+=(az-z)*correction;
+        const float norm=hypotf(hypotf(x,y),z);
+        if(!isfinite(norm)||norm<1e-6f)return false;
+        s->gravity_x=x/norm;s->gravity_y=y/norm;s->gravity_z=z/norm;
     }
-    // Gravity-referenced complementary filter. Wrapped residual prevents a false
-    // 360-degree correction. No magnetometer and no absolute yaw estimate.
-    const float correction=(1.f-expf(-dt/.92f))*trust;
-    const float predicted_pitch=wrap(s->pitch+gy*dt);
-    const float predicted_roll=wrap(s->roll+gx*dt);
-    s->pitch=wrap(predicted_pitch+correction*pp_angle_delta(p,predicted_pitch));
-    s->roll=wrap(predicted_roll+correction*pp_angle_delta(r,predicted_roll));
+    s->pitch=atan2f(-s->gravity_x,hypotf(s->gravity_y,s->gravity_z))*DEG;
+    s->roll=wrap(atan2f(s->gravity_y,s->gravity_z)*DEG);
     return true;
 }
