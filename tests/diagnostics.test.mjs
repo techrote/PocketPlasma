@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MeasurementWindow, workerMeasurement, parseProvenance} from '../web/pocket/diagnostics.mjs';
+import {MeasurementWindow, workerMeasurement, rendererStatus, parseProvenance} from '../web/pocket/diagnostics.mjs';
 
 test('display rates are counter deltas over the actual measured interval', () => {
   const measurement = new MeasurementWindow();
@@ -55,6 +55,18 @@ test('worker generation rate uses the worker interval instead of bucket arrival 
   assert.equal(measured.averageComputeMs, 3.25);
   assert.equal(workerMeasurement({}).producedFps, null);
   assert.equal(workerMeasurement({metricsWindowFrames: 0, metricsWindowMs: 1000}).producedFps, 0);
+});
+
+test('renderer failure status distinguishes terminal imports, fatal workers and rejected controls', () => {
+  assert.deepEqual(rendererStatus(), {state: 'starting', error: null});
+  assert.equal(rendererStatus({donorError: 'PlasmaTerm could not load its terminal: 404'}).state, 'failed');
+  assert.equal(rendererStatus({donorError: 'PlasmaTerm could not start: Python failed'}).state, 'failed');
+  assert.equal(rendererStatus({ready: true, donorError: 'Control was rejected: invalid gain'}).state, 'ready');
+  assert.equal(rendererStatus({lifecycle: {state: 'failed', error: 'Worker failed'}}).error, 'Worker failed');
+  assert.equal(rendererStatus({ready: true, fatalError: 'lost worker'}).state, 'failed');
+  assert.equal(rendererStatus({fatalError: 'x'.repeat(10000)}).error.length, 360);
+  // A fresh ready message can arrive before the donor hides the old overlay.
+  assert.equal(rendererStatus({lifecycle: {state: 'ready', error: null}, donorError: 'PlasmaTerm could not start: old error'}).state, 'ready');
 });
 
 test('diagnostic provenance is bounded and never substitutes an upstream SHA for integration identity', () => {

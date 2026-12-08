@@ -3,7 +3,7 @@ import {MotionMapper, validateMapping} from './motion.mjs';
 import {dimRgb, matrixFrame, smoothRgb, paintPreview, mapMatrixFrame, COMMISSIONING_PATTERNS, DEFAULT_MATRIX_LAYOUT} from './led.mjs';
 import {WebSerialTransport, LocalBridgeTransport} from './transport.mjs';
 import {MatrixCompanion} from './companion.mjs';
-import {MeasurementWindow, workerMeasurement, measuredNumber, parseProvenance} from './diagnostics.mjs';
+import {MeasurementWindow, workerMeasurement, rendererStatus, measuredNumber, parseProvenance} from './diagnostics.mjs';
 import {
   COMPOSITIONS, availableStorage, loadPreset, savePreset, validatePreset, PresetLibrary,
   presetFile, parsePreset, MAX_PRESET_BYTES, MotionRecording, ReplayTimeline, parseRecording,
@@ -24,6 +24,12 @@ root.innerHTML = `
   <div id="pp-body">
     <section class="pp-section pp-compose" aria-labelledby="pp-compose-title">
       <div class="pp-section-heading"><h2 id="pp-compose-title">Composition</h2><span id="pp-engine">Starting renderer…</span></div>
+      <div id="pp-renderer-failure" class="pp-renderer-failure" role="status" aria-live="polite" hidden>
+        <strong>The renderer is unavailable</strong>
+        <p id="pp-renderer-error"></p>
+        <p class="pp-help">Motion controls, recordings and presets still work. Export your work before reloading. Check the local launcher or missing renderer files, then reload this page to try again.</p>
+        <button id="pp-renderer-diagnostics">Open diagnostics</button>
+      </div>
       <div class="pp-selector">
         <button id="pp-comp-prev" class="pp-icon" aria-label="Previous composition">‹</button>
         <select id="pp-composition" aria-label="Composition" aria-describedby="pp-description"></select>
@@ -197,6 +203,7 @@ let stageOnLoad = new URLSearchParams(location.search).get('stage') === '1';
 let runtimeWasReady = false;
 let diagnosticData = null, lastMeasurement = 0, provenance = null, provenancePromise = null;
 let connectionReason = '', previousConnection = null;
+let rendererState = {state: 'starting', error: null};
 const recording = new MotionRecording();
 const plasma = () => window.__pocketPlasmaBridge;
 const hardwareMode = () => mode === 'usb' || mode === 'bridge';
@@ -216,7 +223,9 @@ function move(motion) {
   plasma()?.motion(lastMotion);
 }
 function command(name) {
-  if (!plasma()?.command(name)) status('The renderer is still starting. Try that control again in a moment.');
+  if (!plasma()?.command(name)) status(rendererState.state === 'failed'
+    ? 'This control needs the renderer. Open diagnostics for the loading error; your motion take and presets are still available.'
+    : 'The renderer is still starting. Try that control again in a moment.');
 }
 function finishRecording(message = '') {
   if (!recordingOpen) return;
@@ -502,7 +511,11 @@ $('pp-shot').addEventListener('click', async () => {
   try {
     const bridge = plasma();
     const frame = bridge?.captureAsync ? await bridge.captureAsync() : bridge?.capture();
-    if (!frame) { status('Waiting for a complete terminal frame. Try capture again after the renderer starts.'); return; }
+    if (!frame) {
+      status(rendererState.state === 'failed' ? 'PNG capture needs the renderer. You can still export motion, presets and diagnostics.'
+        : 'Waiting for a complete terminal frame. Try capture again after the renderer starts.');
+      return;
+    }
     const source = document.createElement('canvas'); source.width = frame.width; source.height = frame.height;
     const context = source.getContext('2d'), pixels = context.createImageData(frame.width, frame.height);
     for (let i = 0; i < frame.width * frame.height; i++) {
@@ -755,6 +768,30 @@ window.addEventListener('pageshow', event => { if (event.persisted) { simulate()
 
 const countText = value => Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString() : '—';
 const numberText = (value, unit) => measuredNumber(value) !== null ? value.toFixed(1) + unit : '—';
+function readRendererStatus(runtime = plasma()?.diagnostics?.() ?? {}) {
+  const donor = document.getElementById('status');
+  return rendererStatus({ready: Boolean(plasma()?.ready), lifecycle: runtime.lifecycle,
+    fatalError: runtime.fatalError,
+    donorError: donor?.classList.contains('error') && !donor.hidden ? donor.textContent : ''});
+}
+function syncRendererStatus(runtime) {
+  const next = readRendererStatus(runtime);
+  if (next.state !== rendererState.state || next.error !== rendererState.error) {
+    const previous = rendererState;
+    rendererState = next;
+    $('pp-renderer-failure').hidden = next.state !== 'failed';
+    $('pp-renderer-error').textContent = next.error ?? '';
+    if (next.state === 'failed') {
+      setCollapsed(false);
+      status('Renderer unavailable. Motion controls, recordings and presets are still available.');
+    } else if (previous.state === 'failed' && next.state === 'ready') {
+      status('Renderer ready. Your motion controls and saved take are unchanged.');
+    }
+  }
+  $('pp-engine').textContent = next.state === 'ready' ? 'Renderer live' : next.state === 'failed' ? 'Renderer unavailable' : 'Starting renderer…';
+  $('pp-engine').dataset.ready = String(next.state === 'ready');
+  $('pp-engine').dataset.state = next.state;
+}
 function updateDiagnostics(now, force = false) {
   if (!force && now - lastMeasurement < 250) return diagnosticData;
   lastMeasurement = now;
@@ -777,6 +814,7 @@ function updateDiagnostics(now, force = false) {
     renderer: runtime.renderer ?? null, ledSample: runtime.ledSample ?? null,
     expiredMotionCount: runtime.expiredMotionCount ?? null,
     controlErrors: runtime.controlErrors ?? null, lastControlError: runtime.lastControlError ?? '',
+    rendererStatus: readRendererStatus(runtime),
     deviceSampleAgeMs: hardwareMode() && hasSample ? Math.max(0, now - lastSample) : null,
     transport: transport ? {...transport} : null,
     previousConnection,
@@ -798,7 +836,7 @@ function updateDiagnostics(now, force = false) {
   $('pp-diag-led').textContent = [transport?.sent, transport?.replaced].map(countText).join(' / ');
   $('pp-diag-errors').textContent = [runtime.controlErrors, runtime.ledSample?.errors].map(countText).join(' / ');
   $('pp-diag-expired').textContent = countText(runtime.expiredMotionCount);
-  $('pp-diag-last-error').textContent = runtime.lastControlError || transport?.lastError || 'No errors reported.';
+  $('pp-diag-last-error').textContent = diagnosticData.rendererStatus.error || runtime.lastControlError || transport?.lastError || 'No errors reported.';
   $('pp-diag-previous').hidden = !previousConnection;
   if (previousConnection) {
     const label = previousConnection.source === 'usb' ? 'USB' : 'bridge';
@@ -832,6 +870,10 @@ function readProvenance() {
 $('pp-diagnostics').addEventListener('toggle', () => {
   if ($('pp-diagnostics').open) { updateDiagnostics(performance.now(), true); void readProvenance(); }
 });
+$('pp-renderer-diagnostics').addEventListener('click', () => {
+  $('pp-diagnostics').open = true;
+  $('pp-diagnostics').querySelector('summary').focus();
+});
 $('pp-restart-metrics').addEventListener('click', () => {
   measurement.reset(); updateDiagnostics(performance.now(), true); status('New measurement window started.');
 });
@@ -860,10 +902,9 @@ function refreshUi(now) {
   if (mode === 'sim' && $('pp-demo').value !== 'manual') {
     roll.value = raw.roll; pitch.value = raw.pitch; twist.value = raw.yawRate; updateSliderLabels();
   }
-  const ready = Boolean(plasma()?.ready);
-  $('pp-engine').textContent = ready ? 'Renderer live' : 'Starting renderer…';
-  $('pp-engine').dataset.ready = String(ready);
   const metrics = plasma()?.diagnostics?.();
+  syncRendererStatus(metrics);
+  const ready = rendererState.state === 'ready';
   $('pp-runtime-info').textContent = metrics?.presentedFrames ? `${metrics.presentedFrames.toLocaleString()} terminal frames` : ready ? 'Real PlasmaTerm terminal output' : 'Preview available while loading';
   if (recordingOpen) {
     const elapsed = Math.min(600000, now - recording.started);
@@ -934,6 +975,7 @@ function frame() {
 syncControls(); syncLibrary(); syncMatrixLayout(); syncTestIndex(); updateMode();
 window.__pocketDiagnostics = () => ({
   mode, stale, count, ledSource, composition: preset.composition, plasmaReady: Boolean(plasma()?.ready),
+  rendererState: {...rendererState},
   motion: {...lastMotion}, suspended, connectionState, presetCount: library.entries.length,
   recording: {active: recordingOpen, samples: recording.frames.length, duration: recording.frames.at(-1)?.ms ?? 0},
   replay: replay ? {playing: replay.playing, position: replay.position, duration: replay.duration, loop: replay.loop, rate: replay.rate, skipped: replaySkipped} : null,

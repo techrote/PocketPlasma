@@ -53,6 +53,23 @@ export function workerMeasurement(worker) {
   };
 }
 
+// Import failures can happen before the runtime bridge exists. The pinned
+// donor reports those through #status; worker failures use the typed lifecycle
+// once the bridge is present. Rejected controls are not renderer failures.
+export function rendererStatus({ready = false, lifecycle, fatalError, donorError = ''} = {}) {
+  const bounded = value => typeof value === 'string' ? value.trim().slice(0, 360) : '';
+  const failure = bounded(lifecycle?.error) || bounded(fatalError);
+  if (lifecycle?.state === 'failed' || failure) {
+    return {state: 'failed', error: failure || 'The renderer worker stopped unexpectedly.'};
+  }
+  if (lifecycle?.state === 'ready') return {state: 'ready', error: null};
+  const message = bounded(donorError);
+  if (/^PlasmaTerm (?:could not (?:start|load its terminal):|needs HTTP\.)/.test(message)) {
+    return {state: 'failed', error: message};
+  }
+  return {state: ready ? 'ready' : 'starting', error: null};
+}
+
 export function parseProvenance(text) {
   if (typeof text !== 'string' || text.length > 128 * 1024) throw new RangeError('Source manifest is too large');
   const value = JSON.parse(text);

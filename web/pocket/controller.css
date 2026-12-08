@@ -44,6 +44,10 @@ body.pocket-studio-layout #plasma-window:not(.is-maximized) .toolbar-drag-region
 #pocket-controller h2 { margin: 0; color: var(--pp-text); font-size: 12px; font-weight: 700; }
 #pocket-controller #pp-engine { color: #c7b68f; font-size: 10px; }
 #pocket-controller #pp-engine[data-ready="true"] { color: #9dcbb5; }
+#pocket-controller #pp-engine[data-state="failed"] { color: #ffc1b9; }
+#pocket-controller .pp-renderer-failure { margin: 9px 0; padding: 9px; border: 1px solid #88574e; border-radius: 5px; background: #302125; color: #ffdad4; font-size: 11px; }
+#pocket-controller .pp-renderer-failure p { overflow-wrap: anywhere; }
+#pocket-controller .pp-renderer-failure .pp-help { color: #d5bfc2; }
 #pocket-controller p { margin: 6px 0; }
 #pocket-controller .pp-description { min-height: 3em; color: var(--pp-muted); font-size: 11px; line-height: 1.5; margin: 8px 0 10px; }
 #pocket-controller .pp-selector { display: flex; align-items: stretch; gap: 5px; }

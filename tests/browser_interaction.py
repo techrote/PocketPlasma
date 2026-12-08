@@ -441,6 +441,80 @@ def denied_storage_case(page):
     return page.evaluate('__pocketDiagnostics()')
 
 
+def startup_failure_cases(browser, url, external, screenshot=None):
+    results = {}
+    for fault in ('terminal_asset_404', 'python_loader_rejected'):
+        context = guarded_context(browser, url, external)
+        if fault == 'terminal_asset_404':
+            context.route('**/web/assets/xterm/xterm.mjs', lambda route: route.fulfill(
+                status=404, content_type='text/javascript', body='/* deliberately missing test asset */',
+            ))
+        else:
+            # Exercise the actual worker startup rejection path without a
+            # network dependency or a second Python/WASM instance.
+            context.route('**/web/assets/pyodide/pyodide.mjs', lambda route: route.fulfill(
+                status=200, content_type='text/javascript',
+                body='export async function loadPyodide() { throw new Error("Synthetic Python startup failure"); }',
+            ))
+        page = context.new_page()
+        observed_errors = []
+        page.on('pageerror', lambda error: observed_errors.append(str(error)))
+        try:
+            page.goto(url, wait_until='domcontentloaded')
+            page.wait_for_function('window.__pocketDiagnostics?.().rendererState?.state === "failed"')
+            assert page.locator('#pp-renderer-failure').is_visible()
+            assert page.locator('#pp-engine').text_content() == 'Renderer unavailable'
+            assert not page.evaluate('__pocketDiagnostics().plasmaReady')
+            if fault == 'terminal_asset_404':
+                assert 'could not load its terminal' in page.locator('#pp-renderer-error').text_content()
+                assert all('xterm.mjs' in error for error in observed_errors), observed_errors
+            else:
+                assert 'Synthetic Python startup failure' in page.locator('#pp-renderer-error').text_content()
+                assert page.evaluate('__pocketPlasmaBridge.diagnostics().lifecycle.state') == 'failed'
+                assert not observed_errors, observed_errors
+            if screenshot:
+                screenshot.parent.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(screenshot.with_name(screenshot.stem + '-' + fault + '.png')))
+
+            origin = page.evaluate('performance.timeOrigin')
+            page.locator('#pp-roll').fill('35')
+            page.wait_for_function('__pocketDiagnostics().motion.x > .5')
+            page.wait_for_function('__pocketDiagnostics().ledSource === "procedural fallback"')
+            page.locator('#pp-recording > summary').click()
+            page.locator('#pp-record').click()
+            page.wait_for_function('__pocketDiagnostics().recording.samples >= 3')
+            page.locator('#pp-record').click()
+            with page.expect_download() as saved:
+                page.locator('#pp-export').click()
+            take = json.loads(Path(saved.value.path()).read_text(encoding='utf-8'))
+            assert len(take['frames']) >= 3 and take['initialState']['schema'] == 'pocket-mapper-state-v1'
+
+            page.locator('#pp-presets > summary').click()
+            page.locator('#pp-preset-name').fill('Renderer recovery')
+            page.locator('#pp-save-new').click()
+            assert page.evaluate('__pocketDiagnostics().presetCount') == 1
+            page.locator('#pp-renderer-diagnostics').click()
+            assert page.locator('#pp-diagnostics').get_attribute('open') is not None
+            with page.expect_download() as exported:
+                page.locator('#pp-export-diagnostics').click()
+            report = json.loads(Path(exported.value.path()).read_text(encoding='utf-8'))
+            assert report['measurements']['rendererStatus']['state'] == 'failed'
+            assert report['measurements']['browserWindow'] is None
+            assert page.evaluate('performance.timeOrigin') == origin
+            assert page.evaluate('__pocketDiagnostics().recording.samples') == len(take['frames'])
+            results[fault] = {'renderer_status': report['measurements']['rendererStatus'],
+                              'recorded_samples': len(take['frames']), 'preset_saved': True,
+                              'diagnostics_exported': True, 'page_reloaded': False,
+                              'expected_import_errors': observed_errors}
+        except Exception:
+            print(json.dumps({'fault': fault, 'page_errors': observed_errors,
+                              'state': page.evaluate('window.__pocketDiagnostics?.()')}, indent=2), flush=True)
+            raise
+        finally:
+            context.close()
+    return results
+
+
 def run(url, browser_name='chromium', screenshot=None):
     external, errors = [], []
     def page_error(error):
@@ -480,6 +554,9 @@ def run(url, browser_name='chromium', screenshot=None):
             stage = stage_entry_case(page)
             denied_storage = denied_storage_case(page)
             print('PASS Stage keyboard recovery and unavailable-storage fallback', flush=True)
+            context.close()
+            startup = startup_failure_cases(browser, url, external, screenshot)
+            print('PASS failed-start recovery with usable motion, presets and exports', flush=True)
             assert not errors, errors
             assert not external, external
             return {
@@ -490,6 +567,7 @@ def run(url, browser_name='chromium', screenshot=None):
                 'matrix_preview': matrix,
                 'diagnostics_export': diagnostics,
                 'stage_entry': stage,
+                'startup_failures': startup,
                 'mobile_donor_controls': mobile, 'denied_storage': denied_storage,
                 'page_errors': errors, 'external_requests': external,
             }
