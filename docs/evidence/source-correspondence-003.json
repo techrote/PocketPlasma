@@ -1,6 +1,6 @@
 {
   "schema": "pocketplasma-source-correspondence-v1",
-  "published_history_through": "38522b27e25327b416a1df4cff2ca9ee700b0776",
+  "published_history_through": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
   "scope": "Integration commit identifiers referenced by the retained documentation/evidence and available in the local project history. External donor/SDK identities are outside this mapping.",
   "method": "Compare full Git tree identities, then independently require an empty git diff between each recorded and mapped published commit.",
   "interpretation": "Some host observations retain local worktree commit IDs. Publication reproduced their file trees with different commit metadata. An identical-tree mapping preserves source bytes; it does not create a new test execution or qualify later changes. Unmapped local revisions have no asserted whole-repository public equivalent.",
@@ -214,6 +214,19 @@
         "docs/evidence/studio-003-preset-storage-review.json"
       ],
       "published_commit_with_identical_tree": "edb8274a2f5eaf4950e5f1e22917f455dc801fab",
+      "equivalence": "identical complete Git tree"
+    },
+    {
+      "recorded_commit": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
+      "tree": "d2bd80247ebb9a6b41953b72c9bbd7a7bc90a634",
+      "references": [
+        "docs/ACCEPTANCE.md",
+        "docs/evidence/delivery-d10d508.json",
+        "docs/evidence/bridge-reconnect-d10d508.json",
+        "docs/evidence/bridge-003-final-d10d508-context.json.gz",
+        "docs/evidence/bridge-003-final-d10d508-result.json.gz"
+      ],
+      "published_commit_with_identical_tree": "d10d5089ce5b3454c8b717ebd2fc03e8b698437c",
       "equivalence": "identical complete Git tree"
     },
     {
