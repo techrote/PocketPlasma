@@ -11,6 +11,29 @@ frameLoop = function () {
   return pocketDonorFrameLoop();
 };
 
+let pocketProducedFramesTotal = 0, pocketMetricsWindowMs = 0;
+const pocketDonorOfferFrame = offerFrame;
+offerFrame = function (frame) {
+  pocketProducedFramesTotal++;
+  return pocketDonorOfferFrame(frame);
+};
+const pocketDonorPostMetrics = postMetrics;
+postMetrics = function (now) {
+  pocketMetricsWindowMs = now - metricsWindowStarted;
+  return pocketDonorPostMetrics(now);
+};
+const pocketDonorPostMessage = self.postMessage.bind(self);
+self.postMessage = function (message, ...options) {
+  if (message?.type === 'metrics' && message.metrics) {
+    message = {...message, metrics: {...message.metrics,
+      metricsWindowMs: pocketMetricsWindowMs,
+      metricsWindowFrames: producedFrames,
+      producedFramesTotal: pocketProducedFramesTotal,
+    }};
+  }
+  return pocketDonorPostMessage(message, ...options);
+};
+
 const pocketMotionLease = new MotionLease(() => {
   if (!runtime) return;
   try {

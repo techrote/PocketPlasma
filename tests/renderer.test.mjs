@@ -54,6 +54,8 @@ test('worker expiry, command and composition wiring enforce the typed boundary',
     self: {addEventListener: (_, fn) => { listener = fn; }, postMessage: data => messages.push(data)},
     flushRuntimeState: () => flushes++,
     frameLoop: () => ++loops,
+    offerFrame: frame => frame,
+    postMetrics: () => context.self.postMessage({type: 'metrics', metrics: {producedFps: 4}}),
     metricsWindowStarted: -20000, producedFrames: 5, computeTotal: 999,
     performance: {now: timer.now},
   };
@@ -78,6 +80,14 @@ test('worker expiry, command and composition wiring enforce the typed boundary',
   assert.equal(context.metricsWindowStarted, 10000);
   assert.equal(context.producedFrames, 0);
   assert.equal(context.computeTotal, 0);
+  context.producedFrames = 4;
+  for (let index = 0; index < 4; index++) assert.equal(context.offerFrame('ansi'), 'ansi');
+  context.postMetrics(11000);
+  const metrics = messages.at(-1).metrics;
+  assert.equal(metrics.metricsWindowMs, 1000);
+  assert.equal(metrics.metricsWindowFrames, 4);
+  assert.equal(metrics.producedFramesTotal, 4);
+  assert.equal(metrics.producedFps, 4);
 });
 
 test('transient controls reject non-finite, negative magnitude and out-of-range fields', () => {

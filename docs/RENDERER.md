@@ -81,6 +81,11 @@ after Pyodide initialization. Cold-start loading time is not included in the
 first production-rate bucket. Presentation rate should still be calculated
 from completed-frame deltas over elapsed time; worker production and visible
 presentation are separate clocks.
+Each worker metrics message also includes `metricsWindowMs` (the actual
+production interval), `metricsWindowFrames` (frames in that interval), and
+`producedFramesTotal` (cumulative successful frame generation). These counters
+arrive at the donor's ordinary metrics cadence; UI repaint timing is not their
+measurement interval.
 
 ## Matrix orientation and explicit test patterns
 
