@@ -6,9 +6,10 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
   // This viewport is an animated instrument, not a terminal prompt. Hiding the
   // text cursor leaves keyboard input intact and removes a white cell overlay.
   terminal.write('\x1b[?25l');
-  let ledCache = null, sampledFrame = -1, sampledAt = 0, samplingErrors = 0, resizedAtFrame = -1;
+  let ledCache = null, sampledFrame = -1, sampledAt = 0, samplingErrors = 0, invalidatedAtFrame = -1;
   let capturePending = null, expiredMotionCount = 0, controlErrors = 0, lastControlError = null;
   let fatalError = null;
+  let pageActive = true, visibilitySent = null, scheduling = null;
 
   const inStudio = element => Boolean(element?.closest?.('#pocket-controller'));
   const donorEditingControlActive = editingControlActive;
@@ -34,13 +35,39 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
   function failRenderer(message) {
     fatalError = String(message || 'Renderer worker failed').slice(0, 240);
     runtimeReady = false;
+    invalidateSampling();
+    completeCapture(null);
+    syncRendererVisibility();
+  }
+
+  function invalidateSampling() {
     ledCache = null;
     sampledFrame = -1;
-    completeCapture(null);
+    // An already-started terminal write belongs to the previous geometry or
+    // visibility epoch. Its later callback must not make stale cells live again.
+    invalidatedAtFrame = metrics.presentedFrames + (terminalWriting ? 1 : 0);
+  }
+
+  function syncRendererVisibility(force = false) {
+    const visible = pageActive && document.visibilityState === 'visible' && fatalError === null;
+    if (!force && visible === visibilitySent) return;
+    if (visible !== visibilitySent) {
+      invalidateSampling();
+      completeCapture(null);
+    }
+    visibilitySent = visible;
+    // Pause before acknowledging a discarded queued frame, so the worker cannot
+    // flush an obsolete pending frame in response to that acknowledgement.
+    worker.postMessage({type: 'pocketVisibility', visible});
+    if (!visible && latestFrame !== null) {
+      latestFrame = null;
+      metrics.droppedFrames++;
+      worker.postMessage({type: 'framePresented'});
+    }
   }
 
   function sample(width, height, filtered = false) {
-    if (!runtimeReady || !metrics.presentedFrames || metrics.presentedFrames <= resizedAtFrame
+    if (!runtimeReady || visibilitySent === false || !metrics.presentedFrames || metrics.presentedFrames <= invalidatedAtFrame
         || terminalWriting || liveResizing) return null;
     try {
       return sampleTerminalGrid(terminal, width, height, {filtered});
@@ -70,7 +97,7 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
 
   function captureAsync(timeoutMs = 1500) {
     const immediate = capture();
-    if (immediate || !runtimeReady) return Promise.resolve(immediate);
+    if (immediate || !runtimeReady || visibilitySent === false) return Promise.resolve(immediate);
     if (capturePending) return capturePending.promise;
     const timeout = Number.isFinite(timeoutMs) ? Math.max(100, Math.min(3000, timeoutMs)) : 1500;
     const pending = {};
@@ -109,11 +136,19 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
       }
     });
   });
-  terminal.onResize?.(() => {
-    ledCache = null;
-    sampledFrame = -1;
-    resizedAtFrame = metrics.presentedFrames;
-  });
+  terminal.onResize?.(invalidateSampling);
+  const donorReceiveFrame = receiveFrame;
+  receiveFrame = frame => {
+    if (visibilitySent === false) {
+      metrics.receivedFrames++;
+      metrics.droppedFrames++;
+      terminalElement.dataset.receivedFrames = String(metrics.receivedFrames);
+      terminalElement.dataset.droppedFrames = String(metrics.droppedFrames);
+      worker.postMessage({type: 'framePresented'});
+      return;
+    }
+    donorReceiveFrame(frame);
+  };
   worker.addEventListener('message', ({data}) => {
     if (data?.type === 'pocketMotionExpired') expiredMotionCount++;
     if (data?.type === 'controlError') {
@@ -121,21 +156,30 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
       lastControlError = String(data.message ?? '').slice(0, 240);
     }
     if (data?.type === 'error') failRenderer(data.message);
+    if (data?.type === 'pocketRenderState'
+        && ['visible', 'resizePaused', 'paused'].every(key => typeof data[key] === 'boolean')) {
+      scheduling = {visible: data.visible, resizePaused: data.resizePaused, paused: data.paused,
+        producedFramesAtChange: Number.isSafeInteger(data.producedFramesAtChange) && data.producedFramesAtChange >= 0
+          ? data.producedFramesAtChange : null};
+    }
     if (data?.type === 'ready') {
       fatalError = null;
       // The donor's first-fit can race its async worker startup. Commit the
       // actual terminal grid now; otherwise a final column can remain blank.
       fitWorkspace();
+      syncRendererVisibility(true);
     }
   });
   worker.addEventListener('error', event => failRenderer(event.message || 'Renderer worker encountered an uncaught error'));
   worker.addEventListener('messageerror', () => failRenderer('Renderer worker message could not be decoded'));
-  window.addEventListener('pagehide', () => completeCapture(null));
+  document.addEventListener('visibilitychange', () => syncRendererVisibility());
+  window.addEventListener('pagehide', () => { pageActive = false; syncRendererVisibility(); });
+  window.addEventListener('pageshow', () => { pageActive = true; syncRendererVisibility(); });
 
   window.__pocketPlasmaBridge = Object.freeze({
     get ready() { return runtimeReady; },
     motion(data) {
-      if (!runtimeReady || !validMotion(data)) return false;
+      if (!runtimeReady || visibilitySent === false || !validMotion(data)) return false;
       // Copy only the typed transient payload, not arbitrary caller properties.
       const {x, y, twist, magnitude} = data;
       worker.postMessage({type: 'pocketMotion', motion: {x, y, twist, magnitude}});
@@ -166,6 +210,7 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
         ready: runtimeReady,
         lifecycle: {state: fatalError ? 'failed' : runtimeReady ? 'ready' : 'starting', error: fatalError},
         fatalError,
+        scheduling: scheduling ? {...scheduling} : null,
         presentedFrames: metrics.presentedFrames,
         terminalWriteMs: metrics.terminalWriteMs,
         renderer: metrics.worker?.pocket ?? null,
@@ -183,4 +228,5 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
       };
     },
   });
+  syncRendererVisibility();
 })();

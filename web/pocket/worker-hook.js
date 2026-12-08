@@ -12,6 +12,18 @@ frameLoop = function () {
 };
 
 let pocketProducedFramesTotal = 0, pocketMetricsWindowMs = 0;
+let pocketRenderVisible = true, pocketResizePaused = false;
+
+function pocketApplyPauseState() {
+  // The donor's resize handler runs first. Reapply both independent reasons so
+  // a commit in a hidden page, or visibility recovery during a drag, cannot
+  // accidentally resume computation. The frame loop itself is unchanged.
+  renderPaused = !pocketRenderVisible || pocketResizePaused;
+  if (renderPaused) pendingFrame = null;
+  self.postMessage({type: 'pocketRenderState', visible: pocketRenderVisible,
+    resizePaused: pocketResizePaused, paused: renderPaused,
+    producedFramesAtChange: pocketProducedFramesTotal});
+}
 const pocketDonorOfferFrame = offerFrame;
 offerFrame = function (frame) {
   pocketProducedFramesTotal++;
@@ -45,10 +57,24 @@ const pocketMotionLease = new MotionLease(() => {
 });
 
 self.addEventListener('message', ({data}) => {
-  if (!runtime || !data) return;
+  if (!data) return;
+  if (data.type === 'pocketVisibility') {
+    if (typeof data.visible !== 'boolean') return;
+    const previouslyVisible = pocketRenderVisible;
+    pocketRenderVisible = data.visible;
+    pocketApplyPauseState();
+    if (!pocketRenderVisible && previouslyVisible && runtime) {
+      try { runtime.pocket_set_motion(0, 0, 0, 0); }
+      catch (error) { self.postMessage({type: 'controlError', message: String(error)}); }
+    }
+  } else if (data.type === 'resizePause' || data.type === 'resizeCommit') {
+    pocketResizePaused = data.type === 'resizePause';
+    pocketApplyPauseState();
+  }
+  if (!runtime) return;
   if (data.type === 'pocketMotion') {
     const motion = data.motion;
-    if (!validMotion(motion)) return;
+    if (!pocketRenderVisible || !validMotion(motion)) return;
     try {
       runtime.pocket_set_motion(motion.x, motion.y, motion.twist, motion.magnitude);
       pocketMotionLease.renew();

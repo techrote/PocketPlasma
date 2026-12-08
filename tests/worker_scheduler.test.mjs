@@ -39,7 +39,7 @@ function deterministicClock() {
   };
 }
 
-function scheduler() {
+function scheduler({ initialized = true } = {}) {
   const clock = deterministicClock(), messages = [], listeners = [], motions = [];
   let steps = 0, columns = 32, rows = 24, fps = 60, latest = null, loop;
   const runtime = {
@@ -64,12 +64,13 @@ function scheduler() {
   const withoutImports = path => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/^import .*;\s*$/gm, '');
   vm.runInContext(withoutImports('../vendor/plasmaterm/web/plasma-worker.js') + '\n' +
                   withoutImports('../web/pocket/worker-hook.js'), context);
-  vm.runInContext('runtime = fixtureRuntime;', context);
+  if (initialized) vm.runInContext('runtime = fixtureRuntime;', context);
   return {
     clock, messages, motions,
     steps: () => steps,
     latest: () => latest,
     frames: () => messages.filter(message => message.type === 'frame'),
+    initialize() { vm.runInContext('runtime = fixtureRuntime;', context); },
     state: () => structuredClone(vm.runInContext('({running,renderPaused,hostReady,pendingFrame,coalescedFrames})', context)),
     send(data) { for (const listener of listeners) listener({ data }); },
     start() { loop = vm.runInContext('running = true; frameLoop();', context); },
@@ -99,6 +100,89 @@ test('an unresponsive presentation host retains only one newest pending frame', 
     await worker.clock.advance(17);
     assert.equal(worker.state().pendingFrame, worker.latest());
   } finally { await worker.stop(); }
+});
+
+test('visibility and resize pauses remain independent through repeated transitions', async () => {
+  const worker = scheduler();
+  worker.start();
+  try {
+    for (let index = 0; index < 50; index++) {
+      await worker.clock.advance(40);
+      worker.send({ type: 'pocketVisibility', visible: false });
+      const pausedAt = worker.steps(), posted = worker.frames().length;
+      assert.equal(worker.state().pendingFrame, null);
+      worker.send({ type: 'framePresented' });
+      worker.send({ type: 'resizePause' });
+      const columns = 48 + index % 5;
+      // A geometry commit while hidden must not restart field computation.
+      worker.send({ type: 'resizeCommit', columns, lines: 28 });
+      await worker.clock.advance(200);
+      assert.equal(worker.steps(), pausedAt);
+      assert.equal(worker.frames().length, posted);
+      worker.send({ type: 'resizePause' });
+      // Likewise, becoming visible cannot end a separate ongoing resize.
+      worker.send({ type: 'pocketVisibility', visible: true });
+      await worker.clock.advance(200);
+      assert.equal(worker.steps(), pausedAt);
+      assert.equal(worker.state().renderPaused, true);
+      worker.send({ type: 'resizeCommit', columns, lines: 28 });
+      await worker.clock.advance(20);
+      assert.ok(worker.steps() > pausedAt && worker.steps() <= pausedAt + 2,
+        'recovery produces current frames without replaying missed intervals');
+      assert.match(worker.frames().at(-1).frame, new RegExp(`:${columns}x28$`));
+      worker.send({ type: 'framePresented' });
+    }
+  } finally { await worker.stop(); }
+});
+
+test('hidden motion is neutralized immediately and its existing lease still expires', async () => {
+  const worker = scheduler();
+  worker.start();
+  try {
+    const motion = { x: 1, y: -1, twist: .5, magnitude: 1 };
+    worker.send({ type: 'pocketMotion', motion });
+    await worker.clock.advance(100);
+    worker.send({ type: 'pocketVisibility', visible: false });
+    const pausedAt = worker.steps();
+    assert.deepEqual(worker.motions, [[1, -1, .5, 1], [0, 0, 0, 0]]);
+    await worker.clock.advance(600);
+    worker.send({ type: 'pocketMotion', motion });
+    // An invalid visibility payload cannot unlock the hidden renderer either.
+    for (const visible of [1, 'true', null, undefined]) worker.send({ type: 'pocketVisibility', visible });
+    assert.equal(worker.state().renderPaused, true);
+    assert.equal(worker.motions.length, 2);
+    await worker.clock.advance(100);
+    assert.equal(worker.steps(), pausedAt);
+    assert.deepEqual(worker.motions.at(-1), [0, 0, 0, 0]);
+    assert.equal(worker.messages.filter(message => message.type === 'pocketMotionExpired').length, 1);
+    worker.send({ type: 'pocketVisibility', visible: true });
+    const resumed = worker.messages.filter(message => message.type === 'pocketRenderState').at(-1);
+    assert.equal(resumed.producedFramesAtChange, pausedAt);
+    await worker.clock.advance(20);
+    assert.ok(worker.steps() > pausedAt && worker.steps() <= pausedAt + 2);
+  } finally { await worker.stop(); }
+});
+
+test('visibility survives cold startup and never restarts a stopped loop', async () => {
+  const worker = scheduler({ initialized: false });
+  worker.send({ type: 'pocketVisibility', visible: false });
+  worker.initialize();
+  worker.start();
+  try {
+    await worker.clock.advance(500);
+    assert.equal(worker.steps(), 0);
+    assert.equal(worker.frames().length, 0);
+    worker.send({ type: 'pocketVisibility', visible: true });
+    await worker.clock.advance(20);
+    assert.ok(worker.steps() >= 1 && worker.steps() <= 2);
+  } finally { await worker.stop(); }
+  const stoppedAt = worker.steps();
+  worker.send({ type: 'pocketVisibility', visible: false });
+  worker.send({ type: 'resizeCommit', columns: 40, lines: 30 });
+  worker.send({ type: 'pocketVisibility', visible: true });
+  await worker.clock.advance(1000);
+  assert.equal(worker.state().running, false);
+  assert.equal(worker.steps(), stoppedAt);
 });
 
 test('repeated resize pauses stop computation and late acknowledgements do not resume it', async () => {

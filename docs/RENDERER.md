@@ -69,7 +69,9 @@ frame through `bridge.captureAsync(timeoutMs)`; one pending capture is shared
 and the timeout is bounded to 100–3,000 ms. The synchronous `capture()` remains
 available. Captures are limited to 320×240 sampled cells.
 
-Resize invalidates sampling until another terminal write completes. Every
+Resize and visibility changes invalidate sampling until a fresh terminal write
+completes; a write already in progress at invalidation cannot establish freshness.
+Every
 inspected cell must have an explicit valid background, including every tap of a
 filtered matrix sample. This prevents a partially reflowed buffer from being
 accepted as a complete capture while the worker commits new geometry.
@@ -98,6 +100,10 @@ production interval), `metricsWindowFrames` (frames in that interval), and
 `producedFramesTotal` (cumulative successful frame generation). These counters
 arrive at the donor's ordinary metrics cadence; UI repaint timing is not their
 measurement interval.
+`scheduling` records the worker's latest visibility/resize pause acknowledgement:
+`visible`, `resizePaused`, `paused` and `producedFramesAtChange`. This last value
+is the cumulative generated-frame count at that transition, not a live clock or
+an estimate of presented frames.
 
 ## Scheduling and bounded work
 
@@ -108,18 +114,30 @@ Resize pause discards the pending frame and stops field computation. A late
 presentation acknowledgement does not clear that pause; a resize commit does.
 The worker-owned motion lease still expires while field generation is paused.
 
+The adapter explicitly pauses worker computation when the document is hidden
+or its page lifecycle is inactive. It discards superseded queued frames and
+immediately neutralizes transient motion. A hidden page rejects new motion and
+live sampling; pending captures resolve with null. Visibility and resize are
+independent pause reasons, so a resize commit in a hidden page cannot restart
+generation, and showing a page cannot resume an unfinished resize. The donor's
+bounded queue, timer yield and renderer remain intact. The motion expiry timer
+still runs independently, subject to browser timer throttling.
+
+Returning to a visible page produces current frames without replaying missed
+intervals; Python's existing 250 ms integration limit applies. The first metrics
+window after recovery may include the paused wall time, which is exposed in
+`metricsWindowMs`. A fatal renderer error keeps visibility disabled until an
+explicit fresh-ready lifecycle; showing a failed page does not restart it.
+
 `tests/worker_scheduler.test.mjs` executes the actual donor scheduler and staging
 hook in a deterministic worker realm. Only its clock and Python boundary are
 simulated. It exercises five seconds of missing presentation acknowledgements,
-50 pause/commit cycles with late acknowledgements, and motion expiry during
-pause. These are scheduling invariants, not browser timing or GPU measurements.
-
-At this checkpoint, page visibility alone does not explicitly pause the worker.
-Studio neutralizes motion and pauses replay; main-thread animation callbacks may
-stop and browser-specific throttling may reduce worker activity, but the worker
-can continue generating and coalescing frames. Any future visibility pause must
-compose with the resize pause so returning to a visible tab cannot resume an
-unfinished geometry change.
+50 pause/commit cycles with late acknowledgements, 50 mixed visibility/resize
+cycles, hidden startup, motion expiry during pause and a stopped-loop boundary.
+`tests/runtime_visibility.test.mjs` exercises the real browser adapter with a
+simulated event/terminal host: pause-before-ack ordering, pending capture
+cancellation, stale write completion, page lifecycle and retained fatal state.
+These are scheduling invariants, not browser timing or GPU measurements.
 
 Frame work remains proportional to the requested terminal grid. The geometry
 cache limit controls retained cache allocations; it does not cap field size or
@@ -176,7 +194,11 @@ python -m unittest discover -s tests -v
 staged Pyodide worker and xterm with Playwright/Chromium and serves the localized
 site through its own temporary loopback server. It checks focused-button commands, keyboard isolation,
 complete-cell capture, cached LED reads during async writes, worker-owned motion
-expiry and LED sample expiry after stopping the renderer. It runs in the browser
+expiry, explicit visibility pause and LED sample expiry after stopping the renderer.
+The visibility segment overrides `Document.visibilityState` and dispatches
+`visibilitychange`; that driver is synthetic, while worker computation and xterm
+remain real. Its transition counters verify that no frames were generated while
+paused and that complete capture recovers afterwards. It runs in the browser
 qualification gate separately from lightweight host tests, and makes no CEF or
 physical-hardware claim.
 

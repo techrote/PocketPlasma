@@ -114,6 +114,59 @@ def run(url, offline=False, chromium_channel='headless-shell'):
         }""")
         page.wait_for_function('(count) => window.__rendererTestBridge.diagnostics().expiredMotionCount > count', arg=expiration, timeout=5000)
         page.evaluate('window.__pocketPlasmaBridge=window.__rendererTestBridge; delete window.__rendererTestBridge')
+
+        # Headless tabs do not provide a dependable OS-driven hide operation.
+        # Only this visibility driver is synthetic: the adapter, worker, lease,
+        # Pyodide computation, message acknowledgements and xterm remain real.
+        visibility_pause = page.evaluate("""async () => {
+            const bridge=window.__pocketPlasmaBridge;
+            const descriptor=Object.getOwnPropertyDescriptor(document,'visibilityState');
+            let visibility='visible';
+            const waitFor=async condition=>{
+                const deadline=performance.now()+5000;
+                while(!condition()){
+                    if(performance.now()>deadline)throw Error('visibility transition timed out');
+                    await new Promise(resolve=>setTimeout(resolve,10));
+                }
+            };
+            Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>visibility});
+            const change=value=>{visibility=value;document.dispatchEvent(new Event('visibilitychange'));};
+            try{
+                const expiredBefore=bridge.diagnostics().expiredMotionCount;
+                bridge.motion({x:1,y:0,twist:.5,magnitude:1});
+                const hiddenAt=performance.now();
+                change('hidden');
+                await waitFor(()=>bridge.diagnostics().scheduling?.paused===true);
+                const paused=bridge.diagnostics().scheduling;
+                const captureHidden=await bridge.captureAsync(100);
+                const sampleHidden=bridge.sampleLed();
+                const motionRejected=bridge.motion({x:1,y:0,twist:.5,magnitude:1})===false;
+                await waitFor(()=>bridge.diagnostics().expiredMotionCount>expiredBefore);
+                const hiddenDurationMs=performance.now()-hiddenAt;
+                change('visible');
+                const immediateUnavailable=bridge.capture()===null;
+                await waitFor(()=>bridge.diagnostics().scheduling?.visible===true
+                    &&bridge.diagnostics().scheduling?.paused===false);
+                const resumed=bridge.diagnostics().scheduling;
+                const frame=await bridge.captureAsync(2500);
+                return {driver:'synthetic Document.visibilityState and visibilitychange',
+                    paused,resumed,hiddenDurationMs,motionRejected,immediateUnavailable,
+                    hiddenCaptureUnavailable:captureHidden===null,hiddenSampleUnavailable:sampleHidden===null,
+                    frame:frame&&{width:frame.width,height:frame.height,valid:frame.validPixels,bytes:frame.rgb.length}};
+            }finally{
+                if(descriptor)Object.defineProperty(document,'visibilityState',descriptor);
+                else delete document.visibilityState;
+                document.dispatchEvent(new Event('visibilitychange'));
+            }
+        }""")
+        assert visibility_pause['paused']['visible'] is False, visibility_pause
+        assert visibility_pause['paused']['producedFramesAtChange'] == visibility_pause['resumed']['producedFramesAtChange'], visibility_pause
+        for flag in ('motionRejected', 'immediateUnavailable', 'hiddenCaptureUnavailable', 'hiddenSampleUnavailable'):
+            assert visibility_pause[flag], visibility_pause
+        visible_frame = visibility_pause['frame']
+        assert visible_frame and visible_frame['valid'] == visible_frame['width'] * visible_frame['height'], visibility_pause
+        assert visible_frame['bytes'] == visible_frame['valid'] * 3
+
         diagnostics = page.evaluate('window.__pocketPlasmaBridge.diagnostics()')
         assert diagnostics['ledSample']['inspectedCells'] <= 1024
         assert diagnostics['controlErrors'] == 0, diagnostics['lastControlError']
@@ -127,6 +180,7 @@ def run(url, offline=False, chromium_channel='headless-shell'):
         assert not external, external
         result = {'passed': True, 'browser': browser.version, 'chromium_channel': chromium_channel,
                   'offline': offline, 'capture': capture, 'resize_capture': resize_capture,
+                  'visibility_pause': visibility_pause,
                   'live_sample_misses': missed, 'diagnostics': diagnostics, 'metrics': metrics,
                   'worker_expiry_verified': True, 'stopped_renderer_sample_expired': True,
                   'scope': 'Chromium/Pyodide/xterm only; no CEF, serial device or hardware test.'}
