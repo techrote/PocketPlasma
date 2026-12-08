@@ -90,10 +90,14 @@ def synthetic_device_cases(page):
       const fixture = window.__pocketFixture;
       const encode = value => new TextEncoder().encode(JSON.stringify(value) + '\n');
       fixture.input.enqueue(encode({v: 1, type: 'hello', device: 'PocketPlasma-S3', leds: 64}));
-      fixture.sample = (seq, extra = {}) => fixture.input.enqueue(encode({
-        v: 1, type: 'imu', seq, ms: seq * 33, roll: 35, pitch: 0, yawRate: 150,
-        boot: false, touch: 0, shake: false, ...extra,
-      }));
+      fixture.sample = (seq, extra = {}) => {
+        const sample = {v: 1, type: 'imu', seq, ms: seq * 33, roll: 35, pitch: 0, yawRate: 150,
+          boot: false, touch: 0, shake: false, ...extra};
+        fixture.lastSamples ??= [];
+        fixture.lastSamples.push({seq, at: performance.now(), roll: sample.roll, boot: sample.boot, touch: sample.touch, shake: sample.shake});
+        if (fixture.lastSamples.length > 8) fixture.lastSamples.shift();
+        fixture.input.enqueue(encode(sample));
+      };
       fixture.sample(1); fixture.sample(2);
     }""")
     page.wait_for_function('__pocketDiagnostics().count === 2')
@@ -164,13 +168,21 @@ def synthetic_device_cases(page):
     held_after = page.evaluate('({composition: __pocketDiagnostics().composition, lut: __plasmaMetrics.worker.activeLut})')
     assert held_after == {key: held_before[key] for key in ('composition', 'lut')}
     page.evaluate('''() => {
-      clearInterval(__pocketFixture.holdTimer);
-      __pocketFixture.sample(__pocketFixture.nextSeq++, {roll: -35});
+      const fixture = __pocketFixture;
+      clearInterval(fixture.holdTimer);
+      // USB can deliver a released sample immediately after a held sample.
+      // A time-based smoother need not cross an arbitrary threshold in that
+      // tiny interval; retain normal telemetry cadence until motion is seen.
+      fixture.sample(fixture.nextSeq++, {boot: true, touch: 1, shake: true});
+      fixture.releasedSamples = 0;
+      const released = () => { fixture.sample(fixture.nextSeq++, {roll: -35}); fixture.releasedSamples++; };
+      released(); fixture.releaseTimer = setInterval(released, 100);
     }''')
-    page.wait_for_function('!__pocketDiagnostics().stale && __pocketDiagnostics().motion.x < -.1')
+    page.wait_for_function('!__pocketDiagnostics().stale && __pocketDiagnostics().motion.x < -.1', timeout=5000)
+    released_samples = page.evaluate('__pocketFixture.releasedSamples')
 
     # Stream termination neutralises immediately, before the stale watchdog.
-    page.evaluate('__pocketFixture.input.close()')
+    page.evaluate('clearInterval(__pocketFixture.releaseTimer); __pocketFixture.input.close()')
     page.wait_for_function('__pocketDiagnostics().connectionState === "disconnected"')
     assert page.evaluate('__pocketDiagnostics().motion.x') == 0
     page.locator('#pp-sim').click()
@@ -194,6 +206,7 @@ def synthetic_device_cases(page):
     assert failed['stats']['received'] == 0 and 'Synthetic permission denied' in failed['reason']
     result = page.evaluate('({opens: __pocketFixture.opens, closes: __pocketFixture.closes, requests: __pocketFixture.requests, writes: __pocketFixture.writes, maxChannel: __pocketFixture.maxChannel, signals: __pocketFixture.signals})')
     return {**result, 'empty_take_preserves_previous': True, 'recenter_preserves_held_gestures': held_after,
+            'released_samples_until_motion': released_samples,
             'retained_disconnect': disconnected, 'retained_failed_attempt': failed}
 
 
@@ -573,7 +586,8 @@ def run(url, browser_name='chromium', screenshot=None):
             }
         except Exception:
             with contextlib.suppress(Exception):
-                print(json.dumps({'page_errors': errors, 'last_state': page.evaluate('window.__pocketDiagnostics?.()')}, indent=2), flush=True)
+                print(json.dumps({'page_errors': errors, 'last_state': page.evaluate('window.__pocketDiagnostics?.()'),
+                                  'recent_synthetic_samples': page.evaluate('window.__pocketFixture?.lastSamples ?? []')}, indent=2), flush=True)
                 if screenshot:
                     screenshot.parent.mkdir(parents=True, exist_ok=True)
                     page.screenshot(path=str(screenshot.with_name(screenshot.stem + '-failure.png')))
