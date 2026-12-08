@@ -145,6 +145,30 @@ def synthetic_device_cases(page):
     assert len(take['frames']) == 1
     assert take['initialState']['schema'] == 'pocket-mapper-state-v1'
 
+    # Re-centre resets tilt response, not the physical button latches. Keep a
+    # synthetic BOOT/touch/shake hold fresh beyond the shake cooldown, then use
+    # the real UI button and verify that no composition or LUT edge repeats.
+    page.evaluate('''() => {
+      const fixture = __pocketFixture;
+      fixture.nextSeq = 9; fixture.heldCount = 0;
+      const hold = () => {
+        fixture.sample(fixture.nextSeq++, {boot: true, touch: 1, shake: true});
+        fixture.heldCount++;
+      };
+      hold(); fixture.holdTimer = setInterval(hold, 100);
+    }''')
+    page.wait_for_function('__pocketFixture.heldCount >= 23')
+    held_before = page.evaluate('({composition: __pocketDiagnostics().composition, lut: __plasmaMetrics.worker.activeLut, held: __pocketFixture.heldCount})')
+    page.locator('#pp-center').click()
+    page.wait_for_function('count => __pocketFixture.heldCount >= count', arg=held_before['held'] + 12)
+    held_after = page.evaluate('({composition: __pocketDiagnostics().composition, lut: __plasmaMetrics.worker.activeLut})')
+    assert held_after == {key: held_before[key] for key in ('composition', 'lut')}
+    page.evaluate('''() => {
+      clearInterval(__pocketFixture.holdTimer);
+      __pocketFixture.sample(__pocketFixture.nextSeq++, {roll: -35});
+    }''')
+    page.wait_for_function('!__pocketDiagnostics().stale && __pocketDiagnostics().motion.x < -.1')
+
     # Stream termination neutralises immediately, before the stale watchdog.
     page.evaluate('__pocketFixture.input.close()')
     page.wait_for_function('__pocketDiagnostics().connectionState === "disconnected"')
@@ -169,7 +193,7 @@ def synthetic_device_cases(page):
     assert page.evaluate('__pocketDiagnostics().transport') is None
     assert failed['stats']['received'] == 0 and 'Synthetic permission denied' in failed['reason']
     result = page.evaluate('({opens: __pocketFixture.opens, closes: __pocketFixture.closes, requests: __pocketFixture.requests, writes: __pocketFixture.writes, maxChannel: __pocketFixture.maxChannel, signals: __pocketFixture.signals})')
-    return {**result, 'empty_take_preserves_previous': True,
+    return {**result, 'empty_take_preserves_previous': True, 'recenter_preserves_held_gestures': held_after,
             'retained_disconnect': disconnected, 'retained_failed_attempt': failed}
 
 

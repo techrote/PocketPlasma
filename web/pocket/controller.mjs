@@ -426,7 +426,11 @@ $('pp-usb').addEventListener('click', () => { void connectUsb(); });
 $('pp-bridge').addEventListener('click', () => { void connectBridge(); });
 $('pp-sim').addEventListener('click', simulate);
 $('pp-center').addEventListener('click', () => {
-  finishRecording('Take saved before re-centring.'); mapper.center(raw); move(mapper.idle()); showNeutral(); status('Neutral orientation captured.');
+  finishRecording('Take saved before re-centring.');
+  mapper.center(raw);
+  // center() already clears the filter. Keep held BOOT/touch/shake latches so
+  // calibration cannot turn a continuing physical hold into another gesture.
+  move(idleMotion()); showNeutral(); status('Neutral orientation captured.');
 });
 $('pp-prev').addEventListener('click', () => command('previous'));
 $('pp-next').addEventListener('click', () => command('next'));
