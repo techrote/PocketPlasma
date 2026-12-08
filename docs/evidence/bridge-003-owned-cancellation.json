@@ -1,0 +1,207 @@
+{
+  "schema": "pocket-bridge-owned-cancellation-v1",
+  "recorded_at_utc": "2026-12-08T05:41:19.752453+00:00",
+  "base_commit": "38522b27e25327b416a1df4cff2ca9ee700b0776",
+  "source_scope": "Tested candidate before commit. The exact file hashes identify the implementation and committed regressions; the base commit alone does not include the fix.",
+  "source_sha256": {
+    "tools/serial_bridge.py": "7692b08f429d939e117f7c1853e8e9efef89022a757b4087bef7f110c2f14370",
+    "tests/test_bridge.py": "1e15085bd177571182109da98a072b5b2f4f51f3bf139c4cc1920151d762783c",
+    "tests/bridge_loopback.py": "d23a5002141c61564fec2ee8b7d3778a8fee5e89d458831c8a7afbe785fd39ef"
+  },
+  "baseline_bridge_sha256": "16fae99b4233a878203abf35e60899881d113570e18f0ab24a4afbfb14ca9ec1",
+  "python": "3.12.16",
+  "defect": "A second cancellation could interrupt the previous one-shot join, or asyncio.run could cancel the to_thread wrapper itself. The owner could then close its serial handle while the underlying OS-thread I/O was still running.",
+  "root_baseline_session_observation": {
+    "source": "38522b27e25327b416a1df4cff2ca9ee700b0776",
+    "scope": "Actual production session with controlled serial completion and synthetic socket; no hardware",
+    "first_cancel": {
+      "session_done": false,
+      "port_closed": false,
+      "write_finished": false
+    },
+    "second_cancel": {
+      "session_done": true,
+      "port_closed": true,
+      "write_finished": false,
+      "closed_while_writing": true
+    }
+  },
+  "fix": [
+    "Submit one executor Future with a copied Context instead of a separately cancellable to_thread Task.",
+    "Shield and join the same owned Future through repeated caller cancellation. Retrieve a late I/O error before restoring the first cancellation; do not uncancel or retry the operation.",
+    "Shield the session cleanup gather too. Preserve cancellation captured by this session, finalize counters, and only then let the serial-port owner return.",
+    "Capture cancellation explicitly in this session's except block. Dynamic exception introspection can see a caller's already-handled cancellation and is not used."
+  ],
+  "focused_regressions": {
+    "command": "python -m unittest discover -s tests -p test_bridge.py -v",
+    "baseline_driver": "Final test file copied into a temporary isolated tree with the exact base-commit tools/serial_bridge.py; no shared checkout was changed.",
+    "baseline": {
+      "test_methods": 18,
+      "failing_methods": 3,
+      "failure_events": 4,
+      "note": "Repeated-cancellation test has both success and late-OSError subcases."
+    },
+    "candidate": {
+      "test_methods": 18,
+      "passed": 18,
+      "failures": 0
+    },
+    "new_cases": [
+      "Three cancellations cannot release a direct serial_call before its bounded owned thread finishes; first message and cancellation count survive, late OSError is consumed, and the method runs once.",
+      "Cancelling every Task owned by the test cannot detach the private executor operation; this mirrors the all_tasks cancellation mechanism without cancelling the test runner.",
+      "Three session cancellations keep both gated read/write operations owned and the port open; only completion permits owner close and final counter publication.",
+      "A normal session directly awaited inside an already-handled caller CancelledError returns normally instead of inheriting that cancellation.",
+      "Copied ContextVars and uncancelled results/errors are preserved without retry."
+    ],
+    "fixture_bounds": "Synthetic OS-thread operations use explicit entry/release/finished Events and a two-second maximum wait. Cancellation assertions drain event-loop turns rather than using elapsed-time thresholds. The gated-thread fixtures release and join their owned work in finally.",
+    "intermediate_review_regression": "The handled-caller test failed an intermediate candidate that inspected sys.exc_info, then passed after explicit session-local cancellation capture."
+  },
+  "validation": {
+    "full_python": {
+      "command": "python -m unittest discover -s tests -v",
+      "tests": 71,
+      "passed": 71,
+      "failures": 0
+    },
+    "syntax_and_diff": {
+      "commands": [
+        "python -m py_compile tools/serial_bridge.py tests/test_bridge.py",
+        "git diff --check"
+      ],
+      "result": "PASS"
+    },
+    "actual_loopback": {
+      "fixture": "tests/bridge_loopback.py",
+      "dependencies": "Original universal wheels verified against tools/bridge.lock.json; pyserial 3.5 and websockets 15.0.1 imported from those verified wheels.",
+      "result": {
+        "scope": "POSIX pseudo-terminal and actual localhost WebSocket; no hardware",
+        "source": "38522b27e25327b416a1df4cff2ca9ee700b0776",
+        "pyserial": "3.5",
+        "websockets": "15.0.1",
+        "checks": [
+          "real serial typed telemetry, fragmentation recovery, sequence wrap",
+          "byte-exact CRC LED packets over real pyserial",
+          "exclusive device ownership",
+          "exact loopback Origin restriction and alternate web port",
+          "invalid binary input closes with policy status",
+          "clean disconnect and new client re-acquisition",
+          "unavailable CDC port reports an actionable close and releases ownership"
+        ],
+        "result": "PASS"
+      }
+    }
+  },
+  "independent_review": {
+    "reviewer": "renderer_performance specialist",
+    "driver": "Separate bounded proof executes the actual serial_call under real asyncio.run shutdown, repeated cancellation and late error, plus same-task handled-caller session completion.",
+    "driver_sha256": "ef4b262ce89f0ffc73cb62a4fc07e073c94067f81ec4164245c00054c4507277",
+    "baseline_result_sha256": "401d647732c9424dcaeb17795f5fb90d1c7160732f4c11b58700da0fbfd845c6",
+    "candidate_result_sha256": "b5d4d561ac9b9366620da89b956d106d6244cc4f384f3c0064537195081b7aef",
+    "baseline": {
+      "source": {
+        "commit": "38522b27e25327b416a1df4cff2ca9ee700b0776",
+        "sha256": "16fae99b4233a878203abf35e60899881d113570e18f0ab24a4afbfb14ca9ec1"
+      },
+      "runner_shutdown": {
+        "thread_context": "shutdown-owner-context",
+        "pending_task_coroutines_before_runner_shutdown": [
+          "runner_shutdown.<locals>.owner",
+          "to_thread"
+        ],
+        "owner_cancelled": true,
+        "owner_finally_after_thread_finished": false,
+        "events": [
+          "thread-start",
+          "owner-finally",
+          "thread-finished"
+        ],
+        "thread_finished_after_run": true,
+        "loop_errors": []
+      },
+      "repeated_cancel_then_io_error": {
+        "thread_context": "repeat-cancel-context",
+        "done_after_first_cancel_before_release": false,
+        "done_after_second_cancel_before_release": true,
+        "thread_finished_before_release": false,
+        "raised": "CancelledError",
+        "cancellation_args": [
+          "second owner cancellation"
+        ],
+        "loop_errors": [
+          "Task exception was never retrieved"
+        ]
+      }
+    },
+    "candidate": {
+      "source": {
+        "file": "/workspace/scratch/0b5ae919f27a/PocketPlasma-interaction/tools/serial_bridge.py",
+        "sha256": "7692b08f429d939e117f7c1853e8e9efef89022a757b4087bef7f110c2f14370"
+      },
+      "runner_shutdown": {
+        "thread_context": "shutdown-owner-context",
+        "pending_task_coroutines_before_runner_shutdown": [
+          "runner_shutdown.<locals>.owner"
+        ],
+        "owner_cancelled": true,
+        "owner_finally_after_thread_finished": true,
+        "events": [
+          "thread-start",
+          "thread-finished",
+          "owner-finally"
+        ],
+        "thread_finished_after_run": true,
+        "loop_errors": []
+      },
+      "repeated_cancel_then_io_error": {
+        "thread_context": "repeat-cancel-context",
+        "done_after_first_cancel_before_release": false,
+        "done_after_second_cancel_before_release": false,
+        "thread_finished_before_release": false,
+        "raised": "CancelledError",
+        "cancellation_args": [
+          "first owner cancellation"
+        ],
+        "loop_errors": []
+      },
+      "normal_outcomes": {
+        "result": [
+          "normal-context",
+          19
+        ],
+        "exception": "ValueError",
+        "message": "original failure"
+      },
+      "normal_session_inside_handled_cancellation": {
+        "caller_cancellation_count_before": 0,
+        "returned_normally": true,
+        "stats": {
+          "telemetry_sent": 0,
+          "led_sent": 0,
+          "led_stale": 0,
+          "telemetry_invalid": 0,
+          "telemetry_stale": 0,
+          "telemetry_replaced": 0,
+          "led_replaced": 0
+        },
+        "caller_cancellation_count_after": 0,
+        "thread_finished_before_owner_return": true
+      }
+    }
+  },
+  "qualification_review": "Final production hash reviewed independently with no remaining blocker. Qualification's earlier four-test execution belonged to the prior candidate; final-byte review was inspection, with final execution results recorded above.",
+  "limits": [
+    "The production pyserial read timeout remains 0.05 s and write timeout 0.3 s; cancel_read/cancel_write remain part of cleanup. There is one operation per call and no I/O retry.",
+    "Ownership is established for graceful asyncio cancellation of bounded operations. Forced process termination, forced loop destruction, or a driver that does not finish its bounded operation is outside this result.",
+    "The actual loopback uses POSIX pseudo-terminal and WebSocket I/O, never a physical serial device.",
+    "No browser, firmware or physical hardware was run or changed for this fix.",
+    "No persistent-duration campaign was run for this candidate in this record. Earlier 900-second bridge evidence remains attached to its earlier source."
+  ],
+  "local_log_sha256": {
+    "bridge-join-baseline.log": "de237156e6513672a4f07e44c511cf3eb3a48105d753c70e9bb28d962ae372d4",
+    "bridge-join-candidate.log": "0743820687973dcb33d96df39f7ae097cb149f8309d45dcd7e77cf3f205cb7a2",
+    "bridge-join-inherited-cancellation-before.log": "207910a6c9dd5fcdf016e3c2895c1facebd18d34aeddd1623fca0a7b278a326e",
+    "bridge-join-python.log": "cb2bc981959a851e5278b12d2c06eb292f359b3ab97f693c4192e6c4a1e0d1e3",
+    "bridge-join-loopback.log": "677da4342c68ba35362a0895b84fbbcc27d1dd3cf0e52b896cb5675a2574041b",
+    "bridge-join-loopback-result.json": "c2d2066575f6ad085aeacffa69c7656d25d4a1860d99f24060fdc603aea780be"
+  }
+}

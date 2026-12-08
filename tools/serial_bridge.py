@@ -9,6 +9,7 @@ or opened automatically; this is not a generic serial command service.
 import argparse
 import asyncio
 import contextlib
+import contextvars
 import json
 import math
 import sys
@@ -173,17 +174,33 @@ class TelemetrySlot:
         return value
 
 
+async def _join_owned(operation, cancelled=None):
+    """Join an owned future before propagating any caller cancellation."""
+    while not operation.done():
+        try:
+            await asyncio.shield(operation)
+        except asyncio.CancelledError as error:
+            if cancelled is None:
+                cancelled = error
+        except Exception:
+            break
+    if cancelled is not None:
+        # Consume a late I/O failure too; cancellation keeps its original cause
+        # and count, and no exception is left in a detached future.
+        with contextlib.suppress(Exception, asyncio.CancelledError):
+            operation.result()
+        raise cancelled
+    return operation.result()
+
+
 async def serial_call(method, *args):
     """Join a bounded pyserial operation before its session closes the handle."""
-    operation = asyncio.create_task(asyncio.to_thread(method, *args))
-    try:
-        return await asyncio.shield(operation)
-    except asyncio.CancelledError:
-        # Cancelling to_thread doesn't stop its OS thread. The configured serial
-        # timeouts/cancel_read/cancel_write let this join finish before reuse.
-        with contextlib.suppress(Exception):
-            await asyncio.shield(operation)
-        raise
+    # A to_thread Task itself can be cancelled by asyncio.run's all-task
+    # shutdown. This private executor Future stays shielded until the actual
+    # operation finishes; copy_context retains to_thread's context semantics.
+    operation = asyncio.get_running_loop().run_in_executor(
+        None, contextvars.copy_context().run, method, *args)
+    return await _join_owned(operation)
 
 
 async def session(ws, port, stats=None):
@@ -230,21 +247,27 @@ async def session(ws, port, stats=None):
 
     tasks = [asyncio.create_task(task()) for task in
              (read_device, send_telemetry, receive_led, write_device)]
+    cancelled = None
     try:
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in done:
             error = task.exception()
             if error:
                 raise error
+    except asyncio.CancelledError as error:
+        cancelled = error
+        raise
     finally:
         for task in tasks:
             task.cancel()
         for method in ('cancel_read', 'cancel_write'):
             with contextlib.suppress(Exception):
                 getattr(port, method, lambda: None)()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        stats.update(telemetry_invalid=decoder.invalid, telemetry_stale=decoder.stale,
-                     telemetry_replaced=telemetry.replaced, led_replaced=led.replaced)
+        try:
+            await _join_owned(asyncio.gather(*tasks, return_exceptions=True), cancelled)
+        finally:
+            stats.update(telemetry_invalid=decoder.invalid, telemetry_stale=decoder.stale,
+                         telemetry_replaced=telemetry.replaced, led_replaced=led.replaced)
     return stats
 
 
