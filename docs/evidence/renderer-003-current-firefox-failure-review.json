@@ -1,0 +1,387 @@
+{
+  "schema": "pocket-current-firefox-failure-review-v1",
+  "review_scope": "Independent source/hash, result/journal, capture/take, process-log and sampled-resource review. No browser launched and no original evidence edited.",
+  "source": "1dbfe1227050ce257372f68c60fd864aed14b333",
+  "source_tree": "ab6c1282479fb35db5407d55c751248ad291d6ae",
+  "source_files_matching_git_blobs": 165,
+  "staged_files_independently_hash_verified": 34,
+  "harness_sha256": "b876761b886eee9e06f11f0f023f2c0adc3703ac4aa6718632c44dac787c9c36",
+  "critical_staged_sha256": {
+    "plasma.py": "62110ff39b101a3006f3948882ab42c073204af7097b4e4bb5894533f348c34f",
+    "web/plasma-worker.js": "c35e5503c1417df9dae237bde1c97f346f9672799d21a1fb51ced9beb79f99f0",
+    "web/plasma-browser.js": "b77c7394b7fd3b376ff4aca59fc5ac77c34e7ef85be08edb40ce98d448097519",
+    "web/pocket/controller.mjs": "7838be40fd4602bccbfa221fd361438a8cda9dd46b925705cc2ffd5ab46755bd",
+    "web/assets/MANIFEST.json": "4a69fed5ccb17e83bf741824e7a6ee202854d2aff8419788b01fb97cefb0bc6a"
+  },
+  "status": "FAIL",
+  "browser": "Firefox",
+  "browser_version": "137.0",
+  "requested_measured_seconds": 5400.0,
+  "actual_measured_seconds": 1051.4964610389998,
+  "launch_started_utc": "2026-12-08T04:39:04.743059+00:00",
+  "failure": "Page.evaluate: Target page, context or browser has been closed",
+  "failure_location": "Periodic observe(page) after seven completed exercise cycles; no failure_observation or final recovery capture was obtained.",
+  "termination": {
+    "content_pid": 157,
+    "sampled_process_name": "Web Content",
+    "signal": 9,
+    "reported_utc": "2026-12-08T04:56:47.531Z",
+    "raw_log_line": "2026-12-08T04:56:47.531Z pw:browser [pid=21][err] [Parent 21, IPC I/O Parent] WARNING: process 157 exited on signal 9: file /home/pwuser/firefox/ipc/chromium/src/chrome/common/process_watcher_posix_sigchld.cc:132",
+    "first_target_disposal_log_utc": "2026-12-08T04:56:47.519Z",
+    "page_crashes": 1,
+    "browser_parent_exit_after_cleanup": 0
+  },
+  "observation_interval": {
+    "count": 69,
+    "result_and_journal_equal": true,
+    "first_seconds": 0.011830008999822894,
+    "last_healthy_seconds": 1034.6441789839992,
+    "last_observation_to_harness_failure_seconds": 16.852282055000614,
+    "clock_scope": "The interval ends at the recorded harness failure, after browser cleanup. Process-log UTC and measured elapsed clocks do not provide an exact independently timestamped kill interval; launch UTC precedes renderer startup."
+  },
+  "host_oom_counter": {
+    "start": 30,
+    "sampled_transitions": [
+      {
+        "last_prior_value": 30,
+        "last_prior_elapsed_seconds": 988.2549938060001,
+        "first_new_value": 31,
+        "first_new_elapsed_seconds": 1003.5704382399999
+      }
+    ],
+    "last_healthy": 31,
+    "final": 32,
+    "scope": "Global host counter: 30 at start, first observed as 31 at 1003.570 seconds while the application continued, 31 at the last healthy sample, and 32 after failure. It does not identify victims or establish the cause of this content-process termination."
+  },
+  "completed_checks": {
+    "exercise_cycles": 7,
+    "successful_take_imports": 2,
+    "viewport_set_requests": 3,
+    "viewport_requests_pixels": [
+      [
+        1280,
+        800
+      ],
+      [
+        1440,
+        960
+      ],
+      [
+        980,
+        700
+      ]
+    ],
+    "viewport_scope": "The first request repeats the initial viewport. Two later requests change dimensions; the 390x844 mobile request was not reached.",
+    "stage_entries": 2,
+    "matrix_expirations": 2,
+    "gallery_modes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "all_twelve_modes_exercised": false,
+    "captures": [
+      {
+        "bytes": 4425,
+        "cycle": 0,
+        "hash": 1791664116,
+        "height": 25,
+        "valid": 1475,
+        "width": 59
+      },
+      {
+        "bytes": 4425,
+        "cycle": 1,
+        "hash": 4124246338,
+        "height": 25,
+        "valid": 1475,
+        "width": 59
+      },
+      {
+        "bytes": 4425,
+        "cycle": 2,
+        "hash": 2069777547,
+        "height": 25,
+        "valid": 1475,
+        "width": 59
+      },
+      {
+        "bytes": 6510,
+        "cycle": 3,
+        "hash": 1506679684,
+        "height": 31,
+        "valid": 2170,
+        "width": 70
+      },
+      {
+        "bytes": 6510,
+        "cycle": 4,
+        "hash": 3188427821,
+        "height": 31,
+        "valid": 2170,
+        "width": 70
+      },
+      {
+        "bytes": 6510,
+        "cycle": 5,
+        "hash": 3871676257,
+        "height": 31,
+        "valid": 2170,
+        "width": 70
+      },
+      {
+        "bytes": 2706,
+        "cycle": 6,
+        "hash": 3914326538,
+        "height": 22,
+        "valid": 902,
+        "width": 41
+      }
+    ],
+    "all_cycle_captures_complete": true,
+    "take": {
+      "automatic_limit_exercised": true,
+      "bytes": 1582504,
+      "duration_ms": 599996,
+      "initial_mapper_state": true,
+      "samples": 11007,
+      "sha256": "aae1c215d7b4561cf7efca9d0fbd419febf5a3328d24a3558d2ea1e2562988a8"
+    },
+    "take_first_ms": 44,
+    "final_capture_present": false,
+    "final_observation_present": false,
+    "final_screenshot_present": false,
+    "import_assertion_scope": "The independently hash-verified harness pauses the old replay, waits for file-handler completion, and requires active replay plus success status before incrementing each successful import."
+  },
+  "last_healthy_state": {
+    "workers": 1,
+    "visibility": "visible",
+    "suspended": false,
+    "runtime_lifecycle": {
+      "error": null,
+      "state": "ready"
+    },
+    "presented_frames": 21061,
+    "received_frames": 21070,
+    "generated_frames": 59342,
+    "grid": {
+      "columns": 41,
+      "lines": 22
+    },
+    "resize_commits": 5,
+    "replay": {
+      "duration": 599996,
+      "loop": true,
+      "playing": true,
+      "position": 370625,
+      "rate": 1,
+      "skipped": 0
+    },
+    "scheduling": {
+      "paused": false,
+      "producedFramesAtChange": 58749,
+      "resizePaused": false,
+      "visible": true
+    },
+    "led_sample": {
+      "ageMs": 17,
+      "errors": 0,
+      "filtered": true,
+      "frame": 21061,
+      "inspectedCells": 768,
+      "source": "live-xterm-background"
+    },
+    "expired_motion_leases": 1
+  },
+  "error_observations": {
+    "application_page_errors": [],
+    "external_application_requests": [],
+    "maximum_control_errors": 0,
+    "maximum_sampling_errors": 0,
+    "sampled_worker_counts": [
+      1
+    ],
+    "scope": "Firefox startup/update/search-service and post-target-loss Juggler messages remain in the raw process log; they are not recorded application page errors. Page routing does not cover browser-owned network services."
+  },
+  "resources": {
+    "descendant_rss_sum_kib": {
+      "first": 1013016,
+      "last": 1115508,
+      "minimum": 835016,
+      "maximum": 1488256
+    },
+    "descendant_rss_peak_elapsed_seconds": 60.396901837999394,
+    "content_pid_157_rss_kib": {
+      "first": 318156,
+      "last": 548284,
+      "minimum": 259512,
+      "maximum": 873680
+    },
+    "content_rss_peak_elapsed_seconds": 619.423785731,
+    "host_available_kib": {
+      "first": 2444896,
+      "last": 2936020,
+      "minimum": 1549768,
+      "maximum": 3251892
+    },
+    "evidence_filesystem_free_bytes": {
+      "first": 2160070656,
+      "last": 1670254592,
+      "minimum": 1670254592,
+      "maximum": 2160070656
+    },
+    "final_host_observation": {
+      "oom_kills_host_total": 32,
+      "scope": "Host-visible memory and kernel OOM-kill counter; shared activity is included, victims are not identified, and cgroup limits may differ.",
+      "values": {
+        "MemAvailable_kib": 1589940,
+        "MemTotal_kib": 10206448,
+        "Shmem_kib": 4990256,
+        "SwapFree_kib": 0,
+        "SwapTotal_kib": 0
+      }
+    },
+    "final_storage_observation": {
+      "free_bytes": 1662238720,
+      "scope": "Filesystem containing evidence; shared activity can change usage independently of this run.",
+      "total_bytes": 20957446144,
+      "used_bytes": 18204688384
+    },
+    "selected_samples": [
+      {
+        "elapsed_seconds": 0.011830008999822894,
+        "descendant_rss_sum_kib": 1013016,
+        "content_pid_157_rss_kib": 318156,
+        "host_available_kib": 2444896,
+        "host_oom_kills": 30,
+        "presented_frames": 27,
+        "generated_frames": 59,
+        "grid": {
+          "columns": 59,
+          "lines": 25
+        }
+      },
+      {
+        "elapsed_seconds": 60.396901837999394,
+        "descendant_rss_sum_kib": 1488256,
+        "content_pid_157_rss_kib": 830808,
+        "host_available_kib": 2882456,
+        "host_oom_kills": 30,
+        "presented_frames": 924,
+        "generated_frames": 3480,
+        "grid": {
+          "columns": 59,
+          "lines": 25
+        }
+      },
+      {
+        "elapsed_seconds": 619.423785731,
+        "descendant_rss_sum_kib": 1438660,
+        "content_pid_157_rss_kib": 873680,
+        "host_available_kib": 2773952,
+        "host_oom_kills": 30,
+        "presented_frames": 11893,
+        "generated_frames": 37115,
+        "grid": {
+          "columns": 59,
+          "lines": 25
+        }
+      },
+      {
+        "elapsed_seconds": 1003.5704382399999,
+        "descendant_rss_sum_kib": 843196,
+        "content_pid_157_rss_kib": 269772,
+        "host_available_kib": 1997464,
+        "host_oom_kills": 31,
+        "presented_frames": 20144,
+        "generated_frames": 58129,
+        "grid": {
+          "columns": 70,
+          "lines": 31
+        }
+      },
+      {
+        "elapsed_seconds": 1034.6441789839992,
+        "descendant_rss_sum_kib": 1115508,
+        "content_pid_157_rss_kib": 548284,
+        "host_available_kib": 2936020,
+        "host_oom_kills": 31,
+        "presented_frames": 21061,
+        "generated_frames": 59342,
+        "grid": {
+          "columns": 41,
+          "lines": 22
+        }
+      }
+    ]
+  },
+  "conclusion": "The 5400-second request failed after 1051.496 seconds. Seven complete cycle captures and the valid ten-minute take are retained as completed checks within that failed trial. Signal 9 and host OOM-counter changes are observed facts; this review makes no causal, application-leak or leak-free conclusion.",
+  "limitations": [
+    "The last 16.852 seconds to the harness failure have no successful page observation; a brief unobserved change cannot be excluded.",
+    "RSS sums include the Playwright driver and shared pages; they are not unique physical memory or a breakdown of JavaScript, WASM and graphics allocations. Applicable container limits are not identified.",
+    "No final neutral-recovery capture was reached, and elapsed durations from separate failed trials are never combined into a pass.",
+    "No native CEF, connected device, physical LED output or thermal qualification was performed."
+  ],
+  "archive_encoding": {
+    "format": "gzip",
+    "level": 9,
+    "mtime": 0,
+    "filename_header": "",
+    "os_header": 255,
+    "validation": "Every compressed file was independently regenerated identically and decompressed byte-for-byte to its original input."
+  },
+  "archives": [
+    {
+      "file": "sustained-003-current-firefox-1dbfe122-result.json.gz",
+      "original_run_file": "current-firefox-90m/result.json",
+      "uncompressed_bytes": 515903,
+      "uncompressed_sha256": "d340819454259d6af87465ab2aecad0abe9852d20adf81c9a4398b8dd9d36612",
+      "gzip_bytes": 26718,
+      "gzip_sha256": "46eb91c80c5b9159b649ac8184df4ecf93b6019efd467053a44294187af9b150"
+    },
+    {
+      "file": "sustained-003-current-firefox-1dbfe122-observations.jsonl.gz",
+      "original_run_file": "current-firefox-90m/observations.jsonl",
+      "uncompressed_bytes": 318148,
+      "uncompressed_sha256": "41af5710d36f894f3b010487d164572c1f7cdd109077eb191552349e53040c25",
+      "gzip_bytes": 21428,
+      "gzip_sha256": "7f02dccb4537909853203ebd352e1dd40811aeb1a40441a3eccaebec8ca210ff"
+    },
+    {
+      "file": "sustained-003-current-firefox-1dbfe122-motion-take.json.gz",
+      "original_run_file": "current-firefox-90m/simulated-motion-take.json",
+      "uncompressed_bytes": 1582504,
+      "uncompressed_sha256": "aae1c215d7b4561cf7efca9d0fbd419febf5a3328d24a3558d2ea1e2562988a8",
+      "gzip_bytes": 393852,
+      "gzip_sha256": "39759f9438f967d0846a1704cbf2738bcec823d8cf49c7972df03d0320cb2e6a"
+    },
+    {
+      "file": "sustained-003-current-firefox-1dbfe122-process.log.gz",
+      "original_run_file": "current-firefox-90m/browser-process.log",
+      "uncompressed_bytes": 9607,
+      "uncompressed_sha256": "59c64e9a4ebdae04102329df635fec57fcd7b192bf1b6686bf8584d66e33643c",
+      "gzip_bytes": 2418,
+      "gzip_sha256": "23f7da3776b8959a476886cc494af77b6ce092df1f5a735d416315bbcd8c08df"
+    },
+    {
+      "file": "sustained-003-current-firefox-1dbfe122-console.log.gz",
+      "original_run_file": "current-firefox-90m/console.log",
+      "uncompressed_bytes": 1578,
+      "uncompressed_sha256": "791172287368443a317fce37774d71a785cde74be5b1b37410e8504fd64325ea",
+      "gzip_bytes": 251,
+      "gzip_sha256": "4280220a15610278c24c4125dd3a01b4ff332d5bbd1f3edb5cffdc05f6ed08a8"
+    },
+    {
+      "file": "sustained-003-current-firefox-1dbfe122-context.json.gz",
+      "original_run_file": "current-firefox-90m/execution-context.json",
+      "uncompressed_bytes": 786,
+      "uncompressed_sha256": "1474f00e61cc7252716eef536d330be5b70f4e6eccd8998734f1613c5d3a29dc",
+      "gzip_bytes": 491,
+      "gzip_sha256": "17932da4ab7ca920bc3a9c3209f8a0eaddb67f0e39895317abc82a0947435d15"
+    }
+  ]
+}
