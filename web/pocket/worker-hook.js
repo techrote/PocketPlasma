@@ -1,6 +1,16 @@
 /* Appended to the staged PlasmaTerm worker. The donor scheduler is retained. */
 import {MotionLease, validMotion, validComposition} from './pocket/render-contract.mjs';
 
+const pocketDonorFrameLoop = frameLoop;
+frameLoop = function () {
+  // Pyodide startup can take seconds. Start the production-rate window with
+  // actual frame generation, rather than reporting one frame / cold-start time.
+  metricsWindowStarted = performance.now();
+  producedFrames = 0;
+  computeTotal = 0;
+  return pocketDonorFrameLoop();
+};
+
 const pocketMotionLease = new MotionLease(() => {
   if (!runtime) return;
   try {

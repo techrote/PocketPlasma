@@ -40,10 +40,10 @@ test('motion lease uses one timer and expires from the last valid refresh', () =
 
 test('worker expiry, command and composition wiring enforce the typed boundary', () => {
   const timer = clock(), messages = [], motions = [], commands = [], compositions = [];
-  let listener, flushes = 0;
+  let listener, flushes = 0, loops = 0;
   const source = readFileSync(new URL('../web/pocket/worker-hook.js', import.meta.url), 'utf8')
     .replace(/^import .*;\s*$/m, '');
-  vm.runInNewContext(source, {
+  const context = {
     MotionLease: class extends MotionLease { constructor(expire) { super(expire, timer); } },
     validMotion, validComposition,
     runtime: {
@@ -53,7 +53,11 @@ test('worker expiry, command and composition wiring enforce the typed boundary',
     },
     self: {addEventListener: (_, fn) => { listener = fn; }, postMessage: data => messages.push(data)},
     flushRuntimeState: () => flushes++,
-  });
+    frameLoop: () => ++loops,
+    metricsWindowStarted: -20000, producedFrames: 5, computeTotal: 999,
+    performance: {now: timer.now},
+  };
+  vm.runInNewContext(source, context);
   const send = data => listener({data});
   send({type: 'pocketMotion', motion: {x: 1, y: 0, twist: -.5, magnitude: 1}});
   timer.advance(700);
@@ -69,6 +73,11 @@ test('worker expiry, command and composition wiring enforce the typed boundary',
   send({type: 'pocketComposition', mode: 11, intensity: 2, scale: .5});
   send({type: 'pocketComposition', mode: 12, intensity: 2, scale: .5});
   assert.deepEqual(compositions, [[11, 2, .5]]);
+  timer.advance(10000);
+  assert.equal(context.frameLoop(), 1);
+  assert.equal(context.metricsWindowStarted, 10000);
+  assert.equal(context.producedFrames, 0);
+  assert.equal(context.computeTotal, 0);
 });
 
 test('transient controls reject non-finite, negative magnitude and out-of-range fields', () => {

@@ -76,6 +76,11 @@ matrix orientation, USB enumeration, safe thermals or CEF compatibility.
 `window.__pocketPlasmaBridge.diagnostics()` exposes renderer mode/transition,
 geometry capacity, completed-frame count, sampled-frame age, sampling errors,
 motion expirations and worker control errors for commissioning evidence.
+The worker's production-rate measurement starts when its frame loop starts,
+after Pyodide initialization. Cold-start loading time is not included in the
+first production-rate bucket. Presentation rate should still be calculated
+from completed-frame deltas over elapsed time; worker production and visible
+presentation are separate clocks.
 
 ## Matrix orientation and explicit test patterns
 
