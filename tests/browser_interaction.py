@@ -492,6 +492,101 @@ def action_focus_cases(page):
             'busy_capture_ignores_repeat_enter': True, 'capture_encoding_fixture': 'completion delayed; genuine terminal frame'}
 
 
+def named_load_ownership_case(page):
+    # Use an existing named entry so the later capacity/conflict case retains
+    # its exact 24-entry setup. Only the older file's read is deferred.
+    selected = page.locator('#pp-saved option').nth(1).get_attribute('value')
+    entry = page.evaluate('''id => JSON.parse(localStorage.getItem('pocket-studio-library-v1'))
+      .entries.find(entry => entry.id === id)''', selected)
+    older = {'schema': 'pocket-studio-preset-v1', 'name': 'Older delayed setup',
+             'preset': {**entry['preset'], 'composition': (entry['preset']['composition'] + 2) % 12}}
+    page.evaluate('''() => {
+      const original = File.prototype.text;
+      window.__namedLoadFile = {original};
+      File.prototype.text = function() {
+        if (this.name !== 'delayed-named-load.json') return original.call(this);
+        return new Promise((resolve, reject) => {
+          __namedLoadFile.complete = () => original.call(this).then(resolve, reject);
+        });
+      };
+    }''')
+    try:
+        page.locator('#pp-preset-file').set_input_files({
+            'name': 'delayed-named-load.json', 'mimeType': 'application/json',
+            'buffer': json.dumps(older).encode('utf-8'),
+        })
+        page.wait_for_function('typeof __namedLoadFile.complete === "function"')
+        page.locator('#pp-saved').select_option(selected)
+        page.locator('#pp-load-preset').click()
+        expected = page.evaluate('''() => ({
+          composition: Number(document.querySelector('#pp-composition').value),
+          scale: Number(document.querySelector('#pp-scale').value),
+          stored: JSON.parse(localStorage.getItem('pocket-studio-v2')),
+          status: document.querySelector('#pp-status').textContent,
+        })''')
+        assert expected['composition'] == entry['preset']['composition']
+        assert expected['scale'] == entry['preset']['scale']
+        assert expected['stored'] == entry['preset']
+        page.evaluate('__namedLoadFile.complete()')
+        page.wait_for_function('document.querySelector("#pp-preset-file").value === ""')
+        actual = page.evaluate('''() => ({
+          composition: Number(document.querySelector('#pp-composition').value),
+          scale: Number(document.querySelector('#pp-scale').value),
+          stored: JSON.parse(localStorage.getItem('pocket-studio-v2')),
+          status: document.querySelector('#pp-status').textContent,
+        })''')
+        assert actual == expected
+        assert page.evaluate('__pocketDiagnostics().mode') == 'sim'
+        assert page.evaluate('__pocketDiagnostics().replay') is None
+    finally:
+        page.evaluate('''() => {
+          File.prototype.text = __namedLoadFile.original;
+          delete window.__namedLoadFile;
+        }''')
+    return {'driver': 'Deferred File.text; real named Load UI, controller and localStorage.',
+            'newer_named_setup_and_persisted_state_preserved': True, 'loaded_status_preserved': True}
+
+
+def keybed_pointer_focus_case(page):
+    if page.locator('#controls-window').is_hidden():
+        page.locator('#restore-controls').click()
+        page.wait_for_function('document.activeElement.id === "dock-controls"')
+    if page.locator('#pp-collapse').get_attribute('aria-expanded') == 'false':
+        page.locator('#pp-collapse').click()
+    key = page.locator('.keycap[data-key="Q"]')
+    target = key.locator('strong')
+    target.scroll_into_view_if_needed()
+    page.locator('#pp-preset-name').focus()
+    assert page.evaluate('document.activeElement.id') == 'pp-preset-name'
+    box = target.bounding_box()
+    assert box is not None
+    point = {'x': box['x'] + box['width'] / 2, 'y': box['y'] + box['height'] / 2}
+    assert page.evaluate('''({x, y}) => document.elementFromPoint(x, y)
+      ?.closest('.keycap')?.dataset.key''', point) == 'Q'
+    before = page.evaluate('''() => ({
+      keydowns: Number(document.querySelector('#terminal').dataset.keydownCount || 0),
+      frequency: __plasmaMetrics.worker.freqY,
+    })''')
+    page.mouse.move(point['x'], point['y'])
+    try:
+        # No intervening panel/toolbar click may release Studio focus for us.
+        page.mouse.down()
+        assert key.evaluate('button => document.activeElement === button')
+        assert page.evaluate('Number(document.querySelector("#terminal").dataset.keydownCount)') == before['keydowns'] + 1
+        changed = page.wait_for_function('''before => {
+          const worker = __plasmaMetrics.worker;
+          return worker.freqY > before ? {frequency: worker.freqY, action: worker.lastAction} : false;
+        }''', arg=before['frequency'], timeout=10000).json_value()
+    finally:
+        page.mouse.up()
+    page.wait_for_function('__plasmaMetrics.worker.lastAction === "up:81"')
+    assert not key.evaluate('button => button.classList.contains("is-active")')
+    page.locator('#dock-controls').click()
+    return {'studio_to_keybed_pointer_focus': True, 'nested_key_label_target': True,
+            'frequency_before': before['frequency'], 'frequency_after': changed['frequency'],
+            'worker_release_acknowledgement': 'up:81', 'key_active_style_released': True}
+
+
 def preset_storage_conflict_case(page, url, page_error, observe_crashes):
     # Reuse the existing browser/context. The second same-origin document loads
     # only the real library model and localStorage; it starts no Pyodide worker.
@@ -958,6 +1053,9 @@ def run(url, browser_name='chromium', screenshot=None):
             diagnostics = diagnostics_export_case(page)
             action_focus = action_focus_cases(page)
             print('PASS matrix commissioning and source-aware export', flush=True)
+            named_load = named_load_ownership_case(page)
+            keybed_focus = keybed_pointer_focus_case(page)
+            print('PASS named Load ownership and Studio-to-Keybed pointer focus', flush=True)
             storage_conflict = preset_storage_conflict_case(page, url, page_error, observe_crashes)
             print('PASS same-origin stale preset recovery with one renderer', flush=True)
             mobile = mobile_donor_cases(page, screenshot)
@@ -992,6 +1090,8 @@ def run(url, browser_name='chromium', screenshot=None):
                 'matrix_preview': matrix,
                 'diagnostics_export': diagnostics,
                 'action_focus': action_focus,
+                'named_load_import_ownership': named_load,
+                'keybed_pointer_focus': keybed_focus,
                 'preset_storage_conflict': storage_conflict,
                 'stage_entry': stage,
                 'startup_failures': startup,

@@ -611,6 +611,9 @@ function syncLibrary(selected = $('pp-saved').value) {
 }
 function applyPreset(value) {
   const next = validatePreset(value);
+  // An explicit accepted setup replaces the intent of any older file read.
+  // Invalidate both preset and motion imports before publishing that setup.
+  importGeneration++;
   stopMatrixTest();
   finishRecording('Take saved before loading a preset.');
   if (mode === 'replay') simulate();
