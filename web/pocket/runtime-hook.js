@@ -71,6 +71,20 @@ import {sampleTerminalGrid} from './pocket/terminal-sampling.mjs';
   }
 
   function fitWorkspace() {
+    const studio = document.getElementById('pocket-controller');
+    if (innerWidth <= 760 && !visualMaximized && studio?.classList.contains('collapsed')
+        && document.body.classList.contains('pocket-studio-layout')) {
+      const bottom = studio.getBoundingClientRect().top - 8;
+      for (const panel of [controlsWindow, energyPanel, lutWindow]) {
+        if (panel.hidden || panel.classList.contains('is-dragging')) continue;
+        const rect = panel.getBoundingClientRect();
+        if (!rect.height) continue;
+        const current = windowPositions.get(panel) ?? {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+        const minY = rect.height / 2 + 4, maxY = Math.max(minY, bottom - rect.height / 2);
+        const y = Math.max(minY, Math.min(maxY, current.y));
+        if (Math.abs(y - current.y) > .5) setWindowCenter(panel, current.x, y);
+      }
+    }
     fitTerminal('resizeCommit', visualMaximized && visualFixedDimensions ? visualFixedDimensions : null);
   }
 

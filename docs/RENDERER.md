@@ -77,6 +77,37 @@ matrix orientation, USB enumeration, safe thermals or CEF compatibility.
 geometry capacity, completed-frame count, sampled-frame age, sampling errors,
 motion expirations and worker control errors for commissioning evidence.
 
+## Matrix orientation and explicit test patterns
+
+`mapMatrixFrame(rgb, layout)` converts the logical 8×8 image into the configured
+wire order. `rotation` is clockwise in degrees (0, 90, 180 or 270); `mirrorX` and
+`mirrorY` operate on the logical image before rotation. `serpentine` reverses
+odd destination rows after rotation. The default is unchanged row-major order.
+The transform only permutes complete RGB triplets; it cannot amplify a channel
+or alter the protocol's RGB field order. Apply the unchanged `dimRgb` brightness
+gate to the mapped frame before transmission.
+
+The logical image and the wire-order preview represent different things. A
+serpentine wire-order preview looks reversed on every other row because those
+rows are expected to be wired in the opposite physical direction. Only a real
+board observation can establish whether a chosen layout is correct.
+
+`commissioningFrame(pattern, index)` returns a fresh, undimmed logical image:
+
+| Pattern | Allowed index | Image |
+|---|---|---|
+| `off` | 0 | All black |
+| `pixel` | 0–63 | One white pixel; logical row-major index |
+| `rows` | 0–7 | One white row |
+| `columns` | 0–7 | One white column |
+| `rgb` | 0–2 | Uniform red, green or blue |
+| `checker` | 0–1 | Alternating white/black parity |
+
+Callers must use an explicit, time-bounded test session, retain ordinary stale
+device/output gates, and bypass temporal smoothing during patterns so previous
+pixels do not leave diagnostic trails. There is no device discovery, automatic
+test start or physical acceptance in these pure functions.
+
 ## Reproducing the checks
 
 Host regressions:

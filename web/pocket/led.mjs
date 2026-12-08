@@ -1,5 +1,51 @@
 import {LED_BYTES} from './protocol.mjs';
 import {linearBlendByte} from './terminal-sampling.mjs';
+
+export const DEFAULT_MATRIX_LAYOUT=Object.freeze({rotation:0,mirrorX:false,mirrorY:false,serpentine:false});
+export const COMMISSIONING_PATTERNS=Object.freeze([
+  {id:'off',label:'All off',maxIndex:0},
+  {id:'pixel',label:'Single pixel',maxIndex:63},
+  {id:'rows',label:'One row',maxIndex:7},
+  {id:'columns',label:'One column',maxIndex:7},
+  {id:'rgb',label:'Red / green / blue',maxIndex:2},
+  {id:'checker',label:'Checkerboard',maxIndex:1},
+].map(pattern=>Object.freeze(pattern)));
+
+export function validateMatrixLayout(layout=DEFAULT_MATRIX_LAYOUT){
+  if(!layout||typeof layout!=='object'||Array.isArray(layout))throw new RangeError('matrix layout');
+  const {rotation=0,mirrorX=false,mirrorY=false,serpentine=false}=layout;
+  if(![0,90,180,270].includes(rotation)||![mirrorX,mirrorY,serpentine].every(v=>typeof v==='boolean'))throw new RangeError('matrix layout');
+  return {rotation,mirrorX,mirrorY,serpentine};
+}
+
+export function mapMatrixFrame(rgb,layout=DEFAULT_MATRIX_LAYOUT){
+  if(!(rgb instanceof Uint8Array)||rgb.length!==LED_BYTES)throw new RangeError('matrix frame');
+  const {rotation,mirrorX,mirrorY,serpentine}=validateMatrixLayout(layout);
+  const output=new Uint8Array(LED_BYTES);
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+    let column=mirrorX?7-x:x,row=mirrorY?7-y:y;
+    if(rotation===90)[column,row]=[7-row,column];
+    else if(rotation===180)[column,row]=[7-column,7-row];
+    else if(rotation===270)[column,row]=[row,7-column];
+    const source=(y*8+x)*3,target=(row*8+(serpentine&&row%2?7-column:column))*3;
+    output[target]=rgb[source];output[target+1]=rgb[source+1];output[target+2]=rgb[source+2];
+  }
+  return output;
+}
+
+export function commissioningFrame(pattern,index=0){
+  const definition=COMMISSIONING_PATTERNS.find(item=>item.id===pattern);
+  if(!definition||!Number.isInteger(index)||index<0||index>definition.maxIndex)throw new RangeError('matrix test pattern');
+  const output=new Uint8Array(LED_BYTES);
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+    const pixel=y*8+x;
+    if(pattern==='rgb')output[pixel*3+index]=255;
+    else if(pattern==='pixel'&&pixel===index||pattern==='rows'&&y===index||pattern==='columns'&&x===index||pattern==='checker'&&(x+y)%2===index){
+      output[pixel*3]=output[pixel*3+1]=output[pixel*3+2]=255;
+    }
+  }
+  return output;
+}
 export function dimRgb(rgb,brightness=0.18){
   if(!(rgb instanceof Uint8Array)||rgb.length!==LED_BYTES||!Number.isFinite(brightness)||brightness<0||brightness>0.25)throw new RangeError('unsafe LED frame');
   return Uint8Array.from(rgb,v=>Math.round(v*brightness));
