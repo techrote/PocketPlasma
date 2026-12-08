@@ -8,7 +8,7 @@ Extract the **whole** evaluator ZIP to a writable directory. Run `Verify.cmd` to
 
 The complete evaluator also includes `Launch-ASCIIomium.cmd`. Run that in Windows Terminal for the terminal-host presentation. The original donor remains unchanged; its version, source, hashes and notices are recorded in `ASCIIOMIUM.json` and `asciiomium/`. Direct CEF WebSerial selection and physical terminal interaction still need owner acceptance.
 
-The packages bundle Python, Pyodide, xterm and their licences. Startup does not need a Python installation or CDN access. `BUILD.json` identifies the exact integration commit; `source/` contains the complete corresponding PocketPlasma source. See [delivery and verification](DELIVERY.md) for source authentication and packaging commands.
+The CI evaluator packages bundle Python, Pyodide, xterm, the serial bridge dependencies and their licences. Startup does not need a Python installation or CDN access. `BUILD.json` identifies the exact integration commit; `source/` contains the complete corresponding PocketPlasma source. See [delivery and verification](DELIVERY.md) for source authentication and packaging commands.
 
 If port 8000 is already occupied:
 
@@ -58,7 +58,9 @@ The independent firmware is a candidate for the Waveshare ESP32-S3-Matrix. Read 
 
 **Direct WebSerial:** click **Connect USB** in a supporting secure-context browser, then select the intended PocketPlasma CDC device. A browser exposing WebSerial does not prove that CEF's permission chooser works.
 
-**Local bridge:** Firefox and runtimes without a usable WebSerial chooser can use the explicit local bridge:
+**Local bridge:** Firefox and runtimes without a usable WebSerial chooser can use the explicit local bridge. In a portable CI evaluator, open a separate terminal in the extracted folder and run `Bridge.cmd --port COM5`; `Bridge.cmd --list-ports` lists OS port descriptions without opening a device. No system Python, pip or runtime download is needed.
+
+From source, install the two bridge dependencies and run:
 
 ```powershell
 python -m pip install "pyserial>=3.5,<4" "websockets>=14,<17"

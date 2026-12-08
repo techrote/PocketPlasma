@@ -31,7 +31,7 @@ Named presets save artistic controls and mapping. Save New creates a preset, Rep
 
 ## Recording, replay and capture
 
-A take records validated raw motion, neutral pose and mapping for at most ten minutes or 18,000 samples. Source or mapping changes finish the take. Files are limited to 6 MiB and use `pocket-motion-v1`. This is a motion trace, not a recording of the complete palette, application configuration, field clock or final video.
+A take records validated raw motion, neutral pose, mapping and initial filter/held-button state for at most ten minutes or 18,000 samples. Source or mapping changes finish the take. Files are limited to 6 MiB and use `pocket-motion-v1`. This is a motion trace, not a recording of the complete palette, application configuration, field clock or final video.
 
 Play, pause, rewind, scrub and loop are available, with quarter, half, normal and double speed. Seeking does not re-fire old shake/touch actions. Large catch-up intervals skip superseded events and deliver at most 120 per update. Pause, stop and finish neutralise transient motion. Importing a file cannot replace a newer source choice that happened while it was being read.
 
@@ -44,6 +44,12 @@ The preview names its source: live xterm background, procedural fallback, motion
 Rotation, horizontal/vertical mirrors and serpentine rows are persisted for this browser/device setup. The **logical** preview shows the source image; the **wire** preview shows the transmitted ordering. Those settings help commission different physical arrangements without changing the creative preset.
 
 Commissioning patterns require an explicit action, last at most five seconds and stop on inactivity, source/layout changes or stale input. They retain the same caps. Use one-pixel, row/column and RGB patterns during an authorised board session to identify physical index and channel order. A correct software preview does not establish wiring or thermal safety.
+
+## Measured diagnostics
+
+The optional Diagnostics section separates worker production from completed browser presentation. Rates come from actual counter deltas over displayed time windows; unavailable measurements stay unavailable. It shows compute/write time, frame/coalescing counts, sample age and transport validation/replacement counters. These are browser observations, not GPU utilisation or physical board measurements.
+
+Export Diagnostics saves those observations, the current setup and available source provenance as JSON. Integration and upstream donor commits are separate. Restart Measurement starts a fresh display/input window without resetting the renderer or changing the scene. A report does not establish hardware acceptance or long-term stability by itself.
 
 ## Qualification and limits
 
