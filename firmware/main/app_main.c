@@ -1,8 +1,8 @@
 /* Experimental ESP32-S3-Matrix PocketPlasma firmware.
  * Uses board/register facts from ESP32-QMI8658C-TiltMouse and Waveshare docs.
  * No TiltMouse code copied. CDC ONLY: no USB HID, ESP-NOW, Wi-Fi or BLE.
- * Physical axis sign, LED wire order, USB enumeration, IDF compile and thermal
- * performance remain UNVERIFIED pending owner hardware acceptance.
+ * Physical axis sign, LED wire order, USB enumeration and thermal performance
+ * remain UNVERIFIED pending owner hardware acceptance. IDF builds run in CI.
  */
 #include <math.h>
 #include <stdbool.h>
@@ -175,6 +175,7 @@ void app_main(void){
   bool connected=false,hello_queued=false;
   pp_text_tx_init(&telemetry_tx);
   char outgoing[256];
+  const TickType_t loop_delay=pdMS_TO_TICKS(5);
   while(true){
     const int64_t now=esp_timer_get_time();
     const bool attached=tud_mounted()&&tud_cdc_n_connected(0);
@@ -201,7 +202,9 @@ void app_main(void){
       pp_imu_reset(&orientation);last_sensor_ms=0;imu_fresh=false;
     }
     if(imu_ok&&now>=next_imu){
-      next_imu=now+PP_IMU_PERIOD_US;
+      /* Carry the deadline across coarse ticks without emitting catch-up bursts. */
+      next_imu+=PP_IMU_PERIOD_US;
+      if(next_imu<=now)next_imu=now+PP_IMU_PERIOD_US;
       float pitch=0,roll=0,z=0;bool shake=false;
       if(imu_sample(&pitch,&roll,&z,&shake)){
         imu_fresh=true;last_valid_imu_us=now;
@@ -219,6 +222,8 @@ void app_main(void){
       }
     }
     if(connected&&hello_queued)cdc_output();
-    vTaskDelay(pdMS_TO_TICKS(5));
+    /* IDF defaults to 100 Hz: 5 ms rounds to zero and would only yield to peers.
+     * Block for at least one tick so the idle task and watchdog can run. */
+    vTaskDelay(loop_delay?loop_delay:1);
   }
 }
